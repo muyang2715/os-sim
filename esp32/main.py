@@ -13,11 +13,11 @@ import esp32
 from machine import Pin
 from neopixel import NeoPixel
 
-# Change to 38 if your ESP32-S3-DevKitC-1 v1.1 uses GPIO38 for RGB LED
-RGB_PIN = 48
+# Drive both GPIO48 (DevKitC-1 v1.0) and GPIO38 (v1.1 / YD-ESP32-S3) so RGB lights up on all revisions
+RGB_PINS = (48, 38)
 BOOT_PIN = 0
 
-np = NeoPixel(Pin(RGB_PIN, Pin.OUT), 1)
+nps = [NeoPixel(Pin(p, Pin.OUT), 1) for p in RGB_PINS]
 btn = Pin(BOOT_PIN, Pin.IN, Pin.PULL_UP)
 cur_rgb = [0, 32, 16]
 
@@ -26,8 +26,10 @@ def set_rgb(r, g, b):
     global cur_rgb
     cur_rgb = [max(0, min(255, int(r))), max(0, min(255, int(g))), max(0, min(255, int(b)))]
     # Cap brightness slightly so it looks crisp on camera without blinding
-    np[0] = (cur_rgb[0] // 2, cur_rgb[1] // 2, cur_rgb[2] // 2)
-    np.write()
+    val = (cur_rgb[0] // 2, cur_rgb[1] // 2, cur_rgb[2] // 2)
+    for np in nps:
+        np[0] = val
+        np.write()
 
 
 def emit(obj):
@@ -69,7 +71,7 @@ def handle_cmd(line):
 
 # Boot flash: green
 set_rgb(0, 180, 90)
-emit({"event": "boot", "board": "ESP32-S3-WROOM-1", "rgb_pin": RGB_PIN})
+emit({"event": "boot", "board": "ESP32-S3-WROOM-1", "rgb_pins": list(RGB_PINS)})
 
 poller = uselect.poll()
 poller.register(sys.stdin, uselect.POLLIN)

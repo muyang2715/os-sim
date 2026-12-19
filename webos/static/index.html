@@ -220,6 +220,8 @@
         <span class="wp-sw" style="background:linear-gradient(135deg,#f43f5e,#a855f7)" onclick="setWp('wp-dusk')"></span>
         <span class="wp-sw" style="background:linear-gradient(135deg,#10b981,#06b6d4)" onclick="setWp('wp-emerald')"></span>
         <span class="wp-sw" style="background:linear-gradient(135deg,#334155,#090b10)" onclick="setWp('wp-obsidian')"></span>
+        <button class="tb-btn" style="padding:2px 8px;font-size:11px;" onclick="document.getElementById('wpFileIn').click()">🖼️ 自定义壁纸</button>
+        <input id="wpFileIn" type="file" accept="image/*" style="display:none;" onchange="uploadCustomWp(this.files[0])" />
       </div>
     </div>
     <div class="tb-r">
@@ -300,12 +302,33 @@
     let openWindows = {};
     let zTop = 20;
 
-    function setWp(cls) {
+    function applyCustomWp(url) {
+      document.body.className = "";
+      document.body.style.background = `linear-gradient(rgba(6,10,20,0.34), rgba(6,10,20,0.45)), url('${url}') center/cover no-repeat fixed`;
+    }
+    async function setWp(cls) {
+      document.body.style.background = "";
       document.body.className = cls;
       localStorage.setItem("myos_wp", cls);
+      localStorage.removeItem("myos_custom_wp");
+      fetch("/api/wallpaper", { method: "DELETE" }).catch(() => {});
     }
-    const savedWp = localStorage.getItem("myos_wp");
-    if (savedWp) document.body.className = savedWp;
+    async function uploadCustomWp(file) {
+      if (!file) return;
+      const r = await fetch(`/api/wallpaper?name=${encodeURIComponent(file.name)}`, { method: "POST", body: file });
+      const d = await r.json();
+      if (d.ok) {
+        localStorage.setItem("myos_custom_wp", d.url);
+        applyCustomWp(d.url);
+      }
+    }
+    async function initWallpaper() {
+      const chk = await fetch("/api/wallpaper", { method: "GET" }).catch(() => null);
+      if (chk && chk.ok) { applyCustomWp(`/api/wallpaper?t=${Date.now()}`); return; }
+      const savedWp = localStorage.getItem("myos_wp");
+      if (savedWp) document.body.className = savedWp;
+    }
+    initWallpaper();
 
     function updateClock() {
       const d = new Date();

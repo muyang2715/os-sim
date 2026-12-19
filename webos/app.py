@@ -116,6 +116,47 @@ def create_webos_app(
     async def desktop_index():
         return FileResponse(STATIC_DIR / "index.html")
 
+    # --- Custom Wallpaper API ---
+    wallpaper_dir = WEBOS_ROOT / "data"
+
+    def _find_wallpaper() -> Optional[Path]:
+        for ext in ("jpg", "jpeg", "png", "webp", "gif"):
+            p = wallpaper_dir / f"custom_wallpaper.{ext}"
+            if p.is_file():
+                return p
+        return None
+
+    @app.get("/api/wallpaper")
+    async def get_wallpaper():
+        wp = _find_wallpaper()
+        if not wp:
+            raise HTTPException(status_code=404, detail="No custom wallpaper")
+        mime, _ = mimetypes.guess_type(wp.name)
+        return FileResponse(wp, media_type=mime or "image/jpeg")
+
+    @app.post("/api/wallpaper")
+    async def upload_wallpaper(name: str, request: Request):
+        ext = Path(name).suffix.lower().lstrip(".")
+        if ext not in ("jpg", "jpeg", "png", "webp", "gif"):
+            ext = "jpg"
+        wallpaper_dir.mkdir(parents=True, exist_ok=True)
+        for old_ext in ("jpg", "jpeg", "png", "webp", "gif"):
+            old = wallpaper_dir / f"custom_wallpaper.{old_ext}"
+            if old.is_file():
+                old.unlink()
+        raw = await request.body()
+        target = wallpaper_dir / f"custom_wallpaper.{ext}"
+        target.write_bytes(raw)
+        return {"ok": True, "url": f"/api/wallpaper?t={int(os.path.getmtime(target))}"}
+
+    @app.delete("/api/wallpaper")
+    async def clear_wallpaper():
+        for old_ext in ("jpg", "jpeg", "png", "webp", "gif"):
+            old = wallpaper_dir / f"custom_wallpaper.{old_ext}"
+            if old.is_file():
+                old.unlink()
+        return {"ok": True}
+
     # --- Plugins API ---
     @app.get("/api/plugins")
     async def list_plugins():

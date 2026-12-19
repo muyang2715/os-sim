@@ -96,24 +96,40 @@
       height: calc(100% - 76px); width: fit-content;
     }
     .app-icon {
-      width: 84px; padding: 8px 6px; border-radius: 10px;
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
-      cursor: pointer; transition: background 0.14s ease;
+      width: 86px; padding: 8px 6px; border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      cursor: pointer; transition: background 0.14s ease, transform 0.14s ease;
     }
-    .app-icon:hover { background: rgba(255,255,255,0.09); }
-    .app-icon:active { background: rgba(255,255,255,0.14); }
+    .app-icon:hover { background: rgba(255,255,255,0.10); }
+    .app-icon:active { transform: scale(0.95); }
     .tile {
-      width: 48px; height: 48px; border-radius: 12px;
-      background: rgba(28, 30, 36, 0.76);
-      backdrop-filter: blur(14px);
-      border: 1px solid rgba(255,255,255,0.13);
-      box-shadow: 0 6px 18px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.12);
-      display: grid; place-items: center; font-size: 22px;
+      width: 54px; height: 54px; border-radius: 13px;
+      position: relative; overflow: hidden;
+      display: grid; place-items: center;
+      box-shadow:
+        0 8px 18px rgba(0, 0, 0, 0.42),
+        0 2px 5px rgba(0, 0, 0, 0.28),
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.24);
+      transition: transform 0.16s cubic-bezier(.2,.8,.2,1), box-shadow 0.16s ease;
+    }
+    .app-icon:hover .tile {
+      transform: translateY(-2px);
+      box-shadow:
+        0 12px 24px rgba(0, 0, 0, 0.48),
+        0 3px 6px rgba(0, 0, 0, 0.30),
+        inset 0 1px 0.5px rgba(255, 255, 255, 0.50),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.24);
+    }
+    .tile svg { width: 100%; height: 100%; display: block; }
+    .tile.fallback {
+      background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+      font-size: 26px;
     }
     .app-name {
-      font-size: 11.5px; font-weight: 500; color: #f1f5f9;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.9); text-align: center;
-      line-height: 1.25;
+      font-size: 11.5px; font-weight: 500; color: #f8fafc;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.92), 0 0 8px rgba(0,0,0,0.55);
+      text-align: center; line-height: 1.25;
     }
 
     /* Right Widgets (Refined Smoked Glass) */
@@ -185,28 +201,53 @@
       cursor: nwse-resize; z-index: 10;
     }
 
-    /* Native Dock */
+    /* macOS-style Glass Dock */
     .dock {
-      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-      background: rgba(22, 23, 26, 0.68);
-      backdrop-filter: blur(26px) saturate(160%);
-      -webkit-backdrop-filter: blur(26px) saturate(160%);
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 16px; padding: 6px 10px;
-      display: flex; gap: 8px; align-items: center;
+      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+      background: rgba(30, 32, 38, 0.56);
+      backdrop-filter: blur(30px) saturate(180%);
+      -webkit-backdrop-filter: blur(30px) saturate(180%);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 18px; padding: 7px 11px 9px;
+      display: flex; gap: 9px; align-items: flex-end;
       z-index: 200;
-      box-shadow: 0 16px 40px rgba(0,0,0,0.48);
+      box-shadow: 0 18px 42px rgba(0,0,0,0.52), inset 0 1px 0 rgba(255,255,255,0.18);
     }
     .dock-item {
-      width: 40px; height: 40px; border-radius: 10px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.09);
-      display: grid; place-items: center; font-size: 19px;
-      cursor: pointer; position: relative;
-      transition: transform 0.14s ease, background 0.14s ease;
+      width: 44px; height: 44px; border-radius: 11px;
+      position: relative; cursor: pointer;
+      transition: transform 0.16s cubic-bezier(.2,.8,.2,1);
     }
-    .dock-item:hover { transform: translateY(-4px) scale(1.08); background: rgba(255,255,255,0.14); }
-    .dock-dot { position: absolute; bottom: -4px; width: 4px; height: 4px; border-radius: 50%; background: var(--text); }
+    .dock-item .tile {
+      width: 44px; height: 44px; border-radius: 11px;
+      box-shadow:
+        0 5px 12px rgba(0,0,0,0.40),
+        inset 0 1px 0.5px rgba(255,255,255,0.42),
+        inset 0 -1px 2px rgba(0,0,0,0.22);
+    }
+    .dock-item:hover { transform: translateY(-7px) scale(1.16); }
+    .dock-item::after {
+      content: attr(data-name);
+      position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%) scale(0.92);
+      background: rgba(24, 26, 31, 0.92); color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 3px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 500;
+      white-space: nowrap; pointer-events: none; opacity: 0;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+    .dock-item:hover::after { opacity: 1; transform: translateX(-50%) scale(1); }
+    .dock-dot {
+      position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%);
+      width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,0.88);
+    }
+    .spot-ico {
+      width: 22px; height: 22px; border-radius: 6px; overflow: hidden;
+      display: inline-grid; place-items: center; vertical-align: middle;
+      margin-right: 8px; flex-shrink: 0;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.35), inset 0 0.5px 0 rgba(255,255,255,0.35);
+    }
+    .spot-ico svg { width: 100%; height: 100%; display: block; }
 
     /* Spotlight */
     .spot-bg {
@@ -396,6 +437,138 @@
     setInterval(refreshTopStatus, 8000);
     refreshTopStatus();
 
+    /* macOS Big Sur / Sequoia Style Squircle SVG App Icons */
+    const MAC_ICONS = {
+      drive: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-drive" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#5AC8FA"/><stop offset="100%" stop-color="#0066FF"/>
+          </linearGradient>
+          <linearGradient id="g-folder" x1="0" y1="20" x2="0" y2="52" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#DBEAFE"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-drive)"/>
+        <path d="M12 22C12 19.8 13.8 18 16 18H26.5L30.5 22.5H48C50.2 22.5 52 24.3 52 26.5V44C52 46.2 50.2 48 48 48H16C13.8 48 12 46.2 12 44V22Z" fill="rgba(255,255,255,0.34)"/>
+        <rect x="12" y="24" width="40" height="24" rx="4.5" fill="url(#g-folder)"/>
+        <path d="M26 39.5H39.5C41.7 39.5 43.5 37.8 43.5 35.6C43.5 33.7 42.1 32.1 40.2 31.8C39.6 29.3 37.3 27.5 34.6 27.5C31.7 27.5 29.3 29.6 28.9 32.4C26.7 32.6 25 34.4 25 36.6C25 38.2 25.5 39.5 26 39.5Z" fill="#0A84FF" opacity="0.88"/>
+      </svg>`,
+      router: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-router" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#34D399"/><stop offset="100%" stop-color="#059669"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-router)"/>
+        <path d="M15 27C24.4 18.2 39.6 18.2 49 27" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" opacity="0.95"/>
+        <path d="M21.5 34.5C27.3 29.2 36.7 29.2 42.5 34.5" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" opacity="0.95"/>
+        <path d="M27.5 41.5C30 39.2 34 39.2 36.5 41.5" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round" opacity="0.95"/>
+        <circle cx="32" cy="48.5" r="3.8" fill="#FFFFFF"/>
+      </svg>`,
+      monitor: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-mon" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#3A3F4B"/><stop offset="100%" stop-color="#17191F"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-mon)"/>
+        <rect x="7" y="7" width="50" height="50" rx="9" fill="#0F1419" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+        <path d="M10 32H54M10 21H54M10 43H54M22 10V54M32 10V54M42 10V54" stroke="#22C55E" stroke-opacity="0.14" stroke-width="1"/>
+        <path d="M11 35H20L24.5 21L30 44L35.5 18L40 35H53" stroke="#4ADE80" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+      pluginguide: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-plug" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#818CF8"/><stop offset="100%" stop-color="#4F46E5"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-plug)"/>
+        <path d="M27 15C27 12.8 28.8 11 31 11C33.2 11 35 12.8 35 15V18H43C45.2 18 47 19.8 47 22V29H49.5C51.7 29 53.5 30.8 53.5 33C53.5 35.2 51.7 37 49.5 37H47V45C47 47.2 45.2 49 43 49H19C16.8 49 15 47.2 15 45V37H17.5C19.7 37 21.5 35.2 21.5 33C21.5 30.8 19.7 29 17.5 29H15V22C15 19.8 16.8 18 19 18H27V15Z" fill="#FFFFFF" fill-opacity="0.95"/>
+      </svg>`,
+      clipboard_sync: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-note" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FBBF24"/><stop offset="100%" stop-color="#F59E0B"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="#F8FAFC"/>
+        <rect width="64" height="19" fill="url(#g-note)"/>
+        <line x1="0" y1="19.5" x2="64" y2="19.5" stroke="#CBD5E1" stroke-width="1"/>
+        <line x1="12" y1="30" x2="52" y2="30" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="12" y1="39" x2="46" y2="39" stroke="#94A3B8" stroke-width="2.6" stroke-linecap="round"/>
+        <line x1="12" y1="48" x2="36" y2="48" stroke="#CBD5E1" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`,
+      os_sim_app: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-ossim" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0EA5E9"/><stop offset="55%" stop-color="#1D4ED8"/><stop offset="100%" stop-color="#0F172A"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-ossim)"/>
+        <rect x="19" y="19" width="26" height="26" rx="6" fill="rgba(255,255,255,0.16)" stroke="#FFFFFF" stroke-width="2.4"/>
+        <rect x="26" y="26" width="12" height="12" rx="2.5" fill="#FFFFFF"/>
+        <path d="M26 12V18M32 12V18M38 12V18M26 46V52M32 46V52M38 46V52M12 26H18M12 32H18M12 38H18M46 26H52M46 32H52M46 38H52" stroke="#BAE6FD" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>`,
+      pomodoro_focus: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-pomo" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FF6B6B"/><stop offset="100%" stop-color="#E11D48"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-pomo)"/>
+        <circle cx="32" cy="34" r="18" fill="rgba(255,255,255,0.16)" stroke="#FFFFFF" stroke-width="3"/>
+        <path d="M32 23V34L40 38.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M27 12H37" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>`,
+      qr_airdrop: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-air" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0284C7"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-air)"/>
+        <circle cx="32" cy="34" r="19" stroke="#FFFFFF" stroke-width="3.2" stroke-dasharray="84 36" stroke-linecap="round" transform="rotate(-145 32 34)" opacity="0.9"/>
+        <circle cx="32" cy="34" r="12.5" stroke="#FFFFFF" stroke-width="3.2" stroke-dasharray="56 26" stroke-linecap="round" transform="rotate(-145 32 34)" opacity="0.95"/>
+        <circle cx="32" cy="34" r="6" fill="#FFFFFF"/>
+        <path d="M25 50L32 39L39 50H25Z" fill="#FFFFFF" opacity="0.92"/>
+      </svg>`,
+      quick_bookmarks: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-saf" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#0369A1"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="#F8FAFC"/>
+        <circle cx="32" cy="32" r="24" fill="url(#g-saf)"/>
+        <circle cx="32" cy="32" r="20.5" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" stroke-dasharray="2 4.5"/>
+        <polygon points="44,20 35,35 29,29" fill="#EF4444"/>
+        <polygon points="20,44 29,29 35,35" fill="#FFFFFF"/>
+        <circle cx="32" cy="32" r="2.6" fill="#E2E8F0"/>
+      </svg>`,
+      web_terminal: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-term-bezel" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#E5E7EB"/><stop offset="100%" stop-color="#9CA3AF"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-term-bezel)"/>
+        <rect x="6" y="6" width="52" height="52" rx="9" fill="#18181B"/>
+        <path d="M16 23L25 30L16 37" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="29" y1="38" x2="43" y2="38" stroke="#FFFFFF" stroke-width="3.6" stroke-linecap="round"/>
+      </svg>`
+    };
+
+    let _icoUid = 0;
+    function renderIconTile(app, cls = "tile") {
+      const raw = MAC_ICONS[app.id];
+      if (raw) {
+        const u = ++_icoUid;
+        const svg = raw.replaceAll('id="g-', `id="g${u}-`).replaceAll('url(#g-', `url(#g${u}-`);
+        return `<div class="${cls}">${svg}</div>`;
+      }
+      return `<div class="${cls} fallback">${app.icon || "📦"}</div>`;
+    }
+
     async function initDesktop() {
       try {
         const res = await fetch("/api/plugins");
@@ -405,7 +578,7 @@
 
       document.getElementById("iconGrid").innerHTML = allApps.map(a => `
         <div class="app-icon" onclick="openApp('${a.id}')">
-          <div class="tile">${a.icon}</div>
+          ${renderIconTile(a)}
           <div class="app-name">${a.name}</div>
         </div>
       `).join("");
@@ -414,8 +587,8 @@
 
     function renderDock() {
       document.getElementById("dock").innerHTML = allApps.map(a => `
-        <div class="dock-item" title="${a.name}" onclick="toggleDockApp('${a.id}')">
-          <span>${a.icon}</span>
+        <div class="dock-item" data-name="${a.name}" onclick="toggleDockApp('${a.id}')">
+          ${renderIconTile(a)}
           ${openWindows[a.id] ? '<span class="dock-dot"></span>' : ''}
         </div>
       `).join("");
@@ -519,7 +692,7 @@
     function renderSpotList() {
       document.getElementById("spotList").innerHTML = filteredSpot().map(a => `
         <div class="spot-row" onclick="closeSpotlight(); openApp('${a.id}')">
-          <span>${a.icon} <strong>${a.name}</strong></span>
+          <span style="display:inline-flex;align-items:center;">${renderIconTile(a, "spot-ico")}<strong>${a.name}</strong></span>
           <span style="font-size:12px;color:var(--muted)">${a.description || ""}</span>
         </div>
       `).join("");

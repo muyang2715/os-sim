@@ -197,6 +197,8 @@ class KernelEngine:
     ) -> None:
         pcb = self.processes.get(pid)
         if pcb is None or pcb.state != ProcessState.BLOCKED:
+            if pid == 0 and payload:
+                self._log("IRQ", f"TR1200 真实巡检回执 ({device}): {payload}")
             return
         self._fallback_wakeups.pop(pid, None)
         extra = f" [{payload}]" if payload else ""

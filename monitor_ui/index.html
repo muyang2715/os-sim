@@ -275,6 +275,7 @@
     <div class="subnav">
       <div class="seg-tabs">
         <button class="seg-tab active" onclick="switchTab('overview', this)">总览与设备拓扑</button>
+        <button class="seg-tab" onclick="switchTab('homelab', this); refreshHomelab();">实用工具 (128G 云盘 &amp; 巡检)</button>
         <button class="seg-tab" onclick="switchTab('memory', this)">内存与页表</button>
         <button class="seg-tab" onclick="switchTab('compare', this)">甘特图与算法对比</button>
         <button class="seg-tab" onclick="switchTab('logs', this)">内核日志</button>
@@ -399,6 +400,44 @@
             <span id="mmuAlgoBadge" class="badge">LRU</span>
           </div>
           <div id="memGrid" class="mem-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB: REAL HOMELAB (MINI-NAS & ROUTER PATROL) -->
+    <section id="tab-homelab" class="panel">
+      <div class="split">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <div class="card-t">玩客云 WS1608 · 真实 128G 私有云盘</div>
+              <div id="onecloudHwText" class="card-d">正在读取玩客云真实硬件状态...</div>
+            </div>
+            <button onclick="refreshHomelab()">↻ 刷新</button>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; margin-bottom:14px;">
+            <input id="nasFileInput" type="file" style="flex:1;" />
+            <button class="btn-run" onclick="uploadNasFile()">上传到 128G 硬盘</button>
+          </div>
+          <div style="max-height:320px; overflow-y:auto;">
+            <table>
+              <thead><tr><th>文件名</th><th>大小</th><th>修改时间</th><th>操作</th></tr></thead>
+              <tbody id="nasFilesBody"><tr><td colspan="4" style="color:var(--muted)">加载中...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <div class="card-t">Cudy TR1200 · 真实路由器硬件巡检</div>
+              <div id="routerHwSub" class="card-d">192.168.1.150:9000</div>
+            </div>
+            <button class="btn-step" onclick="pingRouterPatrol()">⚡ 闪烁 LED 并采集</button>
+          </div>
+          <div id="routerPatrolBox" style="background:var(--surface-2); border:1px solid var(--border); border-radius:12px; padding:16px; font-size:13px; color:var(--text-2);">
+            点击右上角【⚡ 闪烁 LED 并采集】，真实触发桌面上的 Cudy TR1200 指示灯闪烁并回传 CPU 负载、网口流量和在线设备数。
+          </div>
         </div>
       </div>
     </section>
@@ -795,6 +834,70 @@
       a.href = URL.createObjectURL(new Blob([content], { type:"text/plain;charset=utf-8" }));
       a.download = `os_sim_comparison.${fmt}`;
       a.click();
+    }
+
+    async function refreshHomelab() {
+      try {
+        const [stRes, flRes] = await Promise.all([
+          fetch(`${httpBase()}/api/homelab/status`),
+          fetch(`${httpBase()}/api/homelab/files`),
+        ]);
+        const st = await stRes.json();
+        const fl = await flRes.json();
+        const oc = st.onecloud;
+        document.getElementById("onecloudHwText").textContent = oc && oc.ok
+          ? `存储: ${oc.disk_used_gb}G / ${oc.disk_total_gb}G (剩 ${oc.disk_free_gb}G) · 内存可用 ${oc.mem_avail_mb}/${oc.mem_total_mb}MB · 温度 ${oc.temp_c ?? "-"}°C · 负载 ${oc.load}`
+          : "当前为本地目录模式 (未连接玩客云 128G)";
+
+        const rt = st.router;
+        document.getElementById("routerPatrolBox").innerHTML = `
+          <div>连接状态：<strong>${rt.online ? "🟢 在线 (" + rt.host + ")" : "🔴 离线 (" + rt.host + ")"}</strong></div>
+          <div style="margin-top:8px;">最新真实硬件回执：<code style="color:var(--cyan)">${rt.last_telemetry || "尚未采集，请点右上角按钮"}</code></div>
+        `;
+
+        const fmtSize = (b) => b > 1048576 ? (b/1048576).toFixed(2) + " MB" : b > 1024 ? (b/1024).toFixed(1) + " KB" : b + " B";
+        document.getElementById("nasFilesBody").innerHTML = (fl.files || []).map(f => `
+          <tr>
+            <td><strong>${f.name}</strong></td>
+            <td class="mono">${fmtSize(f.size)}</td>
+            <td class="mono">${f.mtime}</td>
+            <td>
+              <a href="${httpBase()}/api/homelab/files/download?name=${encodeURIComponent(f.name)}" style="color:var(--cyan); margin-right:10px; text-decoration:none;">下载</a>
+              <button style="padding:2px 8px; font-size:11px; color:var(--rose);" onclick="deleteNasFile('${encodeURIComponent(f.name)}')">删除</button>
+            </td>
+          </tr>
+        `).join("") || `<tr><td colspan="4" style="color:var(--muted)">128G 共享目录暂无文件，上传一个试试！</td></tr>`;
+      } catch (e) {}
+    }
+
+    async function uploadNasFile() {
+      const inp = document.getElementById("nasFileInput");
+      if (!inp.files.length) return;
+      const file = inp.files[0];
+      const buf = await file.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 8192) {
+        bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      }
+      const data_b64 = btoa(bin);
+      await fetch(`${httpBase()}/api/homelab/files/upload`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: file.name, data_b64 }),
+      });
+      inp.value = "";
+      refreshHomelab();
+    }
+
+    async function deleteNasFile(encName) {
+      await fetch(`${httpBase()}/api/homelab/files?name=${encName}`, { method: "DELETE" });
+      refreshHomelab();
+    }
+
+    async function pingRouterPatrol() {
+      await fetch(`${httpBase()}/api/homelab/router/ping`, { method: "POST" });
+      setTimeout(refreshHomelab, 1300);
     }
 
     window.addEventListener("keydown", (e) => {

@@ -250,6 +250,19 @@ def test_remote_swap_block_server_roundtrip(tmp_path: Path) -> None:
         read_back = disk.read_page(slot)
         assert read_back.startswith(payload)
         assert payload in remote_img.read_bytes()
+
+        # Verify real Mini-NAS & SYS_INFO RPCs
+        info = disk._rpc({"op": "SYS_INFO"})
+        assert info is not None and info["ok"] is True
+        import base64 as b64
+        up = disk._rpc({"op": "FS_UPLOAD", "name": "hello.txt", "data": b64.b64encode(b"real_nas_data").decode()})
+        assert up is not None and up["ok"] is True
+        lst = disk._rpc({"op": "FS_LIST"})
+        assert lst is not None and any(f["name"] == "hello.txt" for f in lst["files"])
+        dl = disk._rpc({"op": "FS_DOWNLOAD", "name": "hello.txt"})
+        assert dl is not None and b64.b64decode(dl["data"]) == b"real_nas_data"
+        rm = disk._rpc({"op": "FS_DELETE", "name": "hello.txt"})
+        assert rm is not None and rm["ok"] is True
     finally:
         stop_flag.set()
         srv.close()

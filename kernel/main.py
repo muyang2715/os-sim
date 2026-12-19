@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import logging
 import os
+import socket
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 
 from kernel.engine import (
@@ -50,6 +52,11 @@ class ManualIRQRequest(BaseModel):
     pid: int
     device: str = "manual"
     status: str = "OK"
+
+
+class FileUploadRequest(BaseModel):
+    name: str
+    data_b64: str
 
 
 def create_app(
@@ -198,6 +205,94 @@ def create_app(
         chosen_policy = policy or engine.scheduler.policy
         results = await run_algorithm_comparison(workload_path=engine.workload_path, policy=chosen_policy)
         return JSONResponse({"policy": chosen_policy.value, "results": results})
+
+    # --- Real Homelab Mini-NAS & Hardware Patrol APIs ---
+    local_nas_dir = PROJECT_ROOT / "homelab_files"
+
+    @app.get("/api/homelab/status")
+    async def homelab_status() -> Dict[str, Any]:
+        onecloud_info = engine.disk._rpc({"op": "SYS_INFO"}, timeout=2.0)
+        router_online = False
+        try:
+            with socket.create_connection((irq_ctrl.router_host, irq_ctrl.router_port), timeout=1.0):
+                router_online = True
+        except Exception:
+            router_online = False
+        return {
+            "onecloud": onecloud_info or {"ok": False, "mode": "LOCAL_FALLBACK"},
+            "router": {
+                "host": f"{irq_ctrl.router_host}:{irq_ctrl.router_port}",
+                "online": router_online,
+                "last_telemetry": engine.last_io_payload,
+            },
+        }
+
+    @app.get("/api/homelab/files")
+    async def homelab_list_files() -> Dict[str, Any]:
+        if engine.disk.remote_host:
+            resp = engine.disk._rpc({"op": "FS_LIST"}, timeout=3.0)
+            if resp is not None:
+                return {"storage": "玩客云 128G (/mnt/data/os_sim_files)", "files": resp.get("files", [])}
+        local_nas_dir.mkdir(parents=True, exist_ok=True)
+        items = [
+            {"name": p.name, "size": p.stat().st_size, "mtime": "-"}
+            for p in sorted(local_nas_dir.iterdir())
+            if p.is_file()
+        ]
+        return {"storage": "本地目录 (homelab_files/)", "files": items}
+
+    @app.post("/api/homelab/files/upload")
+    async def homelab_upload_file(req: FileUploadRequest) -> Dict[str, Any]:
+        safe_name = Path(req.name).name
+        if not safe_name:
+            raise HTTPException(status_code=400, detail="Invalid filename")
+        if engine.disk.remote_host:
+            resp = engine.disk._rpc({"op": "FS_UPLOAD", "name": safe_name, "data": req.data_b64}, timeout=15.0)
+            if resp is not None:
+                engine._log("IO", f"NAS UPLOAD: '{safe_name}' ({resp.get('size', 0)} B) -> 玩客云 128G")
+                await engine.broadcast()
+                return resp
+        local_nas_dir.mkdir(parents=True, exist_ok=True)
+        raw = base64.b64decode(req.data_b64)
+        (local_nas_dir / safe_name).write_bytes(raw)
+        engine._log("IO", f"NAS UPLOAD: '{safe_name}' ({len(raw)} B) -> 本地目录")
+        await engine.broadcast()
+        return {"ok": True, "name": safe_name, "size": len(raw)}
+
+    @app.get("/api/homelab/files/download")
+    async def homelab_download_file(name: str):
+        safe_name = Path(name).name
+        if engine.disk.remote_host:
+            resp = engine.disk._rpc({"op": "FS_DOWNLOAD", "name": safe_name}, timeout=15.0)
+            if resp is not None and isinstance(resp.get("data"), str):
+                raw = base64.b64decode(resp["data"])
+                return Response(
+                    content=raw,
+                    media_type="application/octet-stream",
+                    headers={"Content-Disposition": f'attachment; filename="{safe_name}"'},
+                )
+        target = local_nas_dir / safe_name
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail="File not found")
+        return FileResponse(target, filename=safe_name)
+
+    @app.delete("/api/homelab/files")
+    async def homelab_delete_file(name: str) -> Dict[str, Any]:
+        safe_name = Path(name).name
+        if engine.disk.remote_host:
+            resp = engine.disk._rpc({"op": "FS_DELETE", "name": safe_name}, timeout=5.0)
+            if resp is not None:
+                return resp
+        target = local_nas_dir / safe_name
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail="File not found")
+        target.unlink()
+        return {"ok": True, "name": safe_name}
+
+    @app.post("/api/homelab/router/ping")
+    async def homelab_router_ping() -> Dict[str, Any]:
+        sent = await irq_ctrl.send_io_request(pid=0, device="tr1200_patrol", op="OUTPUT", data="LED_PATROL")
+        return {"sent": sent, "router": f"{irq_ctrl.router_host}:{irq_ctrl.router_port}"}
 
     @app.websocket("/ws/monitor")
     async def ws_monitor(websocket: WebSocket) -> None:

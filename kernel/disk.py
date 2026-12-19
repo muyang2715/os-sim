@@ -35,7 +35,7 @@ class VirtualDisk:
         self.disk_writes = 0
         self._init_image()
 
-    def _rpc(self, payload: Dict[str, object], timeout: float = 1.5) -> Optional[Dict[str, object]]:
+    def _rpc(self, payload: Dict[str, object], timeout: float = 5.0) -> Optional[Dict[str, object]]:
         if not self.remote_host:
             return None
         try:
@@ -44,7 +44,7 @@ class VirtualDisk:
                 sock.sendall((json.dumps(payload) + "\n").encode("utf-8"))
                 buf = b""
                 while b"\n" not in buf:
-                    chunk = sock.recv(4096)
+                    chunk = sock.recv(65536)
                     if not chunk:
                         break
                     buf += chunk

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root {
+    --bg: #16171a; --surface: #1e2025; --surface-2: #262930;
+    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.16);
+    --text: #eceef2; --text-2: #a1a7b3; --muted: #6e7582;
+    --accent: #3b82f6; --ok: #22c55e; --warn: #eab308; --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    font-size: 13px; font-variant-numeric: tabular-nums;
+  }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .tab {
+    background: transparent; color: var(--text-2); border: 1px solid transparent;
+    border-radius: 7px; padding: 6px 14px; cursor: pointer; font-weight: 500; font-size: 12.5px;
+  }
+  .tab.active { background: var(--surface); color: var(--text); border-color: var(--border-hi); font-weight: 600; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .btn, select, input {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 10px; font-size: 12.5px; outline: none;
+  }
+  .btn { cursor: pointer; font-weight: 500; }
+  .btn:hover { background: var(--surface-2); border-color: var(--border-hi); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .bit-bar { display: grid; gap: 6px; margin: 12px 0; }
+  .bit-seg {
+    border-radius: 8px; padding: 10px 12px; border: 1px solid var(--border);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .seg-pdx { background: rgba(59,130,246,0.16); border-color: rgba(59,130,246,0.45); }
+  .seg-ptx { background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.42); }
+  .seg-off { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.42); }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  @media (max-width: 760px) { .steps { grid-template-columns: 1fr; } }
+  .step-box { background: #141519; border: 1px solid var(--border); border-radius: 8px; padding: 11px 12px; line-height: 1.65; font-size: 12px; }
+  .mem-bar {
+    height: 76px; background: #111216; border: 1px solid var(--border-hi); border-radius: 10px;
+    display: flex; overflow: hidden; margin: 12px 0;
+  }
+  .mem-blk {
+    height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border-right: 1px solid rgba(0,0,0,0.5); font-size: 11.5px; overflow: hidden;
+    transition: all 0.22s ease; cursor: pointer;
+  }
+  .mem-blk.free { background: #181a20; color: var(--muted); }
+  .mem-blk.used { background: rgba(59,130,246,0.26); color: #dbeafe; }
+  .mem-blk.used:hover { background: rgba(239,68,68,0.30); }
+  .mem-blk.hi { outline: 2px solid #facc15; outline-offset: -2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; }
+</style>
+</head>
+<body>
+  <div class="tabs">
+    <button class="tab active" id="tPage" onclick="switchTab('page')">1. 虚拟地址位拆分与二级页表 (408 真题核心)</button>
+    <button class="tab" id="tPart" onclick="switchTab('part')">2. 动态分区分配 (FF / BF / WF 碎片可视化)</button>
+  </div>
+
+  <!-- TAB 1: TWO-LEVEL PAGING -->
+  <div id="panePage">
+    <div class="card">
+      <div class="bar" style="margin-bottom:0;">
+        <label style="color:var(--text-2);">32位虚拟地址 (Hex)
+          <input id="vaIn" value="0x00401234" style="width:120px;margin-left:4px;font-family:monospace;" oninput="calcPaging()" />
+        </label>
+        <label style="color:var(--text-2);">页面大小
+          <select id="pgSize" onchange="calcPaging()" style="margin-left:4px;">
+            <option value="12" selected>4 KB (12位偏移)</option>
+            <option value="11">2 KB (11位偏移)</option>
+            <option value="10">1 KB (10位偏移)</option>
+          </select>
+        </label>
+        <label style="color:var(--text-2);">页表项 PTE
+          <select id="pteSize" onchange="calcPaging()" style="margin-left:4px;">
+            <option value="4" selected>4 B (每页 1024 项)</option>
+            <option value="8">8 B</option>
+          </select>
+        </label>
+        <label style="color:var(--text-2);">CR3 基址
+          <input id="cr3In" value="0x00200000" style="width:110px;margin-left:4px;font-family:monospace;" oninput="calcPaging()" />
+        </label>
+        <button class="btn" onclick="load408Va()">载入 2020 408 示例</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>32 位虚拟地址二进制字段拆解</strong>
+        <span id="vaBinMeta" style="font-size:12px;color:#93c5fd;font-family:monospace;"></span>
+      </div>
+      <div id="bitBar" class="bit-bar"></div>
+      <div id="pageSteps" class="steps"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: DYNAMIC PARTITIONING -->
+  <div id="panePart" style="display:none;">
+    <div class="bar">
+      <select id="partAlgo">
+        <option value="FF">FF (首次适应 First Fit · 408 性能最好)</option>
+        <option value="BF">BF (最佳适应 Best Fit · 易产微小碎片)</option>
+        <option value="WF">WF (最坏适应 Worst Fit · 专拆大空闲块)</option>
+      </select>
+      <input id="jobName" value="J4" style="width:68px;" placeholder="作业名" />
+      <input id="jobSize" type="number" min="8" max="512" value="64" style="width:76px;" /> <span style="color:var(--text-2);font-size:12px;">KB</span>
+      <button class="btn pri" onclick="allocJob()">申请内存</button>
+      <button class="btn" onclick="resetPart()">重置 512KB 内存</button>
+      <span id="partMsg" style="font-size:12px;color:#4ade80;margin-left:6px;"></span>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>512 KB 连续物理内存分布（点击已占用块可直接释放并自动合并相邻空闲分区）</strong>
+        <span id="fragInfo" style="font-size:12px;color:var(--text-2);"></span>
+      </div>
+      <div id="memBar" class="mem-bar"></div>
+      <table>
+        <thead><tr><th>分区起始</th><th>大小 (KB)</th><th>状态</th><th>说明 / 操作</th></tr></thead>
+        <tbody id="partRows"></tbody>
+      </table>
+    </div>
+  </div>
+
+<script>
+function switchTab(t) {
+  document.getElementById("panePage").style.display = t === "page" ? "block" : "none";
+  document.getElementById("panePart").style.display = t === "part" ? "block" : "none";
+  document.getElementById("tPage").classList.toggle("active", t === "page");
+  document.getElementById("tPart").classList.toggle("active", t === "part");
+  if (t === "part") renderPart();
+}
+
+/* ===== 1. TWO-LEVEL PAGING ===== */
+function load408Va() {
+  document.getElementById("vaIn").value = "0x01800120";
+  document.getElementById("pgSize").value = "12";
+  document.getElementById("pteSize").value = "4";
+  document.getElementById("cr3In").value = "0x00201000";
+  calcPaging();
+}
+function hex(n, pad = 8) { return "0x" + (n >>> 0).toString(16).toUpperCase().padStart(pad, "0"); }
+
+function calcPaging() {
+  const va = (parseInt(document.getElementById("vaIn").value.trim(), 16) >>> 0) || 0;
+  const cr3 = (parseInt(document.getElementById("cr3In").value.trim(), 16) >>> 0) || 0;
+  const offBits = parseInt(document.getElementById("pgSize").value, 10);
+  const pteBytes = parseInt(document.getElementById("pteSize").value, 10);
+  const pteLog = Math.log2(pteBytes);
+  const ptxBits = offBits - pteLog; // entries per page = 2^(offBits - pteLog)
+  const pdxBits = Math.max(1, 32 - offBits - ptxBits);
+
+  const bin = va.toString(2).padStart(32, "0");
+  const pdxBin = bin.slice(0, pdxBits);
+  const ptxBin = bin.slice(pdxBits, pdxBits + ptxBits);
+  const offBin = bin.slice(pdxBits + ptxBits);
+
+  const pdx = parseInt(pdxBin, 2);
+  const ptx = parseInt(ptxBin, 2);
+  const off = parseInt(offBin, 2);
+
+  const pdeAddr = (cr3 + pdx * pteBytes) >>> 0;
+  const simPtFrame = 0x00310; // simulated 2nd-level page table frame
+  const simPtBase = (simPtFrame << offBits) >>> 0;
+  const pteAddr = (simPtBase + ptx * pteBytes) >>> 0;
+  const simDataFrame = 0x005A2; // simulated physical data frame
+  const physAddr = ((simDataFrame << offBits) | off) >>> 0;
+
+  document.getElementById("vaBinMeta").textContent = `VA = ${hex(va)} (${pdxBits} + ${ptxBits} + ${offBits} = 32 位)`;
+  document.getElementById("bitBar").style.gridTemplateColumns = `${pdxBits}fr ${ptxBits}fr ${offBits}fr`;
+  document.getElementById("bitBar").innerHTML = `
+    <div class="bit-seg seg-pdx">
+      <div style="font-size:11px;color:#93c5fd;">页目录号 PDX (${pdxBits} 位)</div>
+      <div style="font-size:13px;font-weight:700;margin:4px 0;">${pdxBin}</div>
+      <div style="font-size:11.5px;color:var(--text-2);">十进制 ${pdx} · ${hex(pdx, 3)}</div>
+    </div>
+    <div class="bit-seg seg-ptx">
+      <div style="font-size:11px;color:#6ee7b7;">二级页表号 PTX (${ptxBits} 位)</div>
+      <div style="font-size:13px;font-weight:700;margin:4px 0;">${ptxBin}</div>
+      <div style="font-size:11.5px;color:var(--text-2);">十进制 ${ptx} · ${hex(ptx, 3)}</div>
+    </div>
+    <div class="bit-seg seg-off">
+      <div style="font-size:11px;color:#fcd34d;">页内偏移 Offset (${offBits} 位)</div>
+      <div style="font-size:13px;font-weight:700;margin:4px 0;">${offBin}</div>
+      <div style="font-size:11.5px;color:var(--text-2);">十进制 ${off} · ${hex(off, 3)}</div>
+    </div>
+  `;
+
+  document.getElementById("pageSteps").innerHTML = `
+    <div class="step-box">
+      <strong style="color:#60a5fa;">① 查页目录 (第 1 次访存)</strong><br>
+      页目录项物理地址 = CR3 + PDX × ${pteBytes}B<br>
+      = <code>${hex(cr3)} + ${pdx} × ${pteBytes}</code><br>
+      = <strong style="color:#93c5fd;">${hex(pdeAddr)}</strong><br>
+      <span style="color:var(--muted);">（假设读得二级页表框号 ${hex(simPtFrame,5)}）</span>
+    </div>
+    <div class="step-box">
+      <strong style="color:#34d399;">② 查二级页表 (第 2 次访存)</strong><br>
+      页表项物理地址 = 二级基址 + PTX × ${pteBytes}B<br>
+      = <code>${hex(simPtBase)} + ${ptx} × ${pteBytes}</code><br>
+      = <strong style="color:#6ee7b7;">${hex(pteAddr)}</strong><br>
+      <span style="color:var(--muted);">（假设读得数据页框号 ${hex(simDataFrame,5)}）</span>
+    </div>
+    <div class="step-box">
+      <strong style="color:#fbbf24;">③ 拼接物理地址 (第 3 次访存)</strong><br>
+      PA = (页框号 &lt;&lt; ${offBits}) | Offset<br>
+      = <code>${hex(simDataFrame << offBits)} | ${hex(off, 3)}</code><br>
+      = <strong style="color:#fde047;">${hex(physAddr)}</strong><br>
+      <span style="color:var(--muted);">TLB 未命中时共需 3 次访存</span>
+    </div>
+  `;
+}
+
+/* ===== 2. DYNAMIC PARTITIONING ===== */
+const TOTAL_MEM = 512;
+let blocks = [];
+let seqJob = 4;
+
+function resetPart() {
+  blocks = [
+    { start: 0,   size: 64,  job: "OS内核" },
+    { start: 64,  size: 96,  job: null },
+    { start: 160, size: 80,  job: "J1" },
+    { start: 240, size: 48,  job: null },
+    { start: 288, size: 64,  job: "J2" },
+    { start: 352, size: 160, job: null }
+  ];
+  seqJob = 3;
+  document.getElementById("jobName").value = "J" + seqJob;
+  document.getElementById("partMsg").textContent = "已重置：当前有 96KB、48KB、160KB 三个空闲区，对比 FF/BF/WF 分配差异！";
+  renderPart();
+}
+
+function allocJob() {
+  const algo = document.getElementById("partAlgo").value;
+  const name = document.getElementById("jobName").value.trim() || ("J" + seqJob);
+  const req = Math.max(8, parseInt(document.getElementById("jobSize").value, 10) || 32);
+
+  let cand = blocks.map((b, idx) => ({ b, idx })).filter(x => !x.b.job && x.b.size >= req);
+  if (!cand.length) {
+    document.getElementById("partMsg").style.color = "#f87171";
+    document.getElementById("partMsg").textContent = `✗ 分配失败：无 ≥ ${req}KB 的连续空闲区（存在外部碎片！）`;
+    return;
+  }
+  if (algo === "BF") cand.sort((a,b) => a.b.size - b.b.size);
+  else if (algo === "WF") cand.sort((a,b) => b.b.size - a.b.size);
+  // FF keeps address order
+
+  const pick = cand[0];
+  const b = pick.b;
+  const newBlk = { start: b.start, size: req, job: name, hi: true };
+  blocks.forEach(x => delete x.hi);
+  if (b.size === req) {
+    blocks.splice(pick.idx, 1, newBlk);
+  } else {
+    blocks.splice(pick.idx, 1, newBlk, { start: b.start + req, size: b.size - req, job: null });
+  }
+  seqJob++;
+  document.getElementById("jobName").value = "J" + seqJob;
+  document.getElementById("partMsg").style.color = "#4ade80";
+  document.getElementById("partMsg").textContent = `✓ [${algo}] 为 ${name} (${req}KB) 分配起始地址 ${newBlk.start}KB`;
+  renderPart();
+}
+
+function freeBlock(idx) {
+  const b = blocks[idx];
+  if (!b || !b.job || b.job === "OS内核") return;
+  const old = b.job;
+  b.job = null;
+  // Coalesce adjacent free blocks
+  const merged = [];
+  for (const cur of blocks) {
+    const prev = merged[merged.length - 1];
+    if (prev && !prev.job && !cur.job) prev.size += cur.size;
+    else merged.push(cur);
+  }
+  blocks = merged;
+  document.getElementById("partMsg").style.color = "#60a5fa";
+  document.getElementById("partMsg").textContent = `已释放 ${old}，并自动合并相邻空闲分区。`;
+  renderPart();
+}
+
+function renderPart() {
+  const freeBlks = blocks.filter(b => !b.job);
+  const freeSum = freeBlks.reduce((s,b) => s + b.size, 0);
+  const maxFree = freeBlks.reduce((m,b) => Math.max(m, b.size), 0);
+  document.getElementById("fragInfo").textContent = `总空闲 ${freeSum}KB · 空闲区数 ${freeBlks.length} · 最大连续块 ${maxFree}KB`;
+
+  document.getElementById("memBar").innerHTML = blocks.map((b, i) => {
+    const pct = (b.size / TOTAL_MEM * 100).toFixed(2);
+    return `<div class="mem-blk ${b.job ? 'used' : 'free'} ${b.hi ? 'hi' : ''}" style="width:${pct}%" title="${b.job ? '点击释放 '+b.job : '空闲区'}" onclick="freeBlock(${i})">
+      <strong>${b.job || "空闲"}</strong>
+      <span style="font-size:10px;opacity:0.85;">${b.size}K</span>
+    </div>`;
+  }).join("");
+
+  document.getElementById("partRows").innerHTML = blocks.map((b, i) => `
+    <tr>
+      <td><code>${b.start} KB ~ ${b.start + b.size - 1} KB</code></td>
+      <td><strong>${b.size} KB</strong></td>
+      <td>${b.job ? `<span style="color:#60a5fa;">已占用 (${b.job})</span>` : `<span style="color:#4ade80;">空闲分区</span>`}</td>
+      <td>${b.job && b.job !== "OS内核" ? `<button class="btn" style="padding:2px 8px;font-size:11.5px;color:#f87171;" onclick="freeBlock(${i})">释放</button>` : `<span style="color:var(--muted)">—</span>`}</td>
+    </tr>
+  `).join("");
+}
+
+calcPaging();
+resetPart();
+</script>
+</body>
+</html>

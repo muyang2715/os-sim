@@ -1,0 +1,9 @@
+{
+  "id": "os_mem_408",
+  "name": "内存与页表",
+  "icon": "🧮",
+  "description": "408 虚拟地址二级页表位拆分计算器 + 动态分区分配 (首次/最佳/最坏适应) 可视化",
+  "entry": "index.html",
+  "width": 900,
+  "height": 600
+}

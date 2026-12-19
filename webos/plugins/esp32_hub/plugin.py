@@ -148,10 +148,10 @@ def _handle_boot_irq_for_ossim() -> str:
                 "name": f"ESP32-IRQ-{n}",
                 "priority": 1,
                 "instructions": [
-                    f"READ 0x{(0x100 + (n * 0x10) % 0xF00):04x}",
-                    f"WRITE 0x{(0x200 + (n * 0x10) % 0xF00):04x}",
-                    "OUTPUT esp32_led",
-                    f"READ 0x{(0x100 + (n * 0x10) % 0xF00):04x}",
+                    {"op": "READ", "arg": f"0x{(0x100 + (n * 0x10) % 0xF00):04x}"},
+                    {"op": "WRITE", "arg": f"0x{(0x200 + (n * 0x10) % 0xF00):04x}"},
+                    {"op": "OUTPUT", "arg": "esp32_led", "data": f"ESP32_IRQ_{n}"},
+                    {"op": "READ", "arg": f"0x{(0x100 + (n * 0x10) % 0xF00):04x}"},
                 ],
             },
         )

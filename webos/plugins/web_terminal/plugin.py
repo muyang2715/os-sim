@@ -19,6 +19,9 @@ router = APIRouter()
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 ONECLOUD_HOST = os.getenv("OS_SIM_SWAP_HOST", "192.168.1.158")
 ROUTER_HOST = os.getenv("OS_SIM_ROUTER_HOST", "192.168.1.150")
+CLOUD_HOST = os.getenv("OS_SIM_CLOUD_HOST", "103.236.91.127")
+CLOUD_PORT = os.getenv("OS_SIM_CLOUD_PORT", "52282")
+CLOUD_USER = os.getenv("OS_SIM_CLOUD_USER", "root")
 
 PRESETS: Dict[str, List[str]] = {
     "disk": ["df", "-h"],
@@ -82,9 +85,11 @@ async def terminal_ws(ws: WebSocket, target: str = "local"):
 
     shell = os.environ.get("SHELL") or ("/bin/zsh" if Path("/bin/zsh").exists() else "/bin/bash")
     if target == "onecloud":
-        cmd = ["ssh", "-tt", "-o", "StrictHostKeyChecking=no", f"root@{ONECLOUD_HOST}"]
+        cmd = ["ssh", "-tt", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=6", f"root@{ONECLOUD_HOST}"]
     elif target == "router":
-        cmd = ["ssh", "-tt", "-o", "StrictHostKeyChecking=no", f"root@{ROUTER_HOST}"]
+        cmd = ["ssh", "-tt", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=6", f"root@{ROUTER_HOST}"]
+    elif target == "cloud":
+        cmd = ["ssh", "-tt", "-p", CLOUD_PORT, "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=8", f"{CLOUD_USER}@{CLOUD_HOST}"]
     else:
         cmd = [shell, "-i"]
 

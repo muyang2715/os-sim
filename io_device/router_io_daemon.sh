@@ -87,4 +87,4 @@ fi
 
 SELF_PATH=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 echo "OS-Sim Router I/O Daemon on 0.0.0.0:${LISTEN_PORT} -> Kernel ${KERNEL_HOST}:${KERNEL_PORT} (delay=${DELAY_SEC}s, mode=${IO_MODE})"
-exec socat "TCP-LISTEN:${LISTEN_PORT},reuseaddr,fork" "EXEC:\"$SELF_PATH --handle $KERNEL_HOST $KERNEL_PORT $DELAY_SEC $IO_MODE\""
+exec socat "TCP-LISTEN:${LISTEN_PORT},reuseaddr,fork" "SYSTEM:${SELF_PATH} --handle ${KERNEL_HOST} ${KERNEL_PORT} ${DELAY_SEC} ${IO_MODE}"

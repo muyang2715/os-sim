@@ -628,17 +628,18 @@
         sum.textContent = `全部完成 (${snap.tick} 步) — 可在【甘特图与算法对比】导出报告`;
         sum.className = "badge ok";
       } else if (ev) {
+        const who = ev.name ? `${ev.name}${ev.desc ? " · " + ev.desc : ""}` : `P${ev.pid}`;
         sum.textContent = ev.tlb_hit
-          ? `t=${snap.tick}: P${ev.pid} 访存 ${ev.vaddr} → 快表命中 Frame #${ev.frame_num}`
+          ? `t=${snap.tick}: 【${who}】快表命中 Frame #${ev.frame_num}`
           : ev.page_fault
-            ? `t=${snap.tick}: P${ev.pid} 访存 ${ev.vaddr} → 缺页中断！调入 Frame #${ev.frame_num}`
-            : `t=${snap.tick}: P${ev.pid} 访存 ${ev.vaddr} → 页表命中 Frame #${ev.frame_num}`;
+            ? `t=${snap.tick}: 【${who}】缺页中断 → 调入 Frame #${ev.frame_num}`
+            : `t=${snap.tick}: 【${who}】页表命中 Frame #${ev.frame_num}`;
         sum.className = ev.page_fault ? "badge err" : "badge ok";
       } else if (blkCount > 0 && !snap.scheduler.running_pid) {
         sum.textContent = `t=${snap.tick}: ${blkCount} 个进程等待 Cudy TR1200 中断 (可点 IRQ 唤醒)`;
         sum.className = "badge warn";
       } else {
-        sum.textContent = `t=${snap.tick}: 就绪 (按 S 单步 / 空格启停)`;
+        sum.textContent = `t=${snap.tick}: 就绪 (推荐选【实战场景：家庭私有云与路由巡检】按 S 单步体验)`;
         sum.className = "badge";
       }
 
@@ -715,11 +716,11 @@
         sel.value = selectedPid;
       }
       document.getElementById("pcbBody").innerHTML = snap.processes.map(p => {
-        const cur = p.current_instruction ? `${p.current_instruction.op} ${p.current_instruction.arg}` : "DONE";
+        const cur = p.current_instruction ? (p.current_instruction.desc || `${p.current_instruction.op} ${p.current_instruction.arg}`) : "已完成";
         return `<tr>
           <td class="mono"><strong>P${p.pid}</strong></td><td>${p.name}</td><td>${STATE_ZH[p.state]||p.state}</td>
           <td class="mono">L${p.queue_level} / p=${p.priority}</td><td class="mono">${p.pc}/${p.total_instructions}</td>
-          <td><code>${cur}</code></td><td class="mono">${p.metrics.page_faults}</td><td class="mono">${p.metrics.wait_ticks} / ${p.metrics.turnaround_time}</td>
+          <td>${cur}</td><td class="mono">${p.metrics.page_faults}</td><td class="mono">${p.metrics.wait_ticks} / ${p.metrics.turnaround_time}</td>
         </tr>`;
       }).join("");
     }

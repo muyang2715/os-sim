@@ -35,6 +35,7 @@ class Instruction:
     op: InstructionOp
     arg: Any
     data: Optional[str] = None
+    desc: Optional[str] = None
 
     @classmethod
     def from_raw(cls, raw: Any) -> "Instruction":
@@ -44,7 +45,8 @@ class Instruction:
             op = InstructionOp(str(raw["op"]).upper())
             arg = raw.get("arg", raw.get("addr", raw.get("device", "")))
             data = raw.get("data")
-            return cls(op=op, arg=arg, data=data)
+            desc = raw.get("desc")
+            return cls(op=op, arg=arg, data=data, desc=desc)
         if isinstance(raw, (list, tuple)) and len(raw) >= 2:
             op = InstructionOp(str(raw[0]).upper())
             arg = raw[1]
@@ -64,6 +66,7 @@ class Instruction:
             "op": self.op.value,
             "arg": self.arg,
             "data": self.data,
+            "desc": self.desc,
         }
 
 

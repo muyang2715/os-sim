@@ -1,0 +1,71 @@
+{
+  "name": "实战场景：家庭私有云与路由巡检",
+  "description": "用真实应用任务（相册备份、路由巡检、视频切片、日志压缩）直观展示三台设备的真实分工。",
+  "num_frames": 6,
+  "tlb_capacity": 4,
+  "processes": [
+    {
+      "pid": 1,
+      "name": "手机相册备份",
+      "priority": 8,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "INPUT", "arg": "wifi_upload", "data": "IMG_2026.jpg", "desc": "从手机接收新照片"},
+        {"op": "WRITE", "arg": "0x0100", "desc": "写入照片缩略图内存页"},
+        {"op": "READ", "arg": "0x0108", "desc": "读取缩略图做哈希校验"},
+        {"op": "WRITE", "arg": "0x0200", "desc": "生成相册索引表"},
+        {"op": "OUTPUT", "arg": "nas_128g", "data": "SAVE_PHOTO", "desc": "归档写入玩客云128G硬盘"}
+      ]
+    },
+    {
+      "pid": 2,
+      "name": "TR1200路由巡检",
+      "priority": 9,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "INPUT", "arg": "tr1200_sensor", "data": "POLL_NET", "desc": "采集TR1200实时流量与在线设备数"},
+        {"op": "WRITE", "arg": "0x0300", "desc": "更新局域网设备状态表"},
+        {"op": "READ", "arg": "0x0304", "desc": "检查是否有异常连接"},
+        {"op": "OUTPUT", "arg": "tr1200_led", "data": "BLINK_OK", "desc": "触发路由器指示灯状态反馈"}
+      ]
+    },
+    {
+      "pid": 3,
+      "name": "4K视频转码切片",
+      "priority": 5,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "READ", "arg": "0x0400", "desc": "加载电影第1段关键帧"},
+        {"op": "WRITE", "arg": "0x0500", "desc": "生成HLS播放切片缓存"},
+        {"op": "READ", "arg": "0x0408", "desc": "读取音轨同步时间戳"},
+        {"op": "WRITE", "arg": "0x0600", "desc": "渲染外挂字幕帧缓冲"},
+        {"op": "READ", "arg": "0x0700", "desc": "加载电影第2段关键帧"},
+        {"op": "WRITE", "arg": "0x0800", "desc": "合并切片并等待落盘"}
+      ]
+    },
+    {
+      "pid": 4,
+      "name": "音乐库索引刷新",
+      "priority": 6,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "READ", "arg": "0x0900", "desc": "扫描FLAC无损音频标签"},
+        {"op": "WRITE", "arg": "0x0A00", "desc": "更新Navidrome歌曲索引"},
+        {"op": "READ", "arg": "0x0904", "desc": "提取专辑封面缓存"},
+        {"op": "OUTPUT", "arg": "nas_128g", "data": "SYNC_INDEX", "desc": "同步索引到128G存储盘"}
+      ]
+    },
+    {
+      "pid": 5,
+      "name": "系统日志压缩",
+      "priority": 4,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "READ", "arg": "0x0B00", "desc": "读取系统运行日志页"},
+        {"op": "WRITE", "arg": "0x0C00", "desc": "写入gzip压缩缓冲区"},
+        {"op": "READ", "arg": "0x0C04", "desc": "校验压缩包完整性"},
+        {"op": "OUTPUT", "arg": "disk_ctrl", "data": "ROTATE_LOG", "desc": "触发日志归档落盘"}
+      ]
+    }
+  ]
+}

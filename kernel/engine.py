@@ -260,6 +260,7 @@ class KernelEngine:
                 "name": pcb.name,
                 "op": instr.op.value,
                 "arg": str(instr.arg),
+                "desc": instr.desc,
             }
         )
 
@@ -269,6 +270,8 @@ class KernelEngine:
             res: MemoryAccessResult = self.mmu.access(pcb, vaddr, is_write, self.tick, self.processes)
             self.last_mmu_event = {
                 "pid": res.pid,
+                "name": pcb.name,
+                "desc": instr.desc,
                 "vaddr": f"0x{res.vaddr:04X}",
                 "vpn": res.vpn,
                 "frame_num": res.frame_num,

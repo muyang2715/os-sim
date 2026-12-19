@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { margin:0; padding:16px; background:#0f172a; color:#f8fafc; font-family:-apple-system,"PingFang SC",sans-serif; }
+    textarea { width:100%; background:#1e293b; color:#f8fafc; border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:10px; font-size:13px; box-sizing:border-box; }
+    .row { display:flex; gap:8px; margin:10px 0 16px; }
+    button { background:#0284c7; color:#fff; border:none; border-radius:8px; padding:7px 14px; font-weight:600; cursor:pointer; font-size:12.5px; }
+    button.del { background:#334155; color:#f87171; padding:3px 9px; font-size:11px; }
+    button.cp { background:#1e293b; color:#38bdf8; border:1px solid rgba(56,189,248,0.3); padding:3px 9px; font-size:11px; }
+    .item { background:#1e293b; border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:10px 12px; margin-bottom:8px; }
+    .meta { display:flex; justify-content:space-between; font-size:11px; color:#94a3b8; margin-bottom:6px; }
+    .txt { white-space:pre-wrap; word-break:break-all; font-size:13px; }
+  </style>
+</head>
+<body>
+  <textarea id="clipInput" rows="3" placeholder="粘贴需要发送到手机/其他电脑的文字、命令或链接..."></textarea>
+  <div class="row">
+    <button onclick="saveClip()">发送到共享剪贴板</button>
+    <button style="background:#334155" onclick="loadClips()">↻ 刷新</button>
+  </div>
+  <div id="list"></div>
+  <script>
+    const API = "/api/plugins/clipboard_sync/items";
+    async function loadClips() {
+      const r = await fetch(API); const d = await r.json();
+      document.getElementById("list").innerHTML = d.items.map(x => `
+        <div class="item">
+          <div class="meta">
+            <span>${x.time}</span>
+            <div>
+              <button class="cp" onclick='copyTxt(${JSON.stringify(x.text)})'>复制</button>
+              <button class="del" onclick="delClip(${x.id})">删除</button>
+            </div>
+          </div>
+          <div class="txt">${x.text.replace(/</g,"&lt;")}</div>
+        </div>
+      `).join("") || '<div style="color:#64748b;font-size:12.5px;">暂无共享记录</div>';
+    }
+    async function saveClip() {
+      const t = document.getElementById("clipInput").value.trim();
+      if (!t) return;
+      await fetch(API, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text:t}) });
+      document.getElementById("clipInput").value = "";
+      loadClips();
+    }
+    async function delClip(id) { await fetch(`${API}/${id}`, { method:"DELETE" }); loadClips(); }
+    function copyTxt(t) { navigator.clipboard.writeText(t); }
+    loadClips();
+  </script>
+</body>
+</html>

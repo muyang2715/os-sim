@@ -1,0 +1,251 @@
+from __future__ import annotations
+
+import base64
+import importlib.util
+import json
+import mimetypes
+import os
+import socket
+import subprocess
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from kernel.disk import VirtualDisk
+
+WEBOS_ROOT = Path(__file__).resolve().parent
+PLUGINS_DIR = WEBOS_ROOT / "plugins"
+STATIC_DIR = WEBOS_ROOT / "static"
+LOCAL_DRIVE_DIR = WEBOS_ROOT / "data" / "drive"
+
+
+class UploadBody(BaseModel):
+    name: str
+    data_b64: str
+
+
+class WolRequest(BaseModel):
+    mac: str
+    broadcast: str = "255.255.255.255"
+
+
+def send_magic_packet(mac: str, broadcast: str = "255.255.255.255", port: int = 9) -> None:
+    clean = mac.replace(":", "").replace("-", "").replace(".", "").strip()
+    if len(clean) != 12:
+        raise ValueError(f"Invalid MAC address: {mac}")
+    payload = b"\xff" * 6 + bytes.fromhex(clean) * 16
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        sock.sendto(payload, (broadcast, port))
+
+
+def discover_plugins() -> List[Dict[str, Any]]:
+    PLUGINS_DIR.mkdir(parents=True, exist_ok=True)
+    items: List[Dict[str, Any]] = []
+    for pdir in sorted(PLUGINS_DIR.iterdir()):
+        if not pdir.is_dir():
+            continue
+        manifest_file = pdir / "manifest.json"
+        if not manifest_file.is_file():
+            continue
+        try:
+            meta = json.loads(manifest_file.read_text(encoding="utf-8"))
+            pid = str(meta.get("id", pdir.name))
+            items.append(
+                {
+                    "id": pid,
+                    "name": str(meta.get("name", pid)),
+                    "icon": str(meta.get("icon", "🧩")),
+                    "description": str(meta.get("description", "")),
+                    "entry": f"/plugins/{pdir.name}/{meta.get('entry', 'index.html')}",
+                    "width": int(meta.get("width", 760)),
+                    "height": int(meta.get("height", 520)),
+                }
+            )
+        except Exception:
+            continue
+    return items
+
+
+def create_webos_app(
+    swap_host: Optional[str] = None,
+    swap_port: int = 9002,
+    router_host: Optional[str] = None,
+    router_port: int = 9000,
+) -> FastAPI:
+    app = FastAPI(title="MyOS Personal WebOS", version="1.0.0")
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    s_host = swap_host if swap_host is not None else (os.getenv("OS_SIM_SWAP_HOST") or None)
+    s_port = int(os.getenv("OS_SIM_SWAP_PORT", str(swap_port)))
+    r_host = router_host or os.getenv("OS_SIM_ROUTER_HOST", "192.168.1.150")
+    r_port = int(os.getenv("OS_SIM_ROUTER_PORT", str(router_port)))
+
+    disk = VirtualDisk(image_path=WEBOS_ROOT / "data" / "swap_fallback.img", remote_host=s_host, remote_port=s_port)
+    LOCAL_DRIVE_DIR.mkdir(parents=True, exist_ok=True)
+    PLUGINS_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Dynamically mount plugin backend routers & static folders
+    for pdir in sorted(PLUGINS_DIR.iterdir()):
+        if not pdir.is_dir():
+            continue
+        plugin_py = pdir / "plugin.py"
+        if plugin_py.is_file():
+            spec = importlib.util.spec_from_file_location(f"webos_plugin_{pdir.name}", plugin_py)
+            if spec and spec.loader:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                router = getattr(mod, "router", None)
+                if router is not None:
+                    app.include_router(router, prefix=f"/api/plugins/{pdir.name}", tags=[f"plugin:{pdir.name}"])
+
+    app.mount("/plugins", StaticFiles(directory=str(PLUGINS_DIR), html=True), name="plugins")
+
+    @app.get("/")
+    async def desktop_index():
+        return FileResponse(STATIC_DIR / "index.html")
+
+    # --- Plugins API ---
+    @app.get("/api/plugins")
+    async def list_plugins():
+        return {"plugins": discover_plugins()}
+
+    # --- Real Cloud Drive API ---
+    @app.get("/api/drive/list")
+    async def drive_list():
+        if disk.remote_host:
+            resp = disk._rpc({"op": "FS_LIST"}, timeout=3.0)
+            if resp is not None:
+                return {"backend": f"玩客云 128G ({disk.remote_host})", "files": resp.get("files", [])}
+        items = [
+            {"name": p.name, "size": p.stat().st_size, "mtime": "-"}
+            for p in sorted(LOCAL_DRIVE_DIR.iterdir(), key=lambda x: x.stat().st_mtime, reverse=True)
+            if p.is_file()
+        ]
+        return {"backend": "本地存储 (webos/data/drive)", "files": items}
+
+    @app.post("/api/drive/upload")
+    async def drive_upload(body: UploadBody):
+        safe_name = Path(body.name).name
+        if not safe_name:
+            raise HTTPException(status_code=400, detail="Invalid filename")
+        if disk.remote_host:
+            resp = disk._rpc({"op": "FS_UPLOAD", "name": safe_name, "data": body.data_b64}, timeout=20.0)
+            if resp is not None:
+                return resp
+        raw = base64.b64decode(body.data_b64)
+        (LOCAL_DRIVE_DIR / safe_name).write_bytes(raw)
+        return {"ok": True, "name": safe_name, "size": len(raw)}
+
+    @app.post("/api/drive/upload-raw")
+    async def drive_upload_raw(name: str, request: Request):
+        safe_name = Path(name).name
+        if not safe_name:
+            raise HTTPException(status_code=400, detail="Invalid filename")
+        raw = await request.body()
+        if disk.remote_host:
+            b64 = base64.b64encode(raw).decode("ascii")
+            resp = disk._rpc({"op": "FS_UPLOAD", "name": safe_name, "data": b64}, timeout=20.0)
+            if resp is not None:
+                return resp
+        (LOCAL_DRIVE_DIR / safe_name).write_bytes(raw)
+        return {"ok": True, "name": safe_name, "size": len(raw)}
+
+    @app.get("/api/drive/stream")
+    async def drive_stream(name: str, download: bool = False):
+        safe_name = Path(name).name
+        mime, _ = mimetypes.guess_type(safe_name)
+        media_type = mime or "application/octet-stream"
+        headers = {"Content-Disposition": f'attachment; filename="{safe_name}"'} if download else {}
+
+        if disk.remote_host:
+            resp = disk._rpc({"op": "FS_DOWNLOAD", "name": safe_name}, timeout=20.0)
+            if resp is not None and isinstance(resp.get("data"), str):
+                raw = base64.b64decode(resp["data"])
+                return Response(content=raw, media_type=media_type, headers=headers)
+
+        target = LOCAL_DRIVE_DIR / safe_name
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail="File not found")
+        if download:
+            return FileResponse(target, media_type=media_type, filename=safe_name)
+        return FileResponse(target, media_type=media_type)
+
+    @app.delete("/api/drive/file")
+    async def drive_delete(name: str):
+        safe_name = Path(name).name
+        if disk.remote_host:
+            resp = disk._rpc({"op": "FS_DELETE", "name": safe_name}, timeout=5.0)
+            if resp is not None:
+                return resp
+        target = LOCAL_DRIVE_DIR / safe_name
+        if not target.is_file():
+            raise HTTPException(status_code=404, detail="File not found")
+        target.unlink()
+        return {"ok": True, "name": safe_name}
+
+    # --- System & Router Tools API ---
+    @app.get("/api/system/nodes")
+    async def system_nodes():
+        onecloud = disk._rpc({"op": "SYS_INFO"}, timeout=2.0) if disk.remote_host else None
+        router_online = False
+        try:
+            with socket.create_connection((r_host, r_port), timeout=1.0):
+                router_online = True
+        except Exception:
+            router_online = False
+        return {
+            "onecloud": onecloud or {"ok": False},
+            "router": {"host": f"{r_host}:{r_port}", "online": router_online},
+        }
+
+    @app.get("/api/router/devices")
+    async def router_devices():
+        devices: List[Dict[str, str]] = []
+        try:
+            out = subprocess.check_output(["arp", "-a"], text=True, timeout=3)
+            for line in out.splitlines():
+                if "(" in line and ")" in line and "incomplete" not in line:
+                    host = line.split("(")[0].strip() or "?"
+                    ip = line.split("(")[1].split(")")[0]
+                    parts = line.split(" at ")
+                    mac = parts[1].split()[0] if len(parts) > 1 else "?"
+                    if ip.startswith("192.168."):
+                        devices.append({"host": host, "ip": ip, "mac": mac})
+        except Exception:
+            pass
+        return {"devices": devices}
+
+    @app.post("/api/router/wol")
+    async def router_wol(req: WolRequest):
+        try:
+            send_magic_packet(req.mac, broadcast=req.broadcast)
+            return {"ok": True, "mac": req.mac}
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/api/router/led")
+    async def router_led():
+        packet = {"type": "IO_REQ", "pid": 0, "device": "webos_patrol", "op": "OUTPUT", "data": "LED_BLINK"}
+        try:
+            with socket.create_connection((r_host, r_port), timeout=2.0) as sock:
+                sock.sendall((json.dumps(packet) + "\n").encode("utf-8"))
+            return {"ok": True, "router": f"{r_host}:{r_port}"}
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)}
+
+    return app
+
+
+app = create_webos_app()

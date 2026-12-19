@@ -1,0 +1,9 @@
+{
+  "id": "clipboard_sync",
+  "name": "跨设备剪贴板",
+  "icon": "📋",
+  "description": "手机/Mac/Windows 一键共享文字与链接",
+  "entry": "index.html",
+  "width": 620,
+  "height": 460
+}

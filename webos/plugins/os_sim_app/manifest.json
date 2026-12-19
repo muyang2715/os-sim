@@ -1,0 +1,9 @@
+{
+  "id": "os_sim_app",
+  "name": "OS-Sim 内核",
+  "icon": "🖥️",
+  "description": "分布式模拟操作系统内核监控台",
+  "entry": "index.html",
+  "width": 1080,
+  "height": 680
+}

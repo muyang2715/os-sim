@@ -144,9 +144,9 @@
       background-size: 20px 20px;
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 18px 22px;
+      padding: 16px 22px;
     }
-    .topo-svg { width: 100%; height: 170px; display: block; }
+    .topo-svg { width: 100%; height: 225px; display: block; }
     .wire { stroke: rgba(255,255,255,0.12); stroke-width: 1.5; fill: none; }
     .wire-glow { stroke: var(--cyan); stroke-width: 2; fill: none; stroke-dasharray: 5 9; animation: march 1s linear infinite; opacity: 0.7; }
     .wire-glow.io { stroke: var(--amber); }
@@ -246,7 +246,7 @@
       <div class="mark">OS</div>
       <div>
         <div class="brand-title">OS-Sim 分布式操作系统</div>
-        <div class="brand-sub">Mac mini · 玩客云 WS1608 · Cudy TR1200</div>
+        <div class="brand-sub">pscloud 云内核 · Mac mini · 玩客云 WS1608 · Cudy TR1200</div>
       </div>
       <span id="connPill" class="badge err">未连接</span>
       <span id="ioPill" class="badge">I/O: --</span>
@@ -285,49 +285,64 @@
     <!-- TAB 1: OVERVIEW -->
     <section id="tab-overview" class="panel active">
       <div class="schematic">
-        <svg class="topo-svg" viewBox="0 0 1120 170" preserveAspectRatio="xMidYMid meet">
+        <svg class="topo-svg" viewBox="0 0 1160 225" preserveAspectRatio="xMidYMid meet">
           <!-- Paths -->
-          <path id="pathLeft" d="M 288 85 L 418 85" class="wire" />
-          <path d="M 288 85 L 418 85" class="wire-glow" />
-          <path id="pathRight" d="M 702 85 L 832 85" class="wire" />
-          <path id="linkRight" d="M 702 85 L 832 85" class="wire-glow io" style="opacity:0.25;" />
+          <path d="M 288 148 L 420 148" class="wire" />
+          <path d="M 288 148 L 420 148" class="wire-glow" />
+
+          <path d="M 740 148 L 872 148" class="wire" />
+          <path id="linkRight" d="M 740 148 L 872 148" class="wire-glow io" style="opacity:0.25;" />
+
+          <path d="M 580 62 L 580 86" class="wire" />
+          <path d="M 580 62 L 580 86" class="wire-glow" style="stroke:#a78bfa;" />
 
           <!-- Animated Data Packet Dots -->
           <circle r="3.5" fill="#22d3ee">
-            <animateMotion dur="2.2s" repeatCount="indefinite" path="M 418 85 L 288 85" />
+            <animateMotion dur="2.2s" repeatCount="indefinite" path="M 420 148 L 288 148" />
           </circle>
           <circle id="ioPacketDot" r="3.5" fill="#f59e0b" opacity="0.25">
-            <animateMotion dur="1.6s" repeatCount="indefinite" path="M 702 85 L 832 85" />
+            <animateMotion dur="1.6s" repeatCount="indefinite" path="M 740 148 L 872 148" />
           </circle>
 
-          <text x="353" y="70" fill="#7c889e" font-size="11" text-anchor="middle">WebSocket 实时同步</text>
-          <text x="767" y="70" fill="#7c889e" font-size="11" text-anchor="middle">TCP IO_REQ / IRQ</text>
+          <text x="354" y="135" fill="#7c889e" font-size="11" text-anchor="middle">WebSocket 实时同步</text>
+          <text x="806" y="135" fill="#7c889e" font-size="11" text-anchor="middle">TCP IO_REQ / IRQ</text>
+          <text x="645" y="78" fill="#7c889e" font-size="10.5">GitHub / 代码真源同步</text>
 
-          <!-- Node 1: 玩客云 WS1608 -->
-          <g transform="translate(18, 24)">
+          <!-- Top Node: Mac mini (Dev & Source) -->
+          <g transform="translate(445, 8)">
+            <rect width="270" height="54" rx="11" fill="#171b26" stroke="rgba(167,139,250,0.45)" stroke-width="1.2" />
+            <rect x="14" y="19" width="28" height="14" rx="3.5" fill="rgba(167,139,250,0.16)" stroke="#a78bfa" stroke-width="1.4" />
+            <circle cx="36" cy="26" r="1.5" fill="#22d3ee" />
+            <text x="54" y="25" fill="#f3f4f6" font-size="12.5" font-weight="700">Mac mini (开发真源)</text>
+            <text x="54" y="42" fill="#a78bfa" font-size="10.5" class="mono">192.168.1.124 · Git main</text>
+          </g>
+
+          <!-- Node 1 (Left): 玩客云 WS1608 -->
+          <g transform="translate(18, 88)">
             <rect width="270" height="122" rx="14" fill="#171b26" stroke="rgba(34,211,238,0.35)" stroke-width="1.2" />
             <rect x="18" y="20" width="32" height="22" rx="5" fill="rgba(34,211,238,0.12)" stroke="#22d3ee" stroke-width="1.5" />
             <circle cx="27" cy="31" r="2.5" fill="#10b981" />
             <text x="62" y="30" fill="#f3f4f6" font-size="13.5" font-weight="700">玩客云 WS1608</text>
             <text x="62" y="47" fill="#22d3ee" font-size="11" class="mono">192.168.1.158 · Armbian</text>
-            <text x="18" y="78" fill="#7c889e" font-size="11.5">监控终端 &amp; CasaOS 私有云</text>
+            <text x="18" y="78" fill="#7c889e" font-size="11.5">监控大屏 &amp; CasaOS 私有云</text>
             <text id="svgUiState" x="18" y="102" fill="#10b981" font-size="11.5" font-weight="600">● 监控端在线</text>
           </g>
 
-          <!-- Node 2: Mac mini (Kernel) -->
-          <g transform="translate(418, 16)">
-            <rect width="284" height="138" rx="16" fill="#171b26" stroke="rgba(129,140,248,0.55)" stroke-width="1.6" />
-            <rect x="18" y="20" width="36" height="16" rx="4" fill="rgba(129,140,248,0.15)" stroke="#818cf8" stroke-width="1.5" />
-            <circle cx="46" cy="28" r="1.8" fill="#22d3ee" />
-            <text x="66" y="31" fill="#f3f4f6" font-size="14" font-weight="700">Mac mini (OS 内核)</text>
-            <text x="66" y="49" fill="#818cf8" font-size="11" class="mono">192.168.1.124 · Kernel Core</text>
-            <text id="svgKernelCpu" x="18" y="80" fill="#f3f4f6" font-size="12.5" font-weight="600">CPU: 空闲</text>
-            <text id="svgKernelMmu" x="18" y="101" fill="#7c889e" font-size="11.5">MMU: LRU · Swap: virtual_disk.img</text>
-            <text id="svgKernelTick" x="18" y="122" fill="#22d3ee" font-size="12" font-weight="700" class="mono">Tick: 0</text>
+          <!-- Node 2 (Center): 云服务器 pscloud (OS 内核) -->
+          <g transform="translate(420, 86)">
+            <rect width="320" height="130" rx="16" fill="#171b26" stroke="rgba(129,140,248,0.6)" stroke-width="1.8" />
+            <rect x="18" y="18" width="34" height="22" rx="5" fill="rgba(129,140,248,0.16)" stroke="#818cf8" stroke-width="1.5" />
+            <line x1="24" y1="26" x2="46" y2="26" stroke="#22d3ee" stroke-width="1.6" />
+            <line x1="24" y1="32" x2="40" y2="32" stroke="#818cf8" stroke-width="1.6" />
+            <text x="64" y="28" fill="#f3f4f6" font-size="14" font-weight="700">云服务器 pscloud (OS 内核)</text>
+            <text x="64" y="46" fill="#818cf8" font-size="11" class="mono">103.236.91.127:8081 · Ubuntu 22.04</text>
+            <text id="svgKernelCpu" x="18" y="76" fill="#f3f4f6" font-size="12.5" font-weight="600">CPU: 空闲</text>
+            <text id="svgKernelMmu" x="18" y="96" fill="#7c889e" font-size="11.5">MMU: LRU · Swap: virtual_disk.img</text>
+            <text id="svgKernelTick" x="18" y="116" fill="#22d3ee" font-size="12" font-weight="700" class="mono">Tick: 0</text>
           </g>
 
-          <!-- Node 3: Cudy TR1200 -->
-          <g transform="translate(832, 24)">
+          <!-- Node 3 (Right): Cudy TR1200 -->
+          <g transform="translate(872, 88)">
             <rect width="270" height="122" rx="14" fill="#171b26" stroke="rgba(245,158,11,0.38)" stroke-width="1.2" />
             <line x1="25" y1="26" x2="25" y2="16" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" />
             <line x1="43" y1="26" x2="43" y2="16" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" />

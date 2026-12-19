@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root {
+    --bg: #16171a; --surface: #1e2025; --surface-2: #262930;
+    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.16);
+    --text: #eceef2; --text-2: #a1a7b3; --muted: #6e7582;
+    --accent: #3b82f6; --ok: #22c55e; --warn: #eab308;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    font-size: 13px; font-variant-numeric: tabular-nums;
+  }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .tab {
+    background: transparent; color: var(--text-2); border: 1px solid transparent;
+    border-radius: 7px; padding: 6px 14px; cursor: pointer; font-weight: 500; font-size: 12.5px;
+  }
+  .tab.active { background: var(--surface); color: var(--text); border-color: var(--border-hi); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .btn, select, input {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 10px; font-size: 12.5px; outline: none;
+  }
+  .btn { cursor: pointer; font-weight: 500; }
+  .btn:hover { background: var(--surface-2); border-color: var(--border-hi); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 13px 15px; margin-bottom: 12px;
+  }
+  .grid2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 12px; }
+  @media (max-width: 780px) { .grid2 { grid-template-columns: 1fr; } }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+  .kpi { background: #141519; border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+  .kpi-l { font-size: 11px; color: var(--muted); }
+  .kpi-v { font-size: 18px; font-weight: 700; margin-top: 2px; color: var(--text); }
+  .cmp-row { display: flex; align-items: center; gap: 8px; margin: 7px 0; font-size: 12px; }
+  .cmp-lbl { width: 58px; color: var(--text-2); font-weight: 600; }
+  .cmp-bar-bg { flex: 1; height: 10px; background: #121317; border-radius: 5px; overflow: hidden; }
+  .cmp-bar { height: 100%; border-radius: 5px; transition: width 0.35s ease; }
+  .cmp-val { width: 78px; text-align: right; color: var(--text-2); }
+  .seq-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .chip { padding: 2px 7px; border-radius: 5px; background: #141519; border: 1px solid var(--border); font-size: 11.5px; }
+  .chip.hi { border-color: var(--accent); color: #93c5fd; background: rgba(59,130,246,0.14); }
+  .inode-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+  .lv {
+    background: #141519; border: 1px solid var(--border); border-radius: 9px; padding: 11px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .lv.hit { border-color: #3b82f6; background: rgba(59,130,246,0.14); }
+  .lv-t { font-weight: 600; font-size: 12.5px; margin-bottom: 4px; }
+  .lv-m { font-size: 11.5px; color: var(--text-2); line-height: 1.6; }
+</style>
+</head>
+<body>
+  <div class="tabs">
+    <button class="tab active" id="tabBtnDisk" onclick="switchTab('disk')">磁盘移臂调度算法 (408)</button>
+    <button class="tab" id="tabBtnInode" onclick="switchTab('inode')">UNIX 混合索引 Inode 计算器</button>
+  </div>
+
+  <!-- TAB 1: DISK SCHEDULING -->
+  <div id="paneDisk">
+    <div class="bar">
+      <select id="algoSel" onchange="runDisk()">
+        <option value="FCFS">FCFS (先来先服务)</option>
+        <option value="SSTF">SSTF (最短寻道优先)</option>
+        <option value="SCAN" selected>SCAN (电梯扫描)</option>
+        <option value="CSCAN">C-SCAN (循环扫描)</option>
+        <option value="LOOK">LOOK (改进电梯)</option>
+        <option value="CLOOK">C-LOOK (改进循环)</option>
+      </select>
+      <select id="dirSel" onchange="runDisk()">
+        <option value="up" selected>方向：磁道号增大 →</option>
+        <option value="down">方向：磁道号减小 ←</option>
+      </select>
+      <label style="color:var(--text-2);font-size:12px;">起始磁头
+        <input id="headIn" type="number" min="0" max="199" value="53" style="width:62px;margin-left:4px;" onchange="runDisk()" />
+      </label>
+      <input id="seqIn" value="98, 183, 37, 122, 14, 124, 65, 67" style="flex:1;min-width:190px;" />
+      <button class="btn pri" onclick="runDisk(true)">运行并动画演示</button>
+      <button class="btn" onclick="loadExamSeq()">载入 408 真题序列</button>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong id="chartTitle">SCAN 磁头移动轨迹图 (0 ~ 199 柱面)</strong>
+          <span id="stepInfo" style="font-size:11.5px;color:#93c5fd;"></span>
+        </div>
+        <svg id="diskSvg" viewBox="0 0 500 285" style="width:100%;height:285px;background:#111216;border-radius:8px;border:1px solid var(--border);"></svg>
+        <div id="visitChips" class="seq-chips"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card" style="margin-bottom:0;">
+          <div class="kpis">
+            <div class="kpi"><div class="kpi-l">总寻道长度</div><div id="kTotal" class="kpi-v">--</div></div>
+            <div class="kpi"><div class="kpi-l">平均寻道长度</div><div id="kAvg" class="kpi-v" style="color:#60a5fa;">--</div></div>
+            <div class="kpi"><div class="kpi-l">访问请求数</div><div id="kCnt" class="kpi-v">--</div></div>
+          </div>
+          <div style="font-weight:600;font-size:12.5px;margin-bottom:6px;">六大算法寻道总长度对比</div>
+          <div id="cmpBox"></div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;font-size:12px;color:var(--text-2);line-height:1.65;">
+          <strong style="color:var(--text);">408 核心辨析：</strong><br>
+          • <strong>SCAN vs LOOK</strong>：SCAN 必须走到磁道边界 (0 或 199) 才折返；LOOK 走到最远请求即折返。<br>
+          • <strong>C-SCAN vs C-LOOK</strong>：单向服务，回程直接跳回起点（是否计入回程磁道距离在题干中需注意；此处按标准 408 计入实际磁头移动距离）。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: UNIX INODE -->
+  <div id="paneInode" style="display:none;">
+    <div class="card">
+      <div class="bar" style="margin-bottom:0;">
+        <label style="color:var(--text-2);">磁盘块大小
+          <select id="blkSize" onchange="calcInode()" style="margin-left:4px;">
+            <option value="1024">1 KB</option>
+            <option value="2048">2 KB</option>
+            <option value="4096" selected>4 KB (常见 408 考点)</option>
+          </select>
+        </label>
+        <label style="color:var(--text-2);">盘块地址项大小
+          <select id="ptrSize" onchange="calcInode()" style="margin-left:4px;">
+            <option value="4" selected>4 B (32位)</option>
+            <option value="8">8 B (64位)</option>
+          </select>
+        </label>
+        <label style="color:var(--text-2);">直接地址项数
+          <input id="directCnt" type="number" min="1" max="16" value="10" style="width:58px;margin-left:4px;" onchange="calcInode()" />
+        </label>
+        <label style="color:var(--text-2);">查询逻辑块号
+          <input id="queryBlk" type="number" min="0" value="1050" style="width:92px;margin-left:4px;" oninput="calcInode()" />
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>UNIX i-node 混合索引结构与寻址命中</strong>
+        <span id="maxFileDisp" style="color:#4ade80;font-weight:600;font-size:12.5px;"></span>
+      </div>
+      <div id="inodeLevels" class="inode-levels"></div>
+      <div id="inodePath" style="margin-top:12px;padding:11px 13px;background:#111216;border:1px solid var(--border);border-radius:8px;font-size:12.5px;line-height:1.7;"></div>
+    </div>
+  </div>
+
+<script>
+const MAX_CYL = 199;
+let animTimer = null;
+
+function switchTab(t) {
+  document.getElementById("paneDisk").style.display = t === "disk" ? "block" : "none";
+  document.getElementById("paneInode").style.display = t === "inode" ? "block" : "none";
+  document.getElementById("tabBtnDisk").classList.toggle("active", t === "disk");
+  document.getElementById("tabBtnInode").classList.toggle("active", t === "inode");
+  if (t === "inode") calcInode();
+}
+
+function loadExamSeq() {
+  document.getElementById("headIn").value = 100;
+  document.getElementById("seqIn").value = "55, 58, 39, 18, 90, 160, 150, 38, 184";
+  runDisk(true);
+}
+
+function parseSeq() {
+  return document.getElementById("seqIn").value
+    .split(/[\s,，]+/).map(x => parseInt(x, 10))
+    .filter(n => !isNaN(n) && n >= 0 && n <= MAX_CYL);
+}
+
+function computeSchedule(algo, head, reqs, dir) {
+  const path = [head];
+  if (algo === "FCFS") {
+    path.push(...reqs);
+  } else if (algo === "SSTF") {
+    const left = [...reqs];
+    let cur = head;
+    while (left.length) {
+      let bi = 0, bd = Infinity;
+      for (let i = 0; i < left.length; i++) {
+        const d = Math.abs(left[i] - cur);
+        if (d < bd) { bd = d; bi = i; }
+      }
+      cur = left.splice(bi, 1)[0];
+      path.push(cur);
+    }
+  } else {
+    const hi = reqs.filter(x => x >= head).sort((a,b) => a - b);
+    const lo = reqs.filter(x => x < head).sort((a,b) => a - b);
+    if (algo === "SCAN") {
+      if (dir === "up") {
+        path.push(...hi);
+        if (lo.length) { if (path[path.length-1] !== MAX_CYL) path.push(MAX_CYL); path.push(...lo.reverse()); }
+      } else {
+        path.push(...lo.reverse());
+        if (hi.length) { if (path[path.length-1] !== 0) path.push(0); path.push(...hi); }
+      }
+    } else if (algo === "LOOK") {
+      if (dir === "up") path.push(...hi, ...lo.reverse());
+      else path.push(...lo.reverse(), ...hi);
+    } else if (algo === "CSCAN") {
+      if (dir === "up") {
+        path.push(...hi);
+        if (lo.length) { if (path[path.length-1] !== MAX_CYL) path.push(MAX_CYL); path.push(0, ...lo); }
+      } else {
+        path.push(...lo.reverse());
+        if (hi.length) { if (path[path.length-1] !== 0) path.push(0); path.push(MAX_CYL, ...hi.reverse()); }
+      }
+    } else if (algo === "CLOOK") {
+      if (dir === "up") path.push(...hi, ...lo);
+      else path.push(...lo.reverse(), ...hi.reverse());
+    }
+  }
+  let total = 0;
+  for (let i = 1; i < path.length; i++) total += Math.abs(path[i] - path[i-1]);
+  return { path, total, avg: reqs.length ? total / reqs.length : 0 };
+}
+
+function drawDiskSvg(path, visibleCount) {
+  const svg = document.getElementById("diskSvg");
+  const W = 500, H = 285, padL = 26, padR = 26, padT = 34, padB = 18;
+  const xOf = c => padL + (c / MAX_CYL) * (W - padL - padR);
+  const steps = Math.max(1, path.length - 1);
+  const yOf = i => padT + (i / steps) * (H - padT - padB);
+
+  let html = "";
+  // Axis & ticks
+  html += `<line x1="${padL}" y1="22" x2="${W-padR}" y2="22" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>`;
+  for (const t of [0, 50, 100, 150, 199]) {
+    const x = xOf(t);
+    html += `<line x1="${x}" y1="18" x2="${x}" y2="${H-padB}" stroke="rgba(255,255,255,0.06)" stroke-dasharray="3 3"/>`;
+    html += `<text x="${x}" y="13" text-anchor="middle" fill="#6e7582" font-size="10">${t}</text>`;
+  }
+
+  const n = Math.min(visibleCount, path.length);
+  for (let i = 1; i < n; i++) {
+    const x1 = xOf(path[i-1]), y1 = yOf(i-1), x2 = xOf(path[i]), y2 = yOf(i);
+    html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#3b82f6" stroke-width="2" />`;
+  }
+  for (let i = 0; i < n; i++) {
+    const x = xOf(path[i]), y = yOf(i);
+    const isLast = i === n - 1;
+    html += `<circle cx="${x}" cy="${y}" r="${isLast ? 5 : 3.5}" fill="${i===0 ? '#22c55e' : (isLast ? '#f59e0b' : '#60a5fa')}" stroke="#111216" stroke-width="1.2"/>`;
+    html += `<text x="${x + (x > W-65 ? -10 : 8)}" y="${y + 3.5}" text-anchor="${x > W-65 ? 'end' : 'start'}" fill="${isLast ? '#facc15' : '#cbd5e1'}" font-size="10" font-weight="${isLast ? '700':'500'}">${path[i]}</text>`;
+  }
+  svg.innerHTML = html;
+}
+
+function runDisk(animate = false) {
+  if (animTimer) { clearInterval(animTimer); animTimer = null; }
+  const algo = document.getElementById("algoSel").value;
+  const dir = document.getElementById("dirSel").value;
+  const head = Math.max(0, Math.min(MAX_CYL, parseInt(document.getElementById("headIn").value, 10) || 53));
+  const reqs = parseSeq();
+  const res = computeSchedule(algo, head, reqs, dir);
+
+  document.getElementById("chartTitle").textContent = `${algo} 磁头移动轨迹图 (0 ~ ${MAX_CYL} 柱面)`;
+  document.getElementById("kTotal").textContent = res.total;
+  document.getElementById("kAvg").textContent = res.avg.toFixed(2);
+  document.getElementById("kCnt").textContent = reqs.length;
+
+  // Compare all 6 algorithms
+  const algos = ["FCFS", "SSTF", "SCAN", "CSCAN", "LOOK", "CLOOK"];
+  const all = algos.map(a => ({ a, ...computeSchedule(a, head, reqs, dir) }));
+  const maxTot = Math.max(...all.map(x => x.total), 1);
+  const minTot = Math.min(...all.map(x => x.total));
+  document.getElementById("cmpBox").innerHTML = all.map(x => {
+    const pct = (x.total / maxTot * 100).toFixed(1);
+    const col = x.a === algo ? "#3b82f6" : (x.total === minTot ? "#22c55e" : "#4b5563");
+    return `<div class="cmp-row" style="cursor:pointer;" onclick="document.getElementById('algoSel').value='${x.a}';runDisk(true);">
+      <span class="cmp-lbl" style="${x.a===algo?'color:#60a5fa':''}">${x.a}</span>
+      <div class="cmp-bar-bg"><div class="cmp-bar" style="width:${pct}%;background:${col};"></div></div>
+      <span class="cmp-val">${x.total} (${x.avg.toFixed(1)})</span>
+    </div>`;
+  }).join("");
+
+  document.getElementById("visitChips").innerHTML = res.path.map((c, i) =>
+    `<span class="chip ${i===0?'hi':''}">${i===0?'起 ':'→ '}${c}</span>`
+  ).join("");
+
+  if (!animate) {
+    drawDiskSvg(res.path, res.path.length);
+    document.getElementById("stepInfo").textContent = `共 ${res.path.length - 1} 次移臂`;
+  } else {
+    let k = 1;
+    drawDiskSvg(res.path, k);
+    animTimer = setInterval(() => {
+      k++;
+      drawDiskSvg(res.path, k);
+      document.getElementById("stepInfo").textContent = `移臂步骤 ${k-1} / ${res.path.length - 1} · 当前柱面 ${res.path[k-1]}`;
+      if (k >= res.path.length) { clearInterval(animTimer); animTimer = null; }
+    }, 260);
+  }
+}
+
+function fmtBytes(b) {
+  if (b >= 1099511627776) return (b / 1099511627776).toFixed(2) + " TB";
+  if (b >= 1073741824) return (b / 1073741824).toFixed(2) + " GB";
+  if (b >= 1048576) return (b / 1048576).toFixed(2) + " MB";
+  return (b / 1024).toFixed(1) + " KB";
+}
+
+function calcInode() {
+  const B = parseInt(document.getElementById("blkSize").value, 10);
+  const P = parseInt(document.getElementById("ptrSize").value, 10);
+  const D = Math.max(1, parseInt(document.getElementById("directCnt").value, 10) || 10);
+  const q = Math.max(0, parseInt(document.getElementById("queryBlk").value, 10) || 0);
+  const K = Math.floor(B / P); // pointers per index block
+
+  const c0 = D, c1 = K, c2 = K * K, c3 = K * K * K;
+  const r0 = [0, c0 - 1];
+  const r1 = [c0, c0 + c1 - 1];
+  const r2 = [c0 + c1, c0 + c1 + c2 - 1];
+  const r3 = [c0 + c1 + c2, c0 + c1 + c2 + c3 - 1];
+  const maxBlks = c0 + c1 + c2 + c3;
+  document.getElementById("maxFileDisp").textContent = `单文件最大支持：${fmtBytes(maxBlks * B)}（每索引块 ${K} 项）`;
+
+  const levels = [
+    { name: "直接地址项", cnt: c0, range: r0, io: 1, hit: q <= r0[1] },
+    { name: "一级间接索引", cnt: c1, range: r1, io: 2, hit: q >= r1[0] && q <= r1[1] },
+    { name: "二级间接索引", cnt: c2, range: r2, io: 3, hit: q >= r2[0] && q <= r2[1] },
+    { name: "三级间接索引", cnt: c3, range: r3, io: 4, hit: q >= r3[0] && q <= r3[1] },
+  ];
+
+  document.getElementById("inodeLevels").innerHTML = levels.map(l => `
+    <div class="lv ${l.hit ? 'hit' : ''}">
+      <div class="lv-t">${l.name} ${l.hit ? '<span style="color:#60a5fa">● 命中</span>' : ''}</div>
+      <div class="lv-m">
+        块数：${l.cnt.toLocaleString()}<br>
+        容量：${fmtBytes(l.cnt * B)}<br>
+        逻辑块号：${l.range[0].toLocaleString()} ~ ${l.range[1].toLocaleString()}<br>
+        访盘次数：<strong>${l.io} 次</strong> (i-node 已在内存)
+      </div>
+    </div>
+  `).join("");
+
+  const hitLv = levels.find(l => l.hit);
+  let detail = "";
+  if (!hitLv) {
+    detail = `<span style="color:#f87171;">逻辑块号 ${q} 超出最大文件块数 ${maxBlks - 1}！</span>`;
+  } else if (hitLv.io === 1) {
+    detail = `逻辑块 <strong>#${q}</strong>（字节偏移 ${ (q*B).toLocaleString() }B）命中 <strong>直接地址项 [${q}]</strong> → 直接读数据块（共 <strong>1 次</strong>读盘）。`;
+  } else if (hitLv.io === 2) {
+    const idx1 = q - r1[0];
+    detail = `逻辑块 <strong>#${q}</strong> 命中 <strong>一级间址</strong>：i-node → 读一级索引块（项 [${idx1}]）→ 读数据块（共 <strong>2 次</strong>读盘）。`;
+  } else if (hitLv.io === 3) {
+    const off = q - r2[0];
+    const i1 = Math.floor(off / K), i2 = off % K;
+    detail = `逻辑块 <strong>#${q}</strong> 命中 <strong>二级间址</strong>：i-node → 一级索引块[${i1}] → 二级索引块[${i2}] → 读数据块（共 <strong>3 次</strong>读盘）。`;
+  } else {
+    const off = q - r3[0];
+    const i1 = Math.floor(off / (K*K)), rem = off % (K*K), i2 = Math.floor(rem / K), i3 = rem % K;
+    detail = `逻辑块 <strong>#${q}</strong> 命中 <strong>三级间址</strong>：i-node → 一级[${i1}] → 二级[${i2}] → 三级[${i3}] → 读数据块（共 <strong>4 次</strong>读盘）。`;
+  }
+  document.getElementById("inodePath").innerHTML = detail;
+}
+
+runDisk(false);
+</script>
+</body>
+</html>

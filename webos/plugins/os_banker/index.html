@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root {
+    --bg: #16171a; --surface: #1e2025; --surface-2: #262930;
+    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.16);
+    --text: #eceef2; --text-2: #a1a7b3; --muted: #6e7582;
+    --accent: #3b82f6; --ok: #22c55e; --warn: #eab308; --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    font-size: 13px; font-variant-numeric: tabular-nums;
+  }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .btn, select, input {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 11px; font-size: 12.5px; outline: none;
+  }
+  .btn { cursor: pointer; font-weight: 500; transition: background 0.14s; }
+  .btn:hover { background: var(--surface-2); border-color: var(--border-hi); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.ok { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.4); color: #4ade80; }
+  .btn.warn { background: rgba(234,179,8,0.14); border-color: rgba(234,179,8,0.35); color: #facc15; }
+  .grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; }
+  @media (max-width: 780px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 13px 15px;
+  }
+  .card-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .card-title { font-weight: 600; font-size: 13px; color: var(--text); }
+  .tag {
+    font-size: 11px; padding: 2px 8px; border-radius: 99px;
+    background: rgba(59,130,246,0.15); color: #93c5fd; border: 1px solid rgba(59,130,246,0.3);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: center; }
+  th, td { padding: 6px 5px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; font-size: 11.5px; }
+  tr.row-cur { background: rgba(59,130,246,0.16); }
+  tr.row-done { background: rgba(34,197,94,0.11); }
+  tr.row-fail { background: rgba(239,68,68,0.14); }
+  .num-in {
+    width: 34px; text-align: center; padding: 3px 2px; font-size: 12px;
+    background: #141519; border: 1px solid var(--border); border-radius: 5px; color: var(--text);
+  }
+  .vec { display: inline-flex; gap: 6px; align-items: center; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px;
+    border-radius: 6px; font-size: 12px; font-weight: 600;
+    background: #141519; border: 1px solid var(--border);
+  }
+  .seq-box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 30px; margin-top: 8px; }
+  .seq-node {
+    padding: 4px 10px; border-radius: 6px; font-weight: 600; font-size: 12px;
+    background: rgba(34,197,94,0.16); border: 1px solid rgba(34,197,94,0.4); color: #4ade80;
+  }
+  .log {
+    margin-top: 10px; background: #111216; border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px; height: 155px; overflow-y: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; line-height: 1.65;
+  }
+  .log .ok { color: #4ade80; }
+  .log .err { color: #f87171; }
+  .log .info { color: #93c5fd; }
+  .log .dim { color: var(--muted); }
+  .req-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .req-row input { width: 46px; text-align: center; padding: 5px 4px; }
+  .note { font-size: 11.5px; color: var(--text-2); line-height: 1.6; margin-top: 8px; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <select id="presetSel" onchange="loadPreset(this.value)">
+      <option value="classic408">408 经典教材例题 (安全序列)</option>
+      <option value="unsafe">不安全状态示例 (易死锁)</option>
+      <option value="tight">紧平衡状态 (仅一条安全序列)</option>
+    </select>
+    <button class="btn pri" onclick="runSafetyFull()">一键安全性检查</button>
+    <button class="btn ok" onclick="stepSafety()">单步推演 (Step)</button>
+    <button class="btn" onclick="resetCheck()">重置推演</button>
+    <span style="margin-left:auto; font-size:12px; color:var(--text-2);">
+      当前 Work 向量：
+      <span id="workDisp" class="vec"></span>
+    </span>
+  </div>
+
+  <div class="grid">
+    <!-- Left: Matrices -->
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">资源矩阵（可直接修改 Allocation / Max）</span>
+        <span class="tag">Need = Max − Allocation</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>进程</th>
+            <th>Max (A B C)</th>
+            <th>Allocation (A B C)</th>
+            <th>Need (A B C)</th>
+            <th>Finish</th>
+          </tr>
+        </thead>
+        <tbody id="matBody"></tbody>
+      </table>
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+        <div style="font-size:12px; color:var(--text-2);">
+          系统可用资源 Available (A, B, C)：
+        </div>
+        <div id="availInputs" class="vec"></div>
+      </div>
+
+      <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+        <div class="card-title" style="margin-bottom:4px;">动态资源请求试探（银行家算法 4 步检验）</div>
+        <div class="req-row">
+          <select id="reqPid">
+            <option value="0">P0</option><option value="1" selected>P1</option>
+            <option value="2">P2</option><option value="3">P3</option><option value="4">P4</option>
+          </select>
+          <span style="color:var(--text-2)">请求 Request = (</span>
+          <input id="reqA" type="number" min="0" value="1" />
+          <input id="reqB" type="number" min="0" value="0" />
+          <input id="reqC" type="number" min="0" value="2" />
+          <span style="color:var(--text-2)">)</span>
+          <button class="btn warn" onclick="tryRequest()">发起请求试探</button>
+        </div>
+        <div class="note">
+          408 考点口诀：① <code>Request ≤ Need</code> → ② <code>Request ≤ Available</code> → ③ 试探分配 → ④ 安全性检查（通过则正式分配，否则撤销回滚）。
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Safety Sequence & RAG -->
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <div class="card">
+        <div class="card-hd">
+          <span class="card-title">安全序列与推演日志</span>
+          <span id="statusBadge" class="tag">待检查</span>
+        </div>
+        <div id="seqBox" class="seq-box"><span style="color:var(--muted);font-size:12px;">点击「一键安全性检查」或「单步推演」开始</span></div>
+        <div id="logBox" class="log"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <span class="card-title">资源分配状态示意 (Allocation / Need)</span>
+          <span style="font-size:11px; color:var(--muted);">蓝线=已占有 · 虚线=尚需</span>
+        </div>
+        <svg id="ragSvg" viewBox="0 0 340 155" style="width:100%; height:150px; background:#121317; border-radius:8px; border:1px solid var(--border);"></svg>
+      </div>
+    </div>
+  </div>
+
+<script>
+const PRESETS = {
+  classic408: {
+    avail: [3, 3, 2],
+    max:   [[7,5,3],[3,2,2],[9,0,2],[2,2,2],[4,3,3]],
+    alloc: [[0,1,0],[2,0,0],[3,0,2],[2,1,1],[0,0,2]],
+    req: [1, 1, 0, 2]
+  },
+  unsafe: {
+    avail: [1, 1, 0],
+    max:   [[7,5,3],[3,2,2],[9,0,2],[4,2,2],[5,3,3]],
+    alloc: [[2,1,0],[2,0,0],[3,0,2],[2,1,1],[0,0,2]],
+    req: [0, 1, 0, 0]
+  },
+  tight: {
+    avail: [2, 1, 0],
+    max:   [[5,4,3],[3,2,2],[6,1,3],[2,2,1],[4,3,3]],
+    alloc: [[1,1,0],[2,0,1],[3,0,2],[1,1,1],[1,1,1]],
+    req: [3, 1, 1, 0]
+  }
+};
+
+let state = null;
+let check = null;
+
+function deepClone(x) { return JSON.parse(JSON.stringify(x)); }
+
+function loadPreset(key) {
+  const p = PRESETS[key] || PRESETS.classic408;
+  state = { avail: [...p.avail], max: deepClone(p.max), alloc: deepClone(p.alloc) };
+  document.getElementById("reqPid").value = p.req[0];
+  document.getElementById("reqA").value = p.req[1];
+  document.getElementById("reqB").value = p.req[2];
+  document.getElementById("reqC").value = p.req[3];
+  resetCheck();
+}
+
+function getNeed(i) {
+  return [0,1,2].map(j => Math.max(0, state.max[i][j] - state.alloc[i][j]));
+}
+
+function resetCheck() {
+  check = {
+    work: [...state.avail],
+    finish: [false, false, false, false, false],
+    seq: [],
+    cur: -1,
+    failed: false,
+    done: false
+  };
+  document.getElementById("logBox").innerHTML = `<div class="dim">已初始化 Work = Available = [${state.avail.join(", ")}]</div>`;
+  setBadge("待检查", "info");
+  renderAll();
+}
+
+function setBadge(txt, kind) {
+  const b = document.getElementById("statusBadge");
+  b.textContent = txt;
+  if (kind === "ok") { b.style.background = "rgba(34,197,94,0.16)"; b.style.color = "#4ade80"; b.style.borderColor = "rgba(34,197,94,0.4)"; }
+  else if (kind === "err") { b.style.background = "rgba(239,68,68,0.16)"; b.style.color = "#f87171"; b.style.borderColor = "rgba(239,68,68,0.4)"; }
+  else { b.style.background = "rgba(59,130,246,0.15)"; b.style.color = "#93c5fd"; b.style.borderColor = "rgba(59,130,246,0.3)"; }
+}
+
+function addLog(html) {
+  const box = document.getElementById("logBox");
+  box.innerHTML += `<div>${html}</div>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+function leq(a, b) { return a.every((v, idx) => v <= b[idx]); }
+
+function stepSafety() {
+  if (check.done || check.failed) resetCheck();
+  let found = -1;
+  for (let i = 0; i < 5; i++) {
+    if (check.finish[i]) continue;
+    const need = getNeed(i);
+    if (leq(need, check.work)) {
+      found = i;
+      break;
+    }
+  }
+  if (found !== -1) {
+    const need = getNeed(found);
+    const oldW = [...check.work];
+    check.work = check.work.map((v, j) => v + state.alloc[found][j]);
+    check.finish[found] = true;
+    check.seq.push(found);
+    check.cur = found;
+    addLog(`<span class="ok">✓ 选中 P${found}</span>：Need[${need.join(",")}] ≤ Work[${oldW.join(",")}] → 释放 Allocation[${state.alloc[found].join(",")}] → 新 Work = [${check.work.join(",")}]`);
+    if (check.seq.length === 5) {
+      check.done = true;
+      setBadge("安全状态 ✓", "ok");
+      addLog(`<span class="info">★ 找到安全序列：&lt;${check.seq.map(x => "P"+x).join(", ")}&gt;</span>`);
+    } else {
+      setBadge(`推演中 (${check.seq.length}/5)`, "info");
+    }
+  } else {
+    check.failed = true;
+    check.cur = -1;
+    setBadge("不安全状态 ✗", "err");
+    addLog(`<span class="err">✗ 找不到满足 Need ≤ Work[${check.work.join(",")}] 的未完成进程，系统处于不安全状态！</span>`);
+  }
+  renderAll();
+}
+
+function runSafetyFull() {
+  resetCheck();
+  for (let s = 0; s < 5 && !check.done && !check.failed; s++) stepSafety();
+}
+
+function checkSafetySilent(avail, max, alloc) {
+  const work = [...avail];
+  const fin = [false,false,false,false,false];
+  const seq = [];
+  for (let round = 0; round < 5; round++) {
+    let idx = -1;
+    for (let i = 0; i < 5; i++) {
+      if (fin[i]) continue;
+      const need = [0,1,2].map(j => Math.max(0, max[i][j] - alloc[i][j]));
+      if (leq(need, work)) { idx = i; break; }
+    }
+    if (idx === -1) return { safe: false, seq };
+    for (let j = 0; j < 3; j++) work[j] += alloc[idx][j];
+    fin[idx] = true;
+    seq.push(idx);
+  }
+  return { safe: true, seq };
+}
+
+function tryRequest() {
+  const pid = parseInt(document.getElementById("reqPid").value, 10);
+  const req = [
+    Math.max(0, parseInt(document.getElementById("reqA").value, 10) || 0),
+    Math.max(0, parseInt(document.getElementById("reqB").value, 10) || 0),
+    Math.max(0, parseInt(document.getElementById("reqC").value, 10) || 0)
+  ];
+  resetCheck();
+  const need = getNeed(pid);
+  addLog(`<span class="info">▶ 收到请求：P${pid} 请求 [${req.join(", ")}]</span>`);
+  if (!leq(req, need)) {
+    setBadge("请求拒绝 (超 Need)", "err");
+    addLog(`<span class="err">✗ 步骤①失败：Request[${req.join(",")}] > Need[${need.join(",")}]，请求超过声明最大值！</span>`);
+    return;
+  }
+  addLog(`<span class="ok">✓ 步骤①通过</span>：Request ≤ Need[${need.join(",")}]`);
+  if (!leq(req, state.avail)) {
+    setBadge("请求阻塞 (资源不足)", "err");
+    addLog(`<span class="err">✗ 步骤②阻塞：Request[${req.join(",")}] > Available[${state.avail.join(",")}]，当前无足够资源，P${pid} 需等待。</span>`);
+    return;
+  }
+  addLog(`<span class="ok">✓ 步骤②通过</span>：Request ≤ Available[${state.avail.join(",")}]`);
+
+  const nAvail = state.avail.map((v, j) => v - req[j]);
+  const nAlloc = deepClone(state.alloc);
+  for (let j = 0; j < 3; j++) nAlloc[pid][j] += req[j];
+  addLog(`<span class="dim">→ 步骤③试探分配：新 Available = [${nAvail.join(",")}]，执行安全性检查…</span>`);
+  const res = checkSafetySilent(nAvail, state.max, nAlloc);
+  if (res.safe) {
+    state.avail = nAvail;
+    state.alloc = nAlloc;
+    check.work = [...state.avail];
+    check.seq = res.seq;
+    check.finish = [true,true,true,true,true];
+    check.done = true;
+    setBadge("允许分配 ✓", "ok");
+    addLog(`<span class="ok">✓ 步骤④通过！存在安全序列 &lt;${res.seq.map(x=>"P"+x).join(", ")}&gt;，已正式分配给 P${pid}。</span>`);
+  } else {
+    setBadge("拒绝并回滚 ✗", "err");
+    addLog(`<span class="err">✗ 步骤④失败：试探分配后系统进入不安全状态，已撤销分配，令 P${pid} 等待！</span>`);
+  }
+  renderAll();
+}
+
+function updateCell(type, i, j, val) {
+  const n = Math.max(0, parseInt(val, 10) || 0);
+  state[type][i][j] = n;
+  if (type === "alloc" && state.alloc[i][j] > state.max[i][j]) state.max[i][j] = state.alloc[i][j];
+  resetCheck();
+}
+function updateAvail(j, val) {
+  state.avail[j] = Math.max(0, parseInt(val, 10) || 0);
+  resetCheck();
+}
+
+function renderAll() {
+  document.getElementById("workDisp").innerHTML = ["A","B","C"].map((k,j) =>
+    `<span class="pill">${k}: <span style="color:#60a5fa">${check.work[j]}</span></span>`
+  ).join("");
+
+  document.getElementById("availInputs").innerHTML = ["A","B","C"].map((k,j) =>
+    `<span style="font-size:11.5px;color:var(--muted)">${k}</span><input class="num-in" type="number" min="0" value="${state.avail[j]}" onchange="updateAvail(${j}, this.value)" />`
+  ).join("");
+
+  document.getElementById("matBody").innerHTML = [0,1,2,3,4].map(i => {
+    const need = getNeed(i);
+    const cls = check.cur === i ? "row-cur" : (check.finish[i] ? "row-done" : (check.failed ? "row-fail" : ""));
+    return `<tr class="${cls}">
+      <td><strong>P${i}</strong></td>
+      <td>${[0,1,2].map(j => `<input class="num-in" type="number" min="0" value="${state.max[i][j]}" onchange="updateCell('max',${i},${j},this.value)" />`).join(" ")}</td>
+      <td>${[0,1,2].map(j => `<input class="num-in" type="number" min="0" value="${state.alloc[i][j]}" onchange="updateCell('alloc',${i},${j},this.value)" />`).join(" ")}</td>
+      <td style="font-weight:600; color:#93c5fd;">${need.join(" &nbsp; ")}</td>
+      <td>${check.finish[i] ? '<span style="color:#4ade80;font-weight:600;">True</span>' : '<span style="color:var(--muted)">False</span>'}</td>
+    </tr>`;
+  }).join("");
+
+  const seqBox = document.getElementById("seqBox");
+  if (check.seq.length) {
+    seqBox.innerHTML = check.seq.map((p, idx) =>
+      `${idx > 0 ? '<span style="color:var(--muted)">→</span>' : ''}<span class="seq-node">P${p}</span>`
+    ).join("");
+  } else if (check.failed) {
+    seqBox.innerHTML = `<span style="color:#f87171;font-size:12px;">无可行安全序列（存在潜在死锁风险）</span>`;
+  } else {
+    seqBox.innerHTML = `<span style="color:var(--muted);font-size:12px;">点击「一键安全性检查」或「单步推演」开始</span>`;
+  }
+  renderRag();
+}
+
+function renderRag() {
+  const svg = document.getElementById("ragSvg");
+  const rPos = [{x:75,y:30,k:"R_A"},{x:170,y:30,k:"R_B"},{x:265,y:30,k:"R_C"}];
+  const pPos = [0,1,2,3,4].map(i => ({x: 38 + i*66, y: 122, k: "P"+i}));
+  let edges = "";
+  for (let i = 0; i < 5; i++) {
+    const need = getNeed(i);
+    for (let j = 0; j < 3; j++) {
+      if (state.alloc[i][j] > 0) {
+        edges += `<line x1="${rPos[j].x}" y1="${rPos[j].y+14}" x2="${pPos[i].x}" y2="${pPos[i].y-15}" stroke="#3b82f6" stroke-opacity="0.55" stroke-width="1.4" />`;
+      }
+      if (!check.finish[i] && need[j] > 0) {
+        edges += `<line x1="${pPos[i].x+4}" y1="${pPos[i].y-15}" x2="${rPos[j].x+4}" y2="${rPos[j].y+14}" stroke="#f59e0b" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="3 3" />`;
+      }
+    }
+  }
+  const rNodes = rPos.map((r, j) => `
+    <rect x="${r.x-24}" y="${r.y-14}" width="48" height="28" rx="6" fill="#1e2025" stroke="rgba(255,255,255,0.22)"/>
+    <text x="${r.x}" y="${r.y-1}" text-anchor="middle" fill="#eceef2" font-size="10.5" font-weight="600">${r.k}</text>
+    <text x="${r.x}" y="${r.y+10}" text-anchor="middle" fill="#60a5fa" font-size="9.5">余 ${check.work[j]}</text>
+  `).join("");
+  const pNodes = pPos.map((p, i) => `
+    <circle cx="${p.x}" cy="${p.y}" r="16" fill="${check.finish[i] ? 'rgba(34,197,94,0.22)' : '#1e2025'}" stroke="${check.finish[i] ? '#4ade80' : (check.cur===i ? '#3b82f6' : 'rgba(255,255,255,0.25)')}" stroke-width="1.6"/>
+    <text x="${p.x}" y="${p.y+4}" text-anchor="middle" fill="#eceef2" font-size="11" font-weight="600">${p.k}</text>
+  `).join("");
+  svg.innerHTML = edges + rNodes + pNodes;
+}
+
+loadPreset("classic408");
+</script>
+</body>
+</html>

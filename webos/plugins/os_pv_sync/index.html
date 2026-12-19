@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root {
+    --bg: #16171a; --surface: #1e2025; --surface-2: #262930;
+    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.16);
+    --text: #eceef2; --text-2: #a1a7b3; --muted: #6e7582;
+    --accent: #3b82f6; --ok: #22c55e; --warn: #eab308; --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    font-size: 13px; font-variant-numeric: tabular-nums;
+  }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .tab {
+    background: transparent; color: var(--text-2); border: 1px solid transparent;
+    border-radius: 7px; padding: 6px 14px; cursor: pointer; font-weight: 500; font-size: 12.5px;
+  }
+  .tab.active { background: var(--surface); color: var(--text); border-color: var(--border-hi); }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .btn, select {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; font-weight: 500;
+  }
+  .btn:hover { background: var(--surface-2); border-color: var(--border-hi); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.ok { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.4); color: #4ade80; }
+  .btn.danger { background: rgba(239,68,68,0.16); border-color: rgba(239,68,68,0.4); color: #f87171; }
+  .grid2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; }
+  .sems { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .sem { background: #141519; border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; text-align: center; }
+  .sem-k { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; }
+  .sem-v { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .buf-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 12px 0; }
+  .slot {
+    height: 62px; border-radius: 8px; background: #121317; border: 1px dashed var(--border-hi);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; transition: all 0.18s;
+  }
+  .slot.filled { background: rgba(59,130,246,0.18); border: 1px solid #3b82f6; }
+  .slot-idx { font-size: 10px; color: var(--muted); position: absolute; top: 4px; left: 6px; }
+  .slot-ptr { font-size: 10px; font-weight: 700; position: absolute; bottom: 3px; }
+  .code {
+    background: #111216; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; line-height: 1.65; color: var(--text-2);
+  }
+  .code .hl { background: rgba(59,130,246,0.22); color: #fff; border-radius: 4px; padding: 1px 4px; display: block; }
+  .code .dl { background: rgba(239,68,68,0.25); color: #fca5a5; border-radius: 4px; padding: 1px 4px; display: block; }
+  .log {
+    margin-top: 10px; background: #111216; border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 11px; height: 145px; overflow-y: auto;
+    font-family: ui-monospace, monospace; font-size: 11.5px; line-height: 1.6;
+  }
+  .banner {
+    padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    margin-bottom: 10px; display: none;
+  }
+  .banner.err { display: block; background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+  .banner.ok { display: block; background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.35); color: #86efac; }
+</style>
+</head>
+<body>
+  <div class="tabs">
+    <button class="tab active" id="tBtnPC" onclick="switchMode('pc')">生产者-消费者问题 (缓冲区 + 死锁反例)</button>
+    <button class="tab" id="tBtnDP" onclick="switchMode('dp')">哲学家进餐问题 (死锁 vs 奇偶破环)</button>
+  </div>
+
+  <!-- MODE 1: PRODUCER-CONSUMER -->
+  <div id="panePC">
+    <div class="bar">
+      <button class="btn pri" onclick="produceOne()">生产 1 个数据 (Producer)</button>
+      <button class="btn ok" onclick="consumeOne()">消费 1 个数据 (Consumer)</button>
+      <button class="btn danger" onclick="demoSwapDeadlock()">演示 408 经典错题：颠倒 P(mutex) 与 P(empty)</button>
+      <button class="btn" onclick="resetPC()">重置</button>
+    </div>
+
+    <div id="pcBanner" class="banner"></div>
+
+    <div class="grid2">
+      <div class="card">
+        <div style="font-weight:600;margin-bottom:8px;">实时信号量 (Semaphores) 与 6 格循环缓冲区</div>
+        <div class="sems">
+          <div class="sem"><div class="sem-k">mutex (互斥)</div><div id="sMutex" class="sem-v" style="color:#facc15;">1</div></div>
+          <div class="sem"><div class="sem-k">empty (空槽)</div><div id="sEmpty" class="sem-v" style="color:#4ade80;">6</div></div>
+          <div class="sem"><div class="sem-k">full (满槽)</div><div id="sFull" class="sem-v" style="color:#60a5fa;">0</div></div>
+        </div>
+        <div id="bufRow" class="buf-row"></div>
+        <div style="font-size:11.5px;color:var(--text-2);">
+          <span style="color:#4ade80;">in</span> = 写入指针 · <span style="color:#f59e0b;">out</span> = 读取指针 · 信号量 &lt; 0 时其绝对值代表阻塞队列长度。
+        </div>
+        <div id="pcLog" class="log"></div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:600;margin-bottom:8px;">408 标准 PV 伪代码（实时同步高亮）</div>
+        <div id="pcCode" class="code"></div>
+        <div style="margin-top:10px;font-size:12px;color:var(--text-2);line-height:1.65;">
+          <strong style="color:var(--text);">408 必背规律：</strong><br>
+          1. 实现<strong>同步的 P 操作</strong>（<code>P(empty)</code> / <code>P(full)</code>）必须放在实现<strong>互斥的 P 操作</strong>（<code>P(mutex)</code>）之前，否则必然产生死锁！<br>
+          2. 两个 <strong>V 操作</strong>顺序可以互换，不会导致死锁。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODE 2: DINING PHILOSOPHERS -->
+  <div id="paneDP" style="display:none;">
+    <div class="bar">
+      <select id="dpStrategy" onchange="resetDP()">
+        <option value="naive">朴素策略：所有人先拿左筷子，再拿右筷子（会死锁）</option>
+        <option value="oddEven">408 破环策略：奇数号先左后右，偶数号先右后左（防死锁）</option>
+      </select>
+      <button class="btn pri" onclick="stepDP()">单步推进</button>
+      <button class="btn ok" id="dpAutoBtn" onclick="toggleAutoDP()">自动演示</button>
+      <button class="btn danger" onclick="forceDPDeadlock()">一键触发 5 人死锁</button>
+      <button class="btn" onclick="resetDP()">重置</button>
+    </div>
+
+    <div id="dpBanner" class="banner"></div>
+
+    <div class="grid2">
+      <div class="card" style="display:flex;flex-direction:column;align-items:center;">
+        <svg id="dpSvg" viewBox="0 0 360 320" style="width:100%;max-width:360px;height:310px;"></svg>
+        <div style="font-size:11.5px;color:var(--text-2);margin-top:4px;">
+          灰=思考 · 黄=饥饿(拿1根筷子) · 绿=就餐中 · 红=死锁阻塞
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:600;margin-bottom:8px;">哲学家与筷子信号量状态</div>
+        <div id="dpStatus" style="font-size:12px;line-height:1.8;color:var(--text-2);"></div>
+        <div id="dpLog" class="log" style="height:190px;"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ===== MODE SWITCH ===== */
+function switchMode(m) {
+  document.getElementById("panePC").style.display = m === "pc" ? "block" : "none";
+  document.getElementById("paneDP").style.display = m === "dp" ? "block" : "none";
+  document.getElementById("tBtnPC").classList.toggle("active", m === "pc");
+  document.getElementById("tBtnDP").classList.toggle("active", m === "dp");
+  if (m === "dp") renderDP();
+}
+
+/* ===== PRODUCER-CONSUMER ===== */
+const CAP = 6;
+let pc = null;
+
+function resetPC() {
+  pc = {
+    buf: Array(CAP).fill(null),
+    inPtr: 0, outPtr: 0, seq: 1,
+    mutex: 1, empty: CAP, full: 0,
+    hl: "", deadlocked: false
+  };
+  setPCBanner("", "");
+  document.getElementById("pcLog").innerHTML = `<div style="color:var(--muted)">已初始化：mutex=1, empty=6, full=0</div>`;
+  renderPC();
+}
+
+function setPCBanner(msg, cls) {
+  const b = document.getElementById("pcBanner");
+  b.className = "banner" + (cls ? " " + cls : "");
+  b.textContent = msg;
+}
+
+function pcLog(html) {
+  const el = document.getElementById("pcLog");
+  el.innerHTML += `<div>${html}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+
+function produceOne() {
+  if (pc.deadlocked) return;
+  if (pc.empty <= 0) {
+    pc.hl = "p_empty";
+    pcLog(`<span style="color:#facc15;">⚠ 缓冲区已满 (empty=0)：Producer 执行 P(empty) 后阻塞等待消费！</span>`);
+    renderPC();
+    return;
+  }
+  const item = "D" + (pc.seq++);
+  pc.empty--;
+  pc.buf[pc.inPtr] = item;
+  const pos = pc.inPtr;
+  pc.inPtr = (pc.inPtr + 1) % CAP;
+  pc.full++;
+  pc.hl = "p_ok";
+  pcLog(`<span style="color:#4ade80;">✓ Producer</span>：P(empty)→P(mutex)→放入 <strong>${item}</strong> 到槽[${pos}]→V(mutex)→V(full)`);
+  setPCBanner("同步正常：先 P(empty) 再 P(mutex)，不会阻塞消费者释放空间。", "ok");
+  renderPC();
+}
+
+function consumeOne() {
+  if (pc.deadlocked) return;
+  if (pc.full <= 0) {
+    pc.hl = "c_full";
+    pcLog(`<span style="color:#facc15;">⚠ 缓冲区为空 (full=0)：Consumer 执行 P(full) 后阻塞等待生产！</span>`);
+    renderPC();
+    return;
+  }
+  pc.full--;
+  const pos = pc.outPtr;
+  const item = pc.buf[pos];
+  pc.buf[pos] = null;
+  pc.outPtr = (pc.outPtr + 1) % CAP;
+  pc.empty++;
+  pc.hl = "c_ok";
+  pcLog(`<span style="color:#60a5fa;">✓ Consumer</span>：P(full)→P(mutex)→从槽[${pos}]取出 <strong>${item}</strong>→V(mutex)→V(empty)`);
+  setPCBanner("同步正常：消费后执行 V(empty)，唤醒可能等待的生产者。", "ok");
+  renderPC();
+}
+
+function demoSwapDeadlock() {
+  // Fill buffer to 6, then simulate wrong order: P(mutex) before P(empty)
+  pc.buf = ["D1","D2","D3","D4","D5","D6"];
+  pc.inPtr = 0; pc.outPtr = 0;
+  pc.empty = -1; pc.full = 6; pc.mutex = -1;
+  pc.deadlocked = true;
+  pc.hl = "deadlock";
+  setPCBanner("死锁已复现！Producer 持锁 mutex=0 卡在 P(empty)；Consumer 卡在 P(mutex) 无法消费释放空槽 → 循环等待！", "err");
+  pcLog(`<span style="color:#f87171;">✗ [错误顺序] 缓冲区已满 (empty=0, full=6)</span>`);
+  pcLog(`<span style="color:#f87171;">1. Producer 先执行 P(mutex) → 拿到锁 (mutex=0)</span>`);
+  pcLog(`<span style="color:#f87171;">2. Producer 执行 P(empty) → empty=-1，持锁阻塞！</span>`);
+  pcLog(`<span style="color:#f87171;">3. Consumer 执行 P(full) 后执行 P(mutex) → mutex=-1，也被阻塞！双方永久死锁！</span>`);
+  renderPC();
+}
+
+function renderPC() {
+  document.getElementById("sMutex").textContent = pc.mutex;
+  document.getElementById("sEmpty").textContent = pc.empty;
+  document.getElementById("sFull").textContent = pc.full;
+  document.getElementById("sMutex").style.color = pc.mutex < 0 ? "#f87171" : "#facc15";
+  document.getElementById("sEmpty").style.color = pc.empty < 0 ? "#f87171" : "#4ade80";
+
+  document.getElementById("bufRow").innerHTML = pc.buf.map((v, i) => {
+    const ptrs = [];
+    if (i === pc.inPtr) ptrs.push('<span style="color:#4ade80;">in</span>');
+    if (i === pc.outPtr) ptrs.push('<span style="color:#f59e0b;">out</span>');
+    return `<div class="slot ${v ? 'filled' : ''}">
+      <span class="slot-idx">${i}</span>
+      <strong style="font-size:13px;">${v || "—"}</strong>
+      <span class="slot-ptr">${ptrs.join(" / ")}</span>
+    </div>`;
+  }).join("");
+
+  const dl = pc.deadlocked;
+  document.getElementById("pcCode").innerHTML = dl ? `
+    <div style="color:#f87171;font-weight:600;margin-bottom:4px;">// 错误写法（颠倒 P 操作顺序 → 死锁）</div>
+    <span class="dl">Producer: P(mutex);  // 已持锁</span>
+    <span class="dl">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;P(empty);  // 缓冲区满 → 持锁阻塞!</span>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;put(item); V(mutex); V(full);</div>
+    <div style="margin-top:6px;">Consumer: P(full);</div>
+    <span class="dl">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;P(mutex);  // 锁被 Producer 占着 → 死锁!</span>
+    <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;take(item); V(mutex); V(empty);</div>
+  ` : `
+    <div style="color:#93c5fd;font-weight:600;margin-bottom:4px;">// 408 标准写法（先同步 P，后互斥 P）</div>
+    <span class="${pc.hl==='p_empty'?'hl':''}">Producer: P(empty);  // 先申请空槽</span>
+    <span class="${pc.hl==='p_ok'?'hl':''}">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;P(mutex); put(item); V(mutex); V(full);</span>
+    <div style="margin-top:6px;"></div>
+    <span class="${pc.hl==='c_full'?'hl':''}">Consumer: P(full);   // 先申请数据</span>
+    <span class="${pc.hl==='c_ok'?'hl':''}">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;P(mutex); take(item); V(mutex); V(empty);</span>
+  `;
+}
+
+/* ===== DINING PHILOSOPHERS ===== */
+let dp = null;
+let dpTimer = null;
+
+function resetDP() {
+  if (dpTimer) { clearInterval(dpTimer); dpTimer = null; document.getElementById("dpAutoBtn").textContent = "自动演示"; }
+  // state: THINK, HUNGRY_1 (holding 1 chopstick), EAT, DEADLOCK
+  dp = {
+    ph: [0,1,2,3,4].map(i => ({ id: i, st: "THINK", held: [], meals: 0 })),
+    chop: [-1,-1,-1,-1,-1], // -1 free, else philosopher id
+    step: 0,
+    deadlocked: false
+  };
+  setDPBanner("", "");
+  document.getElementById("dpLog").innerHTML = `<div style="color:var(--muted)">5 位哲学家与 5 根筷子信号量 C0..C4 已就绪</div>`;
+  renderDP();
+}
+
+function setDPBanner(msg, cls) {
+  const b = document.getElementById("dpBanner");
+  b.className = "banner" + (cls ? " " + cls : "");
+  b.textContent = msg;
+}
+function dpLog(html) {
+  const el = document.getElementById("dpLog");
+  el.innerHTML += `<div>${html}</div>`;
+  el.scrollTop = el.scrollHeight;
+}
+
+function orderFor(i) {
+  const strat = document.getElementById("dpStrategy").value;
+  const left = i, right = (i + 1) % 5;
+  if (strat === "oddEven" && i % 2 === 0) return [right, left]; // even takes right first
+  return [left, right];
+}
+
+function forceDPDeadlock() {
+  document.getElementById("dpStrategy").value = "naive";
+  resetDP();
+  for (let i = 0; i < 5; i++) {
+    dp.chop[i] = i;
+    dp.ph[i].held = [i];
+    dp.ph[i].st = "DEADLOCK";
+  }
+  dp.deadlocked = true;
+  setDPBanner("5 位哲学家同时拿起左手边筷子 C0..C4，全员等待右手筷子 → 满足死锁 4 必要条件（循环等待）！", "err");
+  dpLog(`<span style="color:#f87171;">✗ P0..P4 同时执行 P(chop[i]) 成功，全部阻塞在 P(chop[(i+1)%5]) → 死锁！</span>`);
+  renderDP();
+}
+
+function stepDP() {
+  if (dp.deadlocked) return;
+  dp.step++;
+  const i = Math.floor(Math.random() * 5);
+  const p = dp.ph[i];
+  const [first, second] = orderFor(i);
+
+  if (p.st === "EAT") {
+    for (const c of p.held) dp.chop[c] = -1;
+    p.held = [];
+    p.st = "THINK";
+    dpLog(`<span style="color:#93c5fd;">P${i}</span> 吃完放下筷子 C${first}, C${second}，继续思考。`);
+  } else if (p.st === "THINK") {
+    if (dp.chop[first] === -1) {
+      dp.chop[first] = i;
+      p.held = [first];
+      p.st = "HUNGRY_1";
+      dpLog(`<span style="color:#facc15;">P${i}</span> 拿起第 1 根筷子 C${first}，等待 C${second}…`);
+    } else {
+      dpLog(`<span style="color:var(--muted);">P${i}</span> 想拿 C${first}，但被 P${dp.chop[first]} 占用。`);
+    }
+  } else if (p.st === "HUNGRY_1") {
+    if (dp.chop[second] === -1) {
+      dp.chop[second] = i;
+      p.held.push(second);
+      p.st = "EAT";
+      p.meals++;
+      dpLog(`<span style="color:#4ade80;">✓ P${i}</span> 拿到第 2 根筷子 C${second}，开始就餐（累计 ${p.meals} 次）！`);
+    } else {
+      dpLog(`<span style="color:#facc15;">P${i}</span> 拿着 C${first} 等待 C${second}（被 P${dp.chop[second]} 占用）。`);
+    }
+  }
+
+  // Check deadlock: all 5 holding 1 chopstick
+  if (dp.ph.every(x => x.st === "HUNGRY_1")) {
+    dp.deadlocked = true;
+    dp.ph.forEach(x => x.st = "DEADLOCK");
+    setDPBanner("死锁发生！所有 5 位哲学家都只拿到 1 根筷子并互相等待！", "err");
+  } else if (document.getElementById("dpStrategy").value === "oddEven") {
+    setDPBanner("奇偶号破环策略生效：破坏「循环等待」条件，系统持续无死锁运转。", "ok");
+  }
+  renderDP();
+}
+
+function toggleAutoDP() {
+  if (dpTimer) {
+    clearInterval(dpTimer); dpTimer = null;
+    document.getElementById("dpAutoBtn").textContent = "自动演示";
+  } else {
+    document.getElementById("dpAutoBtn").textContent = "暂停演示";
+    dpTimer = setInterval(() => {
+      if (dp.deadlocked) { toggleAutoDP(); return; }
+      stepDP();
+    }, 650);
+  }
+}
+
+function renderDP() {
+  const svg = document.getElementById("dpSvg");
+  const cx = 180, cy = 160, R = 105, RC = 64;
+  let html = `<circle cx="${cx}" cy="${cy}" r="52" fill="#1e2025" stroke="rgba(255,255,255,0.14)" stroke-width="1.5"/>
+    <text x="${cx}" y="${cy+4}" text-anchor="middle" fill="#6e7582" font-size="11.5">圆桌 · Step ${dp.step}</text>`;
+
+  // Chopsticks
+  for (let c = 0; c < 5; c++) {
+    const ang = (-90 + c * 72 + 36) * Math.PI / 180;
+    const x1 = cx + Math.cos(ang) * 44, y1 = cy + Math.sin(ang) * 44;
+    const x2 = cx + Math.cos(ang) * 78, y2 = cy + Math.sin(ang) * 78;
+    const owner = dp.chop[c];
+    const col = owner === -1 ? "#6e7582" : (dp.deadlocked ? "#ef4444" : "#facc15");
+    html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${owner===-1?2.5:4}" stroke-linecap="round"/>`;
+    html += `<text x="${cx + Math.cos(ang)*88}" y="${cy + Math.sin(ang)*88 + 3}" text-anchor="middle" fill="${col}" font-size="10">C${c}</text>`;
+  }
+
+  // Philosophers
+  const stColor = { THINK: "#4b5563", HUNGRY_1: "#eab308", EAT: "#22c55e", DEADLOCK: "#ef4444" };
+  const stText = { THINK: "思考", HUNGRY_1: "等筷", EAT: "就餐", DEADLOCK: "死锁" };
+  for (let i = 0; i < 5; i++) {
+    const p = dp.ph[i];
+    const ang = (-90 + i * 72) * Math.PI / 180;
+    const x = cx + Math.cos(ang) * R, y = cy + Math.sin(ang) * R;
+    html += `<circle cx="${x}" cy="${y}" r="24" fill="#16171a" stroke="${stColor[p.st]}" stroke-width="2.5"/>`;
+    html += `<text x="${x}" y="${y-2}" text-anchor="middle" fill="#eceef2" font-size="12" font-weight="700">P${i}</text>`;
+    html += `<text x="${x}" y="${y+12}" text-anchor="middle" fill="${stColor[p.st]}" font-size="10">${stText[p.st]}</text>`;
+  }
+  svg.innerHTML = html;
+
+  document.getElementById("dpStatus").innerHTML = dp.ph.map(p =>
+    `<div><strong>P${p.id}</strong>：${stText[p.st]} · 持有筷子 [${p.held.map(c=>"C"+c).join(", ") || "无"}] · 已就餐 ${p.meals} 次</div>`
+  ).join("");
+}
+
+resetPC();
+resetDP();
+</script>
+</body>
+</html>

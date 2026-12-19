@@ -1,0 +1,9 @@
+{
+  "id": "os_pv_sync",
+  "name": "PV 同步实验",
+  "icon": "🚦",
+  "description": "408 信号量与 PV 操作：生产者-消费者缓冲区、死锁复现与哲学家进餐可视化",
+  "entry": "index.html",
+  "width": 880,
+  "height": 600
+}

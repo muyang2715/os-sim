@@ -1,0 +1,9 @@
+{
+  "id": "docker_store",
+  "name": "应用市场",
+  "icon": "🛍️",
+  "description": "玩客云 Docker 应用商店、容器实时管理与 MuyokOS 插件脚手架",
+  "entry": "index.html",
+  "width": 940,
+  "height": 630
+}

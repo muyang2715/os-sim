@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root {
+    --bg: #16171a; --surface: #1e2025; --surface-2: #262930;
+    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.16);
+    --text: #eceef2; --text-2: #a1a7b3; --muted: #6e7582;
+    --accent: #3b82f6; --ok: #22c55e; --warn: #eab308; --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    font-size: 13px; font-variant-numeric: tabular-nums;
+  }
+  .tabs { display: flex; gap: 6px; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+  .tab {
+    background: transparent; color: var(--text-2); border: 1px solid transparent;
+    border-radius: 7px; padding: 6px 13px; cursor: pointer; font-weight: 500; font-size: 12.5px;
+  }
+  .tab.active { background: var(--surface); color: var(--text); border-color: var(--border-hi); font-weight: 600; }
+  .host-pill {
+    margin-left: auto; font-size: 11.5px; color: var(--text-2);
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 99px; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--ok); }
+  .btn, input {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 11px; font-size: 12px; outline: none;
+  }
+  .btn { cursor: pointer; font-weight: 500; transition: background 0.14s; }
+  .btn:hover { background: var(--surface-2); border-color: var(--border-hi); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.ok { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.4); color: #4ade80; }
+  .btn.danger { color: #f87171; }
+  .msg {
+    padding: 8px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 12px;
+    background: rgba(59,130,246,0.14); border: 1px solid rgba(59,130,246,0.35); color: #bfdbfe;
+    display: none;
+  }
+  .msg.err { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.4); color: #fca5a5; }
+  .msg.ok { background: rgba(34,197,94,0.14); border-color: rgba(34,197,94,0.38); color: #86efac; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+  .app-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 13px 15px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .app-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .cat {
+    font-size: 11px; padding: 2px 8px; border-radius: 99px;
+    background: #141519; border: 1px solid var(--border); color: var(--text-2);
+  }
+  .app-desc { font-size: 12px; color: var(--text-2); line-height: 1.55; }
+  .app-ft { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; border-top: 1px solid var(--border); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 8px 9px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; }
+  pre {
+    background: #111216; border: 1px solid var(--border); border-radius: 8px;
+    padding: 11px; font-family: ui-monospace, Menlo, monospace; font-size: 11.5px;
+    color: var(--text-2); overflow: auto; max-height: 180px; margin: 8px 0 0;
+  }
+</style>
+</head>
+<body>
+  <div class="tabs">
+    <button class="tab active" id="tStore" onclick="switchTab('store')">Docker 应用市场</button>
+    <button class="tab" id="tCons" onclick="switchTab('cons')">我的容器 (<span id="conCnt">0</span>)</button>
+    <button class="tab" id="tDev" onclick="switchTab('dev')">插件开发与脚手架</button>
+    <span class="host-pill">
+      <span id="hDot" class="dot"></span>
+      <span id="hTxt">连接玩客云 Docker…</span>
+    </span>
+  </div>
+
+  <div id="msgBox" class="msg"></div>
+
+  <!-- TAB 1: DOCKER APP STORE -->
+  <div id="paneStore">
+    <div id="storeGrid" class="grid"></div>
+
+    <div class="card" style="margin-top:12px;">
+      <div style="font-weight:600;margin-bottom:8px;">自定义 Docker 镜像一键部署到玩客云</div>
+      <div class="row">
+        <input id="cName" placeholder="容器名 (如 my-web)" style="width:130px;" />
+        <input id="cImg" placeholder="镜像名 (如 nginx:alpine)" style="flex:1;min-width:170px;" />
+        <input id="cHp" type="number" placeholder="宿主机端口" value="8092" style="width:92px;" />
+        <input id="cCp" type="number" placeholder="容器端口" value="80" style="width:86px;" />
+        <button class="btn pri" onclick="deployCustom()">一键部署</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: CONTAINERS -->
+  <div id="paneCons" style="display:none;">
+    <div class="row" style="margin-bottom:10px;justify-content:space-between;">
+      <span style="color:var(--text-2);font-size:12px;">实时同步玩客云 128G 节点上的 Docker 容器状态（与 CasaOS 共享同一 Docker 引擎）</span>
+      <button class="btn" onclick="loadStore()">刷新容器列表</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>容器名</th><th>镜像</th><th>状态</th><th>端口映射</th><th>操作</th></tr></thead>
+        <tbody id="conRows"></tbody>
+      </table>
+      <div id="logWrap" style="display:none;margin-top:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong id="logTitle" style="font-size:12px;">容器日志</strong>
+          <button class="btn" style="padding:2px 8px;" onclick="document.getElementById('logWrap').style.display='none'">关闭</button>
+        </div>
+        <pre id="logPre"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PLUGIN DEV & SCAFFOLD -->
+  <div id="paneDev" style="display:none;">
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:6px;">一键生成 MuyokOS 热插拔插件脚手架</div>
+      <div style="font-size:12px;color:var(--text-2);margin-bottom:10px;">自动在 <code>webos/plugins/&lt;id&gt;/</code> 生成 <code>manifest.json</code> 与 <code>index.html</code>，刷新桌面即出现你的专属应用：</div>
+      <div class="row">
+        <input id="pId" placeholder="插件 ID (如 my_notes)" style="width:140px;" />
+        <input id="pName" placeholder="显示名称 (如 我的笔记)" style="width:150px;" />
+        <input id="pIcon" value="⚡" style="width:52px;text-align:center;" />
+        <input id="pDesc" placeholder="一句话功能说明" style="flex:1;min-width:160px;" />
+        <button class="btn pri" onclick="createScaffold()">立即生成插件</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:600;margin-bottom:6px;">MuyokOS 热插拔插件开发规范</div>
+      <div style="font-size:12px;color:var(--text-2);line-height:1.7;">
+        每个插件是 <code>webos/plugins/你的插件名/</code> 下的独立文件夹：<br>
+        • <code>manifest.json</code>：声明 <code>id / name / icon / description / entry / width / height</code>（刷新即生效）<br>
+        • <code>index.html</code>：插件前端页面，将在 MuyokOS 原生窗口内无边渲染<br>
+        • <code>plugin.py</code>（可选）：导出 FastAPI <code>router</code>，自动挂载至 <code>/api/plugins/&lt;插件名&gt;/*</code>
+      </div>
+      <pre>{
+  "id": "my_tool",
+  "name": "我的工具",
+  "icon": "🛠️",
+  "description": "一句话说明",
+  "entry": "index.html",
+  "width": 720,
+  "height": 480
+}</pre>
+    </div>
+  </div>
+
+<script>
+let storeData = null;
+
+function switchTab(t) {
+  ["Store","Cons","Dev"].forEach(k => {
+    const low = k.toLowerCase();
+    document.getElementById("pane" + k).style.display = low === t ? "block" : "none";
+    document.getElementById("t" + k).classList.toggle("active", low === t);
+  });
+  if (t === "cons") loadStore();
+}
+
+function showMsg(txt, kind = "") {
+  const b = document.getElementById("msgBox");
+  b.className = "msg" + (kind ? " " + kind : "");
+  b.textContent = txt;
+  b.style.display = "block";
+}
+
+async function loadStore() {
+  try {
+    const r = await fetch("/api/plugins/docker_store/catalog");
+    const d = await r.json();
+    storeData = d;
+    document.getElementById("hDot").className = "dot" + (d.ok ? " on" : "");
+    document.getElementById("hTxt").textContent = d.ok ? `玩客云 Docker (${d.host}) 在线` : `Docker 未连接 (${d.host})`;
+    document.getElementById("conCnt").textContent = (d.containers || []).length;
+    if (!d.ok && d.error) showMsg("连接玩客云 Docker 失败：" + d.error, "err");
+    renderStore(d);
+    renderContainers(d);
+  } catch (e) {
+    showMsg("加载应用市场失败：" + e.message, "err");
+  }
+}
+
+function renderStore(d) {
+  const map = d.installed_map || {};
+  const host = d.host || "192.168.1.158";
+  document.getElementById("storeGrid").innerHTML = (d.catalog || []).map(a => {
+    const inst = map[a.id.toLowerCase()];
+    const running = inst && inst.running;
+    return `<div class="app-card">
+      <div>
+        <div class="app-hd">
+          <div>
+            <strong>${a.name}</strong>
+            <div style="font-size:11px;color:var(--muted);font-family:monospace;margin-top:2px;">${a.image}</div>
+          </div>
+          <span class="cat">${a.category}</span>
+        </div>
+        <div class="app-desc" style="margin-top:8px;">${a.desc}</div>
+      </div>
+      <div class="app-ft">
+        <span style="font-size:11.5px;color:${running ? '#4ade80' : (inst ? '#facc15' : 'var(--muted)')};">
+          ${running ? `● 运行中 (:${a.port})` : (inst ? '● 已停止' : `端口 :${a.port}`)}
+        </span>
+        <div class="row" style="gap:6px;">
+          ${running ? `<a class="btn ok" style="text-decoration:none;" href="http://${host}:${a.port}" target="_blank">打开 Web</a>` : ''}
+          <button class="btn ${running ? '' : 'pri'}" onclick='deployPreset(${JSON.stringify(a)})'>${inst ? '重装' : '一键部署'}</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderContainers(d) {
+  const host = d.host || "192.168.1.158";
+  const rows = (d.containers || []).map(c => {
+    const m = (c.ports || "").match(/:(\d+)->/);
+    const openBtn = (c.running && m) ? `<a class="btn ok" style="text-decoration:none;padding:3px 8px;" href="http://${host}:${m[1]}" target="_blank">打开</a>` : "";
+    return `<tr>
+      <td><strong>${c.name}</strong></td>
+      <td style="font-family:monospace;font-size:11.5px;color:var(--text-2);">${c.image}</td>
+      <td style="color:${c.running ? '#4ade80' : '#facc15'};">${c.status}</td>
+      <td style="font-family:monospace;font-size:11px;color:var(--muted);">${c.ports || "—"}</td>
+      <td>
+        <div class="row" style="gap:5px;">
+          ${openBtn}
+          ${c.running
+            ? `<button class="btn" style="padding:3px 8px;" onclick="conAct('${c.name}','stop')">停止</button>`
+            : `<button class="btn pri" style="padding:3px 8px;" onclick="conAct('${c.name}','start')">启动</button>`}
+          <button class="btn" style="padding:3px 8px;" onclick="conAct('${c.name}','restart')">重启</button>
+          <button class="btn" style="padding:3px 8px;" onclick="viewLogs('${c.name}')">日志</button>
+          <button class="btn danger" style="padding:3px 8px;" onclick="if(confirm('确认删除容器 ${c.name}？'))conAct('${c.name}','rm')">删除</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join("");
+  document.getElementById("conRows").innerHTML = rows || `<tr><td colspan="5" style="color:var(--muted);">暂无容器</td></tr>`;
+}
+
+async function deployPreset(app) {
+  showMsg(`正在向玩客云下发部署指令：${app.name} (${app.image})…`);
+  const r = await fetch("/api/plugins/docker_store/deploy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: app.id, image: app.image, host_port: app.port, container_port: app.cport, volume: app.volume || "" })
+  });
+  const d = await r.json();
+  if (r.ok) { showMsg(d.message, "ok"); setTimeout(loadStore, 4000); }
+  else showMsg(d.detail || "部署失败", "err");
+}
+
+async function deployCustom() {
+  const name = document.getElementById("cName").value.trim();
+  const image = document.getElementById("cImg").value.trim();
+  const hp = parseInt(document.getElementById("cHp").value, 10);
+  const cp = parseInt(document.getElementById("cCp").value, 10);
+  if (!name || !image) return showMsg("请填写容器名和镜像名", "err");
+  showMsg(`正在部署自定义容器 ${name} (${image})…`);
+  const r = await fetch("/api/plugins/docker_store/deploy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, image, host_port: hp, container_port: cp, volume: "" })
+  });
+  const d = await r.json();
+  if (r.ok) { showMsg(d.message, "ok"); setTimeout(loadStore, 4000); }
+  else showMsg(d.detail || "部署失败", "err");
+}
+
+async function conAct(name, action) {
+  showMsg(`正在对 ${name} 执行 ${action}…`);
+  const r = await fetch("/api/plugins/docker_store/action", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, action })
+  });
+  const d = await r.json();
+  if (r.ok) { showMsg(`容器 ${name} 执行 ${action} 成功`, "ok"); loadStore(); }
+  else showMsg(d.detail || "操作失败", "err");
+}
+
+async function viewLogs(name) {
+  const r = await fetch(`/api/plugins/docker_store/logs?name=${encodeURIComponent(name)}`);
+  const d = await r.json();
+  document.getElementById("logTitle").textContent = `容器日志：${name}`;
+  document.getElementById("logPre").textContent = d.logs || "(暂无日志)";
+  document.getElementById("logWrap").style.display = "block";
+}
+
+async function createScaffold() {
+  const id = document.getElementById("pId").value.trim();
+  const name = document.getElementById("pName").value.trim();
+  const icon = document.getElementById("pIcon").value.trim() || "⚡";
+  const description = document.getElementById("pDesc").value.trim();
+  if (!id) return showMsg("请填写插件 ID（如 my_notes）", "err");
+  const r = await fetch("/api/plugins/docker_store/scaffold", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, name: name || id, icon, description })
+  });
+  const d = await r.json();
+  if (r.ok) showMsg(`插件 ${d.id} 已生成到 ${d.path}，刷新 MuyokOS 桌面即可打开！`, "ok");
+  else showMsg(d.detail || "生成失败", "err");
+}
+
+loadStore();
+</script>
+</body>
+</html>

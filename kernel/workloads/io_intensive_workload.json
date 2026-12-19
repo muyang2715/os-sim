@@ -1,0 +1,77 @@
+{
+  "name": "I/O Intensive & MLFQ Interactive Demo",
+  "description": "5 processes with frequent external INPUT/OUTPUT interrupts to showcase MLFQ priority boost and real-time router IRQ.",
+  "num_frames": 6,
+  "tlb_capacity": 4,
+  "processes": [
+    {
+      "pid": 1,
+      "name": "InteractiveShell",
+      "priority": 9,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "INPUT", "arg": "keyboard", "data": "GET_CMD"},
+        {"op": "READ", "arg": "0x0100"},
+        {"op": "OUTPUT", "arg": "tty0", "data": "ECHO_PROMPT"},
+        {"op": "INPUT", "arg": "keyboard", "data": "GET_ARG"},
+        {"op": "WRITE", "arg": "0x0200"},
+        {"op": "OUTPUT", "arg": "printer", "data": "CMD_DONE"}
+      ]
+    },
+    {
+      "pid": 2,
+      "name": "SensorPoller",
+      "priority": 8,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "INPUT", "arg": "sensor", "data": "TEMP_HUMID"},
+        {"op": "WRITE", "arg": "0x0300"},
+        {"op": "INPUT", "arg": "sensor", "data": "PRESSURE"},
+        {"op": "WRITE", "arg": "0x0400"},
+        {"op": "OUTPUT", "arg": "printer", "data": "SENSOR_REPORT"}
+      ]
+    },
+    {
+      "pid": 3,
+      "name": "CPUBatchJob",
+      "priority": 4,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "READ", "arg": "0x0500"},
+        {"op": "WRITE", "arg": "0x0600"},
+        {"op": "READ", "arg": "0x0700"},
+        {"op": "WRITE", "arg": "0x0800"},
+        {"op": "READ", "arg": "0x0900"},
+        {"op": "READ", "arg": "0x0A00"},
+        {"op": "WRITE", "arg": "0x0B00"},
+        {"op": "READ", "arg": "0x0C00"}
+      ]
+    },
+    {
+      "pid": 4,
+      "name": "NetPacketSink",
+      "priority": 7,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "INPUT", "arg": "net_nic", "data": "RECV_PKT_1"},
+        {"op": "WRITE", "arg": "0x0D00"},
+        {"op": "READ", "arg": "0x0D08"},
+        {"op": "OUTPUT", "arg": "net_nic", "data": "SEND_ACK_1"},
+        {"op": "READ", "arg": "0x0E00"}
+      ]
+    },
+    {
+      "pid": 5,
+      "name": "AuditLogger",
+      "priority": 6,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "READ", "arg": "0x0F00"},
+        {"op": "WRITE", "arg": "0x1000"},
+        {"op": "OUTPUT", "arg": "disk_ctrl", "data": "FLUSH_AUDIT"},
+        {"op": "READ", "arg": "0x1004"},
+        {"op": "OUTPUT", "arg": "printer", "data": "AUDIT_OK"}
+      ]
+    }
+  ]
+}

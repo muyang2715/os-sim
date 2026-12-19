@@ -1,0 +1,85 @@
+{
+  "name": "Standard 5-Process OS-Sim Workload",
+  "description": "5 concurrent processes exercising READ, WRITE, INPUT, OUTPUT, >=12 distinct VPNs, TLB hits, >=5 page faults, >=3 page replacements, and dirty write-backs.",
+  "num_frames": 6,
+  "tlb_capacity": 4,
+  "processes": [
+    {
+      "pid": 1,
+      "name": "MatrixCalc",
+      "priority": 7,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "READ", "arg": "0x0110"},
+        {"op": "READ", "arg": "0x0118"},
+        {"op": "WRITE", "arg": "0x0220"},
+        {"op": "READ", "arg": "0x0224"},
+        {"op": "READ", "arg": "0x0330"},
+        {"op": "WRITE", "arg": "0x0440"},
+        {"op": "OUTPUT", "arg": "printer", "data": "MatrixCalc Row1 Done"},
+        {"op": "READ", "arg": "0x011C"},
+        {"op": "READ", "arg": "0x0550"}
+      ]
+    },
+    {
+      "pid": 2,
+      "name": "SensorDaemon",
+      "priority": 8,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "INPUT", "arg": "sensor", "data": "READ_TEMP"},
+        {"op": "WRITE", "arg": "0x0610"},
+        {"op": "READ", "arg": "0x0614"},
+        {"op": "READ", "arg": "0x0720"},
+        {"op": "OUTPUT", "arg": "printer", "data": "Temp Logged"},
+        {"op": "READ", "arg": "0x0618"},
+        {"op": "WRITE", "arg": "0x0830"}
+      ]
+    },
+    {
+      "pid": 3,
+      "name": "LogAggregator",
+      "priority": 5,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "READ", "arg": "0x0910"},
+        {"op": "READ", "arg": "0x0914"},
+        {"op": "WRITE", "arg": "0x0A20"},
+        {"op": "READ", "arg": "0x0B30"},
+        {"op": "OUTPUT", "arg": "printer", "data": "Logs Flushed"},
+        {"op": "WRITE", "arg": "0x0C40"},
+        {"op": "READ", "arg": "0x0A28"}
+      ]
+    },
+    {
+      "pid": 4,
+      "name": "DataIndexer",
+      "priority": 6,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "READ", "arg": "0x0D10"},
+        {"op": "READ", "arg": "0x0D18"},
+        {"op": "WRITE", "arg": "0x0E20"},
+        {"op": "INPUT", "arg": "disk_ctrl", "data": "SEEK_BLOCK_42"},
+        {"op": "READ", "arg": "0x0F30"},
+        {"op": "WRITE", "arg": "0x0E24"},
+        {"op": "READ", "arg": "0x0140"}
+      ]
+    },
+    {
+      "pid": 5,
+      "name": "ReportBuilder",
+      "priority": 4,
+      "arrival_tick": 0,
+      "instructions": [
+        {"op": "READ", "arg": "0x1010"},
+        {"op": "READ", "arg": "0x1014"},
+        {"op": "READ", "arg": "0x1120"},
+        {"op": "WRITE", "arg": "0x1230"},
+        {"op": "OUTPUT", "arg": "printer", "data": "Final Report Ready"},
+        {"op": "READ", "arg": "0x1128"},
+        {"op": "WRITE", "arg": "0x0240"}
+      ]
+    }
+  ]
+}

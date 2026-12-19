@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OS-Sim · 分布式模拟操作系统</title>
+  <style>
+    :root {
+      --bg: #070a11;
+      --card: #0e1422;
+      --card-2: #141d30;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hi: rgba(255, 255, 255, 0.16);
+      --text: #f8fafc;
+      --muted: #8b9bb4;
+      --blue: #38bdf8;
+      --indigo: #818cf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", sans-serif;
+      background: radial-gradient(circle at 50% -10%, #162340 0%, var(--bg) 52%);
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    header {
+      background: rgba(7, 10, 17, 0.8);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      display: grid; place-items: center; font-weight: 800; font-size: 13px;
+      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
+    }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: var(--card-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .status-pill.ok { color: var(--green); border-color: rgba(52,211,153,0.3); background: rgba(52,211,153,0.08); }
+    .status-pill.warn { color: var(--amber); border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.08); }
+    .status-pill.err { color: var(--red); border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.08); }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select, input, textarea {
+      background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 9px;
+      padding: 7px 12px; font-size: 12.5px; font-weight: 500;
+      outline: none; transition: all 0.16s ease;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover, select:hover { border-color: var(--border-hi); }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); border: none; box-shadow: 0 2px 10px rgba(37,99,235,0.3); }
+    .btn-step { background: linear-gradient(135deg, #7c3aed, #6366f1); border: none; box-shadow: 0 2px 10px rgba(124,58,237,0.3); }
+    .btn-pause { color: var(--amber); border-color: rgba(251,191,36,0.3); }
+    .btn-reset { color: var(--red); border-color: rgba(248,113,113,0.3); }
+
+    /* Container & Tabs */
+    .wrap { max-width: 1360px; margin: 0 auto; padding: 18px 28px 48px; }
+    .nav-row {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+    }
+    .tabs {
+      display: inline-flex; gap: 4px; padding: 4px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 11px;
+    }
+    .tab {
+      background: transparent; border: none; color: var(--muted);
+      padding: 7px 16px; border-radius: 8px; font-size: 12.5px;
+    }
+    .tab.active { background: var(--card-2); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
+    .panel { display: none; flex-direction: column; gap: 16px; }
+    .panel.active { display: flex; }
+
+    /* Cards */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+    }
+    .card-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .card-t { font-size: 14px; font-weight: 700; }
+    .card-d { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* SVG Topology */
+    .topo-card {
+      background: linear-gradient(180deg, rgba(20,29,48,0.7), rgba(14,20,34,0.95));
+      border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px;
+    }
+    .topo-svg { width: 100%; height: 165px; display: block; }
+    .link-base { stroke: rgba(148,163,184,0.18); stroke-width: 2; fill: none; }
+    .link-anim { stroke: var(--blue); stroke-width: 2.5; fill: none; stroke-dasharray: 6 10; animation: flow 1.1s linear infinite; }
+    .link-anim.io { stroke: var(--amber); }
+    @keyframes flow { to { stroke-dashoffset: -32; } }
+
+    /* KPIs */
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 15px 18px;
+      position: relative; overflow: hidden;
+    }
+    .kpi::before {
+      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+      background: var(--accent-c, var(--blue));
+    }
+    .kpi-l { font-size: 12px; color: var(--muted); }
+    .kpi-v { font-size: 24px; font-weight: 800; margin: 4px 0 2px; letter-spacing: -0.5px; }
+    .kpi-s { font-size: 11.5px; color: var(--muted); }
+
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
+
+    /* 3-State Flow */
+    .states-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .st-box {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; min-height: 126px;
+    }
+    .st-hd { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+    .p-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      background: rgba(7,10,17,0.75); border: 1px solid var(--border); margin: 0 5px 6px 0;
+    }
+    .p-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    /* Memory Slots */
+    .mem-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 600px) { .mem-grid { grid-template-columns: repeat(2, 1fr); } }
+    .slot {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; cursor: pointer;
+      transition: all 0.18s ease; border-top: 3px solid transparent;
+    }
+    .slot:hover { border-color: var(--border-hi); transform: translateY(-1px); }
+    .slot.hit { border-top-color: var(--green); box-shadow: 0 6px 18px rgba(52,211,153,0.14); }
+    .slot.fault { border-top-color: var(--red); box-shadow: 0 6px 18px rgba(248,113,113,0.18); }
+    .slot.hand { outline: 1.5px dashed var(--amber); outline-offset: 2px; }
+    .slot-t { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .slot-m { font-size: 15px; font-weight: 700; margin: 7px 0; }
+    .slot-b { display: flex; gap: 5px; font-size: 10.5px; }
+    .tag { padding: 2px 6px; border-radius: 5px; background: rgba(7,10,17,0.7); color: var(--muted); }
+    .tag.d { color: var(--amber); }
+    .tag.r { color: var(--green); }
+
+    /* Tables & Gantt */
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11.5px; font-weight: 600; }
+
+    .gantt { display: flex; gap: 4px; overflow-x: auto; padding: 6px 0; }
+    .g-cell {
+      min-width: 36px; height: 42px; border-radius: 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 11.5px; font-weight: 700;
+    }
+    .g-cell small { font-size: 9px; font-weight: 400; opacity: 0.75; }
+
+    .log-box {
+      background: #05070d; border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; height: 340px; overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+    }
+    .l-FAULT { color: var(--red); }
+    .l-MMU { color: var(--green); }
+    .l-IO, .l-IRQ { color: var(--amber); }
+    .l-SCHED, .l-PROC { color: var(--blue); }
+    .l-IDLE, .l-INFO { color: var(--muted); }
+
+    .bar-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 12.5px; }
+    .bar-track { flex: 1; height: 10px; background: var(--card-2); border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #0ea5e9, #6366f1); transition: width 0.3s ease; }
+
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 60; align-items: center; justify-content: center; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--card); border: 1px solid var(--border-hi); border-radius: 16px; padding: 20px; width: min(460px, 92vw); display: flex; flex-direction: column; gap: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">OS</div>
+      <div>
+        <div class="brand-name">OS-Sim 分布式操作系统</div>
+        <div class="brand-sub">Mac mini · 玩客云 WS1608 · Cudy TR1200</div>
+      </div>
+      <span id="connPill" class="status-pill err">未连接</span>
+      <span id="ioPill" class="status-pill">I/O: --</span>
+    </div>
+
+    <div class="toolbar">
+      <input id="wsUrl" type="text" style="display:none;" />
+      <button class="btn-primary" onclick="sendAction('start')">▶ 运行</button>
+      <button class="btn-pause" onclick="sendAction('pause')">⏸ 暂停</button>
+      <button class="btn-step" onclick="sendAction('step')">⏭ 单步 (S)</button>
+      <select id="workloadSelect" onchange="resetKernel()"></select>
+      <select id="algoSelect" onchange="resetKernel()">
+        <option value="LRU">LRU 置换</option>
+        <option value="FIFO">FIFO 置换</option>
+        <option value="CLOCK">改进型 Clock</option>
+      </select>
+      <select id="policySelect" onchange="resetKernel()">
+        <option value="MLFQ">MLFQ 调度</option>
+        <option value="DYNAMIC_PRIORITY">动态优先级</option>
+      </select>
+      <button class="btn-reset" onclick="resetKernel()">↺ 重置</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="nav-row">
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('overview', this)">总览与设备拓扑</button>
+        <button class="tab" onclick="switchTab('memory', this)">内存与页表</button>
+        <button class="tab" onclick="switchTab('compare', this)">甘特图与算法对比</button>
+        <button class="tab" onclick="switchTab('logs', this)">内核日志</button>
+      </div>
+      <span id="liveSummary" class="status-pill">就绪：按 S 单步查看，或点【▶ 运行】</span>
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="tab-overview" class="panel active">
+      <!-- 3-Device SVG Topology -->
+      <div class="topo-card">
+        <svg class="topo-svg" viewBox="0 0 1120 165" preserveAspectRatio="xMidYMid meet">
+          <!-- Links -->
+          <path d="M 285 82 L 420 82" class="link-base" />
+          <path id="linkLeft" d="M 285 82 L 420 82" class="link-anim" />
+          <path d="M 700 82 L 835 82" class="link-base" />
+          <path id="linkRight" d="M 700 82 L 835 82" class="link-anim io" style="opacity:0.25;" />
+
+          <text x="352" y="68" fill="#8b9bb4" font-size="11" text-anchor="middle">WebSocket 实时同步</text>
+          <text x="767" y="68" fill="#8b9bb4" font-size="11" text-anchor="middle">TCP IO_REQ / IRQ</text>
+
+          <!-- Device 1: 玩客云 WS1608 -->
+          <g transform="translate(15, 22)">
+            <rect width="270" height="120" rx="14" fill="#141d30" stroke="rgba(56,189,248,0.4)" stroke-width="1.5" />
+            <!-- OneCloud Mini Box Icon -->
+            <rect x="18" y="20" width="32" height="22" rx="5" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.5" />
+            <circle cx="27" cy="31" r="2.5" fill="#34d399" />
+            <text x="62" y="30" fill="#f8fafc" font-size="13.5" font-weight="700">玩客云 WS1608</text>
+            <text x="62" y="47" fill="#38bdf8" font-size="11">192.168.1.158 · Armbian</text>
+            <text x="18" y="76" fill="#8b9bb4" font-size="11.5">角色：监控终端 &amp; CasaOS 私有云</text>
+            <text id="svgUiState" x="18" y="100" fill="#34d399" font-size="11.5" font-weight="600">● 监控端在线</text>
+          </g>
+
+          <!-- Device 2: Mac mini (Kernel) -->
+          <g transform="translate(420, 14)">
+            <rect width="280" height="136" rx="16" fill="#141d30" stroke="rgba(129,140,248,0.55)" stroke-width="2" />
+            <!-- Mac mini Icon -->
+            <rect x="18" y="20" width="36" height="16" rx="4" fill="rgba(129,140,248,0.18)" stroke="#818cf8" stroke-width="1.5" />
+            <circle cx="46" cy="28" r="1.8" fill="#38bdf8" />
+            <text x="66" y="31" fill="#f8fafc" font-size="14" font-weight="700">Mac mini (OS 内核)</text>
+            <text x="66" y="49" fill="#818cf8" font-size="11">192.168.1.124 · FastAPI + MMU</text>
+            <text id="svgKernelCpu" x="18" y="80" fill="#f8fafc" font-size="12.5" font-weight="600">CPU: 空闲</text>
+            <text id="svgKernelMmu" x="18" y="100" fill="#8b9bb4" font-size="11.5">MMU: LRU · Swap: virtual_disk.img</text>
+            <text id="svgKernelTick" x="18" y="120" fill="#38bdf8" font-size="12" font-weight="700">Tick: 0</text>
+          </g>
+
+          <!-- Device 3: Cudy TR1200 -->
+          <g transform="translate(835, 22)">
+            <rect width="270" height="120" rx="14" fill="#141d30" stroke="rgba(251,191,36,0.4)" stroke-width="1.5" />
+            <!-- Router Dual-Antenna Icon -->
+            <line x1="25" y1="26" x2="25" y2="16" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" />
+            <line x1="43" y1="26" x2="43" y2="16" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" />
+            <rect x="18" y="26" width="32" height="16" rx="4" fill="rgba(251,191,36,0.14)" stroke="#fbbf24" stroke-width="1.5" />
+            <text x="62" y="30" fill="#f8fafc" font-size="13.5" font-weight="700">Cudy TR1200</text>
+            <text x="62" y="47" fill="#fbbf24" font-size="11">192.168.1.150 · OpenWrt</text>
+            <text x="18" y="76" fill="#8b9bb4" font-size="11.5">角色：外部硬件 I/O 设备 (Port 9000)</text>
+            <text id="svgIoState" x="18" y="100" fill="#34d399" font-size="11.5" font-weight="600">● 待命中</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- 4 KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi" style="--accent-c:var(--blue)">
+          <div class="kpi-l">系统时钟 / CPU 利用率</div>
+          <div id="kpiTick" class="kpi-v">0</div>
+          <div id="kpiCpuSub" class="kpi-s">CPU 利用率 0%</div>
+        </div>
+        <div class="kpi" style="--accent-c:var(--green)">
+          <div class="kpi-l">TLB 快表命中率</div>
+          <div id="kpiTlb" class="kpi-v" style="color:var(--green)">0%</div>
+          <div id="kpiTlbSub" class="kpi-s">0 / 0 次访存</div>
+        </div>
+        <div class="kpi" style="--accent-c:var(--red)">
+          <div class="kpi-l">缺页中断 / 页面置换</div>
+          <div id="kpiFault" class="kpi-v" style="color:var(--red)">0 / 0</div>
+          <div id="kpiFaultSub" class="kpi-s">缺页率 0%</div>
+        </div>
+        <div class="kpi" style="--accent-c:var(--amber)">
+          <div class="kpi-l">脏页写回 (Swap I/O)</div>
+          <div id="kpiDirty" class="kpi-v" style="color:var(--amber)">0</div>
+          <div id="kpiDoneSub" class="kpi-s">已完成 0 / 5 进程</div>
+        </div>
+      </div>
+
+      <!-- Visual 3-State & Memory Grid -->
+      <div class="split">
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <div class="card-t">进程三态流转</div>
+              <div class="card-d">就绪排队 → 占用 CPU → 阻塞等外设</div>
+            </div>
+            <button style="padding:5px 10px; font-size:12px;" onclick="openSpawnModal()">+ 添加进程</button>
+          </div>
+          <div id="flow3" class="states-3"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <div>
+              <div class="card-t">物理内存帧 (Frames)</div>
+              <div class="card-d">绿顶=命中 · 红顶=缺页 · 点击格子看 Swap 数据</div>
+            </div>
+            <span id="mmuAlgoBadge" class="status-pill">LRU</span>
+          </div>
+          <div id="memGrid" class="mem-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MEMORY & PAGE TABLES -->
+    <section id="tab-memory" class="panel">
+      <div class="split">
+        <div class="card">
+          <div class="card-hd">
+            <div class="card-t">全局 TLB 快表 (LRU, 容量 4)</div>
+            <span id="diskSummaryPill" class="status-pill">Swap 读 0 / 写 0</span>
+          </div>
+          <table>
+            <thead><tr><th>进程</th><th>虚拟页</th><th>物理帧</th><th>最近 Tick</th></tr></thead>
+            <tbody id="tlbBody"></tbody>
+          </table>
+          <div id="frameDetailBox" style="margin-top:14px; font-size:12.5px; color:var(--muted); background:var(--card-2); padding:10px 12px; border-radius:10px;">
+            点击总览页的任意物理内存格子，可在此查看 <code>virtual_disk.img</code> 字节预览。
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-hd">
+            <div class="card-t">进程独立页表</div>
+            <select id="ptPidSelect" onchange="selectedPid = Number(this.value); if(lastState) renderPageTable(lastState);"></select>
+          </div>
+          <div style="max-height:300px; overflow-y:auto;">
+            <table>
+              <thead><tr><th>虚拟页</th><th>状态</th><th>物理帧</th><th>脏页</th><th>Swap 偏移</th></tr></thead>
+              <tbody id="ptBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><div class="card-t">全部进程控制块 (PCB)</div></div>
+        <table>
+          <thead><tr><th>PID</th><th>进程名</th><th>状态</th><th>队列 / 优先级</th><th>进度</th><th>当前指令</th><th>缺页</th><th>等待 / 周转</th></tr></thead>
+          <tbody id="pcbBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: GANTT & BENCHMARK -->
+    <section id="tab-compare" class="panel">
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <div class="card-t">CPU 运行甘特图</div>
+            <div class="card-d">每一格代表 1 个时钟 Tick 占用 CPU 的进程</div>
+          </div>
+        </div>
+        <div id="ganttRow" class="gantt"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <div class="card-t">同指令序列多算法对比 (FIFO vs LRU vs 改进型 Clock)</div>
+            <div class="card-d">使用当前选择的测试集自动运行并生成对比图表</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-primary" onclick="runComparison()">▶ 立即运行对比</button>
+            <button onclick="exportReport('md')">导出 Markdown</button>
+            <button onclick="exportReport('csv')">导出 CSV</button>
+          </div>
+        </div>
+        <div id="compareArea" style="color:var(--muted); font-size:13px;">点击【▶ 立即运行对比】查看结果。</div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LOGS -->
+    <section id="tab-logs" class="panel">
+      <div class="card">
+        <div class="card-hd">
+          <div class="card-t">内核实时事件流</div>
+          <select id="logFilter" onchange="if(lastState) renderLogs(lastState)">
+            <option value="ALL">全部事件</option>
+            <option value="FAULT">仅缺页与置换</option>
+            <option value="IO">仅外设 I/O 与 IRQ</option>
+          </select>
+        </div>
+        <div id="logArea" class="log-box"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Spawn Modal -->
+  <div id="spawnModal" class="modal-bg">
+    <div class="modal">
+      <div class="card-t">动态添加新进程</div>
+      <div style="display:flex; gap:8px;">
+        <input id="spawnName" type="text" value="LiveWorker" style="flex:1;" />
+        <input id="spawnPrio" type="number" min="1" max="10" value="8" style="width:80px;" />
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button onclick="fillPreset('mem')">预设：访存测试</button>
+        <button onclick="fillPreset('io')">预设：Cudy TR1200 I/O</button>
+      </div>
+      <textarea id="spawnInstrs" rows="4"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button onclick="closeSpawnModal()">取消</button>
+        <button class="btn-primary" onclick="submitSpawn()">注入内核</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PID_COLORS = { 1:"#38bdf8", 2:"#34d399", 3:"#818cf8", 4:"#fbbf24", 5:"#f472b6", 6:"#22d3ee", 7:"#a78bfa" };
+    const STATE_ZH = { RUNNING:"运行中", READY:"就绪", BLOCKED:"阻塞", TERMINATED:"完成" };
+
+    let ws = null;
+    let lastState = null;
+    let selectedPid = 1;
+    let lastCompareData = null;
+
+    function switchTab(id, btn) {
+      document.querySelectorAll(".panel").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
+      document.getElementById("tab-" + id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    function defaultWsUrl() {
+      const p = new URLSearchParams(window.location.search);
+      if (p.get("ws")) return p.get("ws");
+      const h = window.location.hostname || "127.0.0.1";
+      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+      return `${proto}//${h}:8000/ws/monitor`;
+    }
+    function httpBase() {
+      return document.getElementById("wsUrl").value.replace(/^wss:/, "https:").replace(/^ws:/, "http:").replace(/\/ws\/monitor$/, "");
+    }
+
+    async function loadWorkloads() {
+      try {
+        const res = await fetch(`${httpBase()}/api/workloads`);
+        const data = await res.json();
+        const sel = document.getElementById("workloadSelect");
+        sel.innerHTML = data.workloads.map(w => `<option value="${w.id}">${w.name}</option>`).join("");
+        if (data.current) sel.value = data.current;
+      } catch (e) {}
+    }
+
+    function connectWS() {
+      ws = new WebSocket(document.getElementById("wsUrl").value);
+      const cp = document.getElementById("connPill");
+      ws.onopen = () => { cp.textContent = "已连接"; cp.className = "status-pill ok"; loadWorkloads(); };
+      ws.onclose = () => { cp.textContent = "已断开"; cp.className = "status-pill err"; };
+      ws.onmessage = (e) => { lastState = JSON.parse(e.data); render(lastState); };
+    }
+
+    function sendAction(action, extra = {}) {
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ action, ...extra }));
+      else fetch(`${httpBase()}/api/control/${action}`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(extra) }).then(r=>r.json()).then(render);
+    }
+
+    function resetKernel() {
+      sendAction("reset", {
+        algorithm: document.getElementById("algoSelect").value,
+        policy: document.getElementById("policySelect").value,
+        workload_id: document.getElementById("workloadSelect").value || undefined,
+      });
+    }
+    function triggerIrq(pid) {
+      fetch(`${httpBase()}/api/irq`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ pid, device:"manual", status:"OK" }) });
+    }
+
+    function openSpawnModal() { fillPreset("mem"); document.getElementById("spawnModal").classList.add("open"); }
+    function closeSpawnModal() { document.getElementById("spawnModal").classList.remove("open"); }
+    function fillPreset(k) {
+      document.getElementById("spawnInstrs").value = k === "io"
+        ? "INPUT sensor READ_TEMP\nWRITE 0x1500\nOUTPUT printer Alert\nREAD 0x1508"
+        : "READ 0x1600\nWRITE 0x1700\nREAD 0x1608\nWRITE 0x1800";
+    }
+    async function submitSpawn() {
+      const name = document.getElementById("spawnName").value.trim() || "LiveWorker";
+      const priority = Number(document.getElementById("spawnPrio").value) || 6;
+      const instructions = document.getElementById("spawnInstrs").value.split("\n").map(s=>s.trim()).filter(Boolean).map(l=>{
+        const p = l.split(/\s+/); return { op:p[0].toUpperCase(), arg:p[1]||"0x0100", data:p.slice(2).join(" ")||null };
+      });
+      await fetch(`${httpBase()}/api/process/spawn`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ name, priority, instructions }) });
+      closeSpawnModal();
+    }
+
+    function render(snap) {
+      const stats = snap.mmu.stats;
+      const blkCount = snap.scheduler.blocked_queue.length;
+      const ioPill = document.getElementById("ioPill");
+      ioPill.textContent = snap.io_mode === "EXTERNAL_TCP" ? "Cudy TR1200: 已联机" : "I/O: 本地模拟";
+      ioPill.className = snap.io_mode === "EXTERNAL_TCP" ? "status-pill ok" : "status-pill warn";
+
+      // SVG Nodes
+      document.getElementById("svgKernelTick").textContent = `Tick: ${snap.tick} · ${snap.running ? "自动运行中" : (snap.all_terminated ? "全部完成" : "暂停 / 单步")}`;
+      document.getElementById("svgKernelCpu").textContent = snap.scheduler.running_pid ? `CPU: 正在运行 P${snap.scheduler.running_pid}` : "CPU: 空闲";
+      document.getElementById("svgKernelMmu").textContent = `MMU: ${snap.mmu.algorithm} · 调度: ${snap.scheduler.policy}`;
+      document.getElementById("svgIoState").textContent = blkCount > 0 ? `● 等待 ${blkCount} 个 IRQ 中断` : "● 待命中";
+      document.getElementById("svgIoState").setAttribute("fill", blkCount > 0 ? "#fbbf24" : "#34d399");
+      document.getElementById("linkRight").style.opacity = blkCount > 0 ? "1" : "0.25";
+
+      // KPIs
+      document.getElementById("kpiTick").textContent = snap.tick;
+      document.getElementById("kpiCpuSub").textContent = `CPU 利用率 ${snap.summary.cpu_utilization}%`;
+      document.getElementById("kpiTlb").textContent = `${stats.tlb_hit_rate}%`;
+      document.getElementById("kpiTlbSub").textContent = `${stats.tlb_hits} / ${stats.total_accesses} 次命中`;
+      document.getElementById("kpiFault").textContent = `${stats.page_faults} / ${stats.page_replacements}`;
+      document.getElementById("kpiFaultSub").textContent = `缺页率 ${stats.page_fault_rate}%`;
+      document.getElementById("kpiDirty").textContent = stats.dirty_writebacks;
+      document.getElementById("kpiDoneSub").textContent = `已完成 ${snap.summary.terminated_processes} / ${snap.summary.total_processes} 进程`;
+      document.getElementById("mmuAlgoBadge").textContent = snap.mmu.algorithm;
+
+      const sum = document.getElementById("liveSummary");
+      const ev = snap.last_mmu_event;
+      if (snap.all_terminated) {
+        sum.textContent = `全部完成 (${snap.tick} 步) — 可在【甘特图与算法对比】导出报告`;
+        sum.className = "status-pill ok";
+      } else if (ev) {
+        sum.textContent = ev.tlb_hit
+          ? `t=${snap.tick}: P${ev.pid} 访存 ${ev.vaddr} → 快表命中 Frame #${ev.frame_num}`
+          : ev.page_fault
+            ? `t=${snap.tick}: P${ev.pid} 访存 ${ev.vaddr} → 缺页中断！调入 Frame #${ev.frame_num}`
+            : `t=${snap.tick}: P${ev.pid} 访存 ${ev.vaddr} → 页表命中 Frame #${ev.frame_num}`;
+        sum.className = ev.page_fault ? "status-pill err" : "status-pill ok";
+      } else if (blkCount > 0 && !snap.scheduler.running_pid) {
+        sum.textContent = `t=${snap.tick}: ${blkCount} 个进程等待 Cudy TR1200 中断 (可点 IRQ 手动唤醒)`;
+        sum.className = "status-pill warn";
+      } else {
+        sum.textContent = `t=${snap.tick}: 就绪 (按 S 单步 / 空格启停)`;
+        sum.className = "status-pill";
+      }
+
+      renderFlow3(snap);
+      renderMemGrid(snap);
+      renderTLB(snap);
+      renderPCBs(snap);
+      renderPageTable(snap);
+      renderGantt(snap);
+      renderLogs(snap);
+    }
+
+    function renderFlow3(snap) {
+      const s = snap.scheduler;
+      const runP = s.running_pid ? snap.processes.find(p => p.pid === s.running_pid) : null;
+      const readyList = s.policy === "MLFQ"
+        ? s.mlfq_queues.flatMap((q, l) => q.map(p => ({ pid: p, lvl: l })))
+        : s.ready_queue.map(p => ({ pid: p, lvl: null }));
+
+      document.getElementById("flow3").innerHTML = `
+        <div class="st-box">
+          <div class="st-hd"><span style="color:var(--blue)">就绪排队</span><span>${readyList.length}</span></div>
+          ${readyList.map(x => `<span class="p-chip"><span class="p-dot" style="background:${PID_COLORS[x.pid]||'var(--blue)'}"></span>P${x.pid}${x.lvl!==null?` L${x.lvl}`:''}</span>`).join("") || `<span style="color:var(--muted);font-size:12px;">空</span>`}
+        </div>
+        <div class="st-box">
+          <div class="st-hd"><span style="color:var(--green)">正在运行</span><span>${runP?1:0}</span></div>
+          ${runP ? `<span class="p-chip" style="border-color:rgba(52,211,153,0.4)"><span class="p-dot" style="background:var(--green)"></span>P${runP.pid} ${runP.name}</span>` : `<span style="color:var(--muted);font-size:12px;">空闲</span>`}
+        </div>
+        <div class="st-box">
+          <div class="st-hd"><span style="color:var(--amber)">阻塞等 I/O</span><span>${s.blocked_queue.length}</span></div>
+          ${s.blocked_queue.map(p => `<span class="p-chip" style="border-color:rgba(251,191,36,0.4)"><span class="p-dot" style="background:var(--amber)"></span>P${p} <button style="padding:1px 6px;font-size:11px;" onclick="triggerIrq(${p})">IRQ</button></span>`).join("") || `<span style="color:var(--muted);font-size:12px;">无</span>`}
+        </div>
+      `;
+    }
+
+    function renderMemGrid(snap) {
+      const ev = snap.last_mmu_event;
+      document.getElementById("memGrid").innerHTML = snap.mmu.frames.map(f => {
+        let cls = "slot";
+        if (ev && ev.frame_num === f.frame_num) cls += ev.page_fault ? " fault" : " hit";
+        if (f.clock_hand) cls += " hand";
+        return `
+          <div class="${cls}" onclick="showFrameDetail(${f.frame_num})">
+            <div class="slot-t"><span>Frame #${f.frame_num}</span><span>${f.clock_hand?"🕒 指针":""}</span></div>
+            <div class="slot-m">${f.valid ? `P${f.pid} · 页 ${f.vpn}` : "<span style='color:var(--muted)'>空闲</span>"}</div>
+            <div class="slot-b">
+              ${f.valid ? `<span class="tag ${f.dirty?'d':''}">${f.dirty?"脏页":"干净"}</span><span class="tag ${f.referenced?'r':''}">${f.referenced?"已访问":"未访问"}</span>` : `<span class="tag">可分配</span>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function showFrameDetail(n) {
+      if (!lastState) return;
+      const f = lastState.mmu.frames.find(x => x.frame_num === n);
+      document.getElementById("frameDetailBox").innerHTML = f && f.valid
+        ? `<strong>Frame #${f.frame_num}</strong> (P${f.pid} · 页 ${f.vpn}) | 装入 t=${f.loaded_tick} | 访问 t=${f.last_access_tick} | 数据: <code>${f.preview||"(empty)"}</code>`
+        : `Frame #${n} 当前空闲`;
+    }
+
+    function renderTLB(snap) {
+      const d = snap.mmu.disk;
+      document.getElementById("diskSummaryPill").textContent = `Swap 读 ${d.disk_reads} / 写 ${d.disk_writes}`;
+      document.getElementById("tlbBody").innerHTML = snap.mmu.tlb.map(e =>
+        `<tr><td>P${e.pid}</td><td>页 ${e.vpn}</td><td>#${e.frame_num}</td></tr>`
+      ).join("") || `<tr><td colspan="3" style="color:var(--muted)">TLB 为空</td></tr>`;
+    }
+
+    function renderPCBs(snap) {
+      const sel = document.getElementById("ptPidSelect");
+      if (sel.options.length !== snap.processes.length) {
+        sel.innerHTML = snap.processes.map(p => `<option value="${p.pid}">P${p.pid} ${p.name}</option>`).join("");
+        sel.value = selectedPid;
+      }
+      document.getElementById("pcbBody").innerHTML = snap.processes.map(p => {
+        const cur = p.current_instruction ? `${p.current_instruction.op} ${p.current_instruction.arg}` : "DONE";
+        return `<tr>
+          <td><strong>P${p.pid}</strong></td><td>${p.name}</td><td>${STATE_ZH[p.state]||p.state}</td>
+          <td>L${p.queue_level} / p=${p.priority}</td><td>${p.pc}/${p.total_instructions}</td>
+          <td><code>${cur}</code></td><td>${p.metrics.page_faults}</td><td>${p.metrics.wait_ticks} / ${p.metrics.turnaround_time}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderPageTable(snap) {
+      const proc = snap.processes.find(p => p.pid === selectedPid) || snap.processes[0];
+      if (!proc) return;
+      document.getElementById("ptBody").innerHTML = Object.entries(proc.page_table).map(([vpn, pte]) => `
+        <tr><td>页 ${vpn}</td><td>${pte.valid?"✅ 在内存":"❌ 在磁盘"}</td><td>${pte.frame_num!==null?"#"+pte.frame_num:"-"}</td><td>${pte.dirty?"是":"否"}</td><td>${pte.disk_addr}</td></tr>
+      `).join("") || `<tr><td colspan="5" style="color:var(--muted)">尚未访问页面</td></tr>`;
+    }
+
+    function renderGantt(snap) {
+      const row = document.getElementById("ganttRow");
+      row.innerHTML = snap.gantt.map(g => `
+        <div class="g-cell" style="background:${g.pid ? (PID_COLORS[g.pid]||'#334155') : '#141d30'}; color:${g.pid?'#070a11':'#8b9bb4'}">
+          <span>${g.pid ? 'P'+g.pid : '--'}</span><small>t${g.tick}</small>
+        </div>
+      `).join("");
+      row.scrollLeft = row.scrollWidth;
+    }
+
+    function renderLogs(snap) {
+      const f = document.getElementById("logFilter").value;
+      const list = snap.logs.filter(l => f==="ALL" ? true : f==="FAULT" ? l.level==="FAULT" : (l.level==="IO"||l.level==="IRQ"));
+      const area = document.getElementById("logArea");
+      area.innerHTML = list.map(l => `<div class="l-${l.level}">[t=${String(l.tick).padStart(3,"0")}][${l.level}] ${l.message}</div>`).join("");
+      area.scrollTop = area.scrollHeight;
+    }
+
+    async function runComparison() {
+      const policy = document.getElementById("policySelect").value;
+      const res = await fetch(`${httpBase()}/api/compare?policy=${policy}`);
+      const data = await res.json();
+      lastCompareData = data;
+      const maxF = Math.max(...data.results.map(r => r.page_faults), 1);
+      const maxD = Math.max(...data.results.map(r => r.dirty_writebacks), 1);
+      document.getElementById("compareArea").innerHTML = `
+        <table>
+          <thead><tr><th>算法</th><th>总Tick</th><th>访存</th><th>TLB命中率</th><th>缺页次数</th><th>缺页率</th><th>置换</th><th>脏页写回</th><th>平均周转</th></tr></thead>
+          <tbody>${data.results.map(r => `<tr><td><strong>${r.algorithm}</strong></td><td>${r.total_ticks}</td><td>${r.total_accesses}</td><td>${r.tlb_hit_rate}%</td><td><strong>${r.page_faults}</strong></td><td>${r.page_fault_rate}%</td><td>${r.page_replacements}</td><td>${r.dirty_writebacks}</td><td>${r.avg_turnaround_time}</td></tr>`).join("")}</tbody>
+        </table>
+        <div class="split" style="margin-top:16px;">
+          <div>
+            <div class="card-d" style="margin-bottom:6px;">缺页次数对比</div>
+            ${data.results.map(r => `<div class="bar-row"><span style="width:55px">${r.algorithm}</span><div class="bar-track"><div class="bar-fill" style="width:${(r.page_faults/maxF*100).toFixed(1)}%"></div></div><span style="width:65px">${r.page_faults} 次</span></div>`).join("")}
+          </div>
+          <div>
+            <div class="card-d" style="margin-bottom:6px;">脏页写回对比</div>
+            ${data.results.map(r => `<div class="bar-row"><span style="width:55px">${r.algorithm}</span><div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#d97706,#fbbf24);width:${(r.dirty_writebacks/maxD*100).toFixed(1)}%"></div></div><span style="width:65px">${r.dirty_writebacks} 次</span></div>`).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function exportReport(fmt) {
+      if (!lastCompareData) return;
+      let content = "";
+      if (fmt === "csv") {
+        const h = Object.keys(lastCompareData.results[0]);
+        content = [h.join(","), ...lastCompareData.results.map(r => h.map(k => r[k]).join(","))].join("\n");
+      } else {
+        content = `# OS-Sim 多算法对比报告 (${lastCompareData.policy})\n\n| 算法 | 总Tick | 访存 | TLB命中率 | 缺页次数 | 缺页率 | 置换 | 脏页写回 | 平均周转 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n` +
+          lastCompareData.results.map(r => `| ${r.algorithm} | ${r.total_ticks} | ${r.total_accesses} | ${r.tlb_hit_rate}% | ${r.page_faults} | ${r.page_fault_rate}% | ${r.page_replacements} | ${r.dirty_writebacks} | ${r.avg_turnaround_time} |`).join("\n");
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([content], { type:"text/plain;charset=utf-8" }));
+      a.download = `os_sim_comparison.${fmt}`;
+      a.click();
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      if (e.code === "Space") { e.preventDefault(); sendAction(lastState && lastState.running ? "pause" : "start"); }
+      else if (e.key === "s" || e.key === "S" || e.key === "ArrowRight") sendAction("step");
+      else if (e.key === "r" || e.key === "R") resetKernel();
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      document.getElementById("wsUrl").value = defaultWsUrl();
+      connectWS();
+    });
+  </script>
+</body>
+</html>

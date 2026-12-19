@@ -1,0 +1,9 @@
+{
+  "id": "esp32_hub",
+  "name": "ESP32-S3 外设",
+  "icon": "🔌",
+  "description": "ESP32-S3-WROOM-1 硬件控制台：RGB 状态灯、片内温度与物理按键中断联动",
+  "entry": "index.html",
+  "width": 840,
+  "height": 580
+}

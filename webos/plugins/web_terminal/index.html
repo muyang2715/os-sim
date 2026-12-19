@@ -1,35 +1,161 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <style>
-    body { margin:0; padding:16px; background:#16171a; color:#eceef2; font-family:-apple-system,"PingFang SC",sans-serif; display:flex; flex-direction:column; height:100vh; box-sizing:border-box; }
-    .btns { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:12px; }
-    button { background:#1e2025; color:#d1d5db; border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:6px 11px; font-size:12px; font-weight:500; cursor:pointer; }
-    button:hover { background:#262930; border-color:rgba(255,255,255,0.18); color:#fff; }
-    pre { flex:1; margin:0; background:#0f1013; border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:14px; overflow:auto; font-family:ui-monospace,Menlo,monospace; font-size:12px; color:#d1d5db; line-height:1.55; white-space:pre-wrap; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="stylesheet" href="vendor/xterm.min.css" />
+<style>
+  :root {
+    --bg: #111216; --bar: #1e2025; --surface: #262930;
+    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.16);
+    --text: #eceef2; --text-2: #a1a7b3; --accent: #3b82f6; --ok: #22c55e; --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    display: flex; flex-direction: column;
+  }
+  .toolbar {
+    height: 40px; padding: 0 10px; background: var(--bar);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0; overflow-x: auto;
+  }
+  .seg {
+    display: inline-flex; background: #141519; border: 1px solid var(--border);
+    border-radius: 7px; padding: 2px; gap: 2px;
+  }
+  .seg-btn {
+    background: transparent; border: none; color: var(--text-2);
+    padding: 4px 9px; border-radius: 5px; font-size: 11.5px; font-weight: 500;
+    cursor: pointer; white-space: nowrap;
+  }
+  .seg-btn:hover { color: var(--text); }
+  .seg-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
+  .sep { width: 1px; height: 16px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
+  .chip {
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    color: var(--text-2); border-radius: 6px; padding: 3px 8px;
+    font-size: 11px; font-family: ui-monospace, Menlo, monospace;
+    cursor: pointer; white-space: nowrap;
+  }
+  .chip:hover { background: var(--surface); color: var(--text); border-color: var(--border-hi); }
+  .right { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .status { font-size: 11.5px; color: var(--text-2); display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+  .dot.on { background: var(--ok); }
+  .term-wrap {
+    flex: 1; padding: 8px 10px 6px; overflow: hidden; background: var(--bg);
+  }
+  #term { width: 100%; height: 100%; }
+</style>
 </head>
 <body>
-  <div class="btns" id="btns"></div>
-  <pre id="out">点击上方快捷按钮执行真实运维命令...</pre>
+  <div class="toolbar">
+    <div class="seg">
+      <button class="seg-btn active" id="btn-local" onclick="connect('local')">Mac mini 本机</button>
+      <button class="seg-btn" id="btn-onecloud" onclick="connect('onecloud')">玩客云 (.158)</button>
+      <button class="seg-btn" id="btn-router" onclick="connect('router')">TR1200 (.150)</button>
+    </div>
+    <span class="sep"></span>
+    <button class="chip" onclick="sendCmd('ls -la')">ls -la</button>
+    <button class="chip" onclick="sendCmd('df -h')">df -h</button>
+    <button class="chip" onclick="sendCmd('docker ps')">docker ps</button>
+    <button class="chip" onclick="sendCmd('git status -sb')">git status</button>
+    <button class="chip" onclick="sendCmd('.venv/bin/python -m pytest -q')">pytest</button>
+    <div class="right">
+      <span class="status"><span id="sDot" class="dot"></span><span id="sTxt">未连接</span></span>
+      <button class="chip" onclick="term.clear()">清屏</button>
+      <button class="chip" onclick="connect(currentTarget)">重连</button>
+    </div>
+  </div>
+  <div class="term-wrap"><div id="term"></div></div>
+
+  <script src="vendor/xterm.min.js"></script>
+  <script src="vendor/xterm-addon-fit.min.js"></script>
   <script>
-    const API = "/api/plugins/web_terminal";
-    async function init() {
-      const r = await fetch(`${API}/presets`);
-      const d = await r.json();
-      document.getElementById("btns").innerHTML = d.presets.map(p =>
-        `<button onclick="runCmd('${p.id}')">▶ ${p.label}</button>`
-      ).join("");
+    const term = new Terminal({
+      cursorBlink: true,
+      cursorStyle: "bar",
+      fontFamily: '"SF Mono", Menlo, Monaco, "Cascadia Code", Consolas, monospace',
+      fontSize: 13,
+      lineHeight: 1.28,
+      theme: {
+        background: "#111216",
+        foreground: "#eceef2",
+        cursor: "#3b82f6",
+        selectionBackground: "rgba(59, 130, 246, 0.32)",
+        black: "#18191e", red: "#f87171", green: "#4ade80", yellow: "#facc15",
+        blue: "#60a5fa", magenta: "#c084fc", cyan: "#22d3ee", white: "#eceef2",
+        brightBlack: "#6e7582", brightRed: "#fca5a5", brightGreen: "#86efac",
+        brightYellow: "#fde047", brightBlue: "#93c5fd", brightMagenta: "#d8b4fe",
+        brightCyan: "#67e8f9", brightWhite: "#ffffff"
+      }
+    });
+    const fitAddon = new FitAddon.FitAddon();
+    term.loadAddon(fitAddon);
+    term.open(document.getElementById("term"));
+
+    let ws = null;
+    let currentTarget = "local";
+
+    function fitAndNotify() {
+      try {
+        fitAddon.fit();
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "resize", cols: term.cols, rows: term.rows }));
+        }
+      } catch (e) {}
     }
-    async function runCmd(id) {
-      const out = document.getElementById("out");
-      out.textContent = "执行中...";
-      const r = await fetch(`${API}/run`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({preset:id}) });
-      const d = await r.json();
-      out.textContent = `$ ${d.cmd}\n[exit=${d.code}]\n\n${d.output}`;
+
+    const ro = new ResizeObserver(() => fitAndNotify());
+    ro.observe(document.querySelector(".term-wrap"));
+
+    term.onData((data) => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "input", data }));
+      }
+    });
+
+    function setStatus(ok, txt) {
+      document.getElementById("sDot").className = "dot" + (ok ? " on" : "");
+      document.getElementById("sTxt").textContent = txt;
     }
-    init();
+
+    function sendCmd(cmd) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: "input", data: cmd + "\n" }));
+        term.focus();
+      }
+    }
+
+    function connect(target) {
+      currentTarget = target;
+      ["local", "onecloud", "router"].forEach(k => {
+        document.getElementById("btn-" + k).classList.toggle("active", k === target);
+      });
+      if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+      term.reset();
+      const labels = { local: "Mac mini 本机 zsh", onecloud: "玩客云 root@192.168.1.158", router: "TR1200 root@192.168.1.150" };
+      term.writeln(`\x1b[38;5;75m[MuyokOS Terminal]\x1b[0m 正在连接 ${labels[target]} ...`);
+      setStatus(false, "连接中...");
+
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      ws = new WebSocket(`${proto}//${location.host}/api/plugins/web_terminal/ws?target=${encodeURIComponent(target)}`);
+      ws.onopen = () => {
+        setStatus(true, "已连接");
+        setTimeout(() => { fitAndNotify(); term.focus(); }, 60);
+      };
+      ws.onmessage = (ev) => term.write(ev.data);
+      ws.onclose = () => {
+        setStatus(false, "已断开");
+        term.writeln("\r\n\x1b[33m[会话已结束，点击右上角「重连」或切换主机]\x1b[0m");
+      };
+      ws.onerror = () => setStatus(false, "连接失败");
+    }
+
+    connect("local");
   </script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 {
   "id": "web_terminal",
-  "name": "运维命令台",
+  "name": "运维终端",
   "icon": "⌨️",
-  "description": "一键查看磁盘/网络/端口/Git状态与运行测试",
+  "description": "真实 PTY 交互式终端：一键切换本机 Mac mini、玩客云与 TR1200 路由器",
   "entry": "index.html",
-  "width": 700,
-  "height": 470
+  "width": 840,
+  "height": 540
 }

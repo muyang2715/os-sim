@@ -3,17 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <style>
-    body { margin:0; padding:16px; background:#0b1120; color:#f8fafc; font-family:-apple-system,"PingFang SC",sans-serif; }
+    body { margin:0; padding:18px; background:#16171a; color:#eceef2; font-family:-apple-system,"PingFang SC",sans-serif; }
     .top { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
-    input { background:#131c31; color:#f8fafc; border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:7px 10px; font-size:12.5px; }
-    button { background:#0284c7; color:#fff; border:none; border-radius:8px; padding:7px 13px; font-weight:600; cursor:pointer; font-size:12.5px; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(195px, 1fr)); gap:12px; }
-    .card { background:#131c31; border:1px solid rgba(255,255,255,0.1); border-radius:12px; padding:14px; display:flex; flex-direction:column; gap:6px; position:relative; transition:border-color 0.15s; text-decoration:none; color:inherit; }
-    .card:hover { border-color:#38bdf8; }
+    input { background:#1e2025; color:#eceef2; border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:7px 10px; font-size:12.5px; outline:none; }
+    input:focus { border-color:#3b82f6; }
+    button { background:#3b82f6; color:#fff; border:none; border-radius:7px; padding:7px 13px; font-weight:500; cursor:pointer; font-size:12.5px; }
+    button:hover { background:#2563eb; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(195px, 1fr)); gap:10px; }
+    .card { background:#1e2025; border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:6px; position:relative; transition:border-color 0.14s, background 0.14s; text-decoration:none; color:inherit; }
+    .card:hover { background:#252830; border-color:rgba(255,255,255,0.16); }
     .hd { display:flex; align-items:center; justify-content:space-between; }
-    .dot { width:8px; height:8px; border-radius:50%; display:inline-block; }
-    .del { position:absolute; right:8px; bottom:8px; background:transparent; color:#64748b; padding:2px 6px; font-size:11px; }
-    .del:hover { color:#f87171; }
+    .dot { width:7px; height:7px; border-radius:50%; display:inline-block; }
+    .del { position:absolute; right:8px; bottom:8px; background:transparent; color:#6e7582; padding:2px 6px; font-size:11px; }
+    .del:hover { color:#f87171; background:transparent; }
   </style>
 </head>
 <body>

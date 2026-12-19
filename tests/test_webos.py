@@ -10,7 +10,7 @@ def test_webos_desktop_plugins_drive_and_wol() -> None:
     with TestClient(app) as client:
         idx = client.get("/")
         assert idx.status_code == 200
-        assert "MyOS" in idx.text
+        assert "MuyokOS" in idx.text
 
         pl = client.get("/api/plugins")
         assert pl.status_code == 200

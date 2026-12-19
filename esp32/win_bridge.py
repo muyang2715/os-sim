@@ -31,15 +31,18 @@ def find_esp32_port() -> str | None:
     return ports[0].device if ports else None
 
 
+_DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def post_json(url: str, payload: dict) -> None:
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=3) as resp:
+    with _DIRECT_OPENER.open(req, timeout=3) as resp:
         resp.read()
 
 
 def get_json(url: str) -> dict:
-    with urllib.request.urlopen(url, timeout=3) as resp:
+    with _DIRECT_OPENER.open(url, timeout=3) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 

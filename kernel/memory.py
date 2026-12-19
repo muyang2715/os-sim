@@ -19,11 +19,12 @@ class Frame:
     last_access_tick: int = 0
     data: bytes = field(default_factory=lambda: b"\x00" * PAGE_SIZE)
 
-    def preview(self, length: int = 48) -> str:
+    def preview(self, length: int = 96) -> str:
         if not self.valid:
             return ""
-        raw = self.data[:length]
-        return "".join(chr(b) if 32 <= b < 127 else "." for b in raw).rstrip(".")
+        raw = self.data[:length].rstrip(b"\x00")
+        text = raw.decode("utf-8", errors="replace")
+        return "".join(ch if ch >= " " else "." for ch in text)
 
     def to_dict(self, is_clock_hand: bool = False) -> Dict[str, Any]:
         return {
@@ -284,7 +285,7 @@ class MMU:
 
         if is_write:
             # Mutate simulated page bytes to reflect write
-            marker = f"[W@t={tick}]".encode("utf-8")
+            marker = f"[{pcb.name}|t={tick}]".encode("utf-8")
             buf = bytearray(target_frame.data)
             end = min(PAGE_SIZE, offset + len(marker))
             buf[offset:end] = marker[: end - offset]

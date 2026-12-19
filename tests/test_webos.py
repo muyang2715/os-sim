@@ -15,7 +15,20 @@ def test_webos_desktop_plugins_drive_and_wol() -> None:
         pl = client.get("/api/plugins")
         assert pl.status_code == 200
         ids = {p["id"] for p in pl.json()["plugins"]}
-        assert {"clipboard_sync", "os_sim_app"}.issubset(ids)
+        assert {
+            "clipboard_sync",
+            "os_sim_app",
+            "qr_airdrop",
+            "quick_bookmarks",
+            "web_terminal",
+            "pomodoro_focus",
+        }.issubset(ids)
+
+        # Verify new plugin APIs
+        assert client.get("/api/plugins/qr_airdrop/info").status_code == 200
+        assert client.get("/api/plugins/quick_bookmarks/list").status_code == 200
+        assert client.get("/api/plugins/web_terminal/presets").status_code == 200
+        assert client.get("/api/plugins/pomodoro_focus/todos").status_code == 200
 
         # Test hot-loaded clipboard plugin API
         add_clip = client.post("/api/plugins/clipboard_sync/items", json={"text": "hello-webos"})

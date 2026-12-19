@@ -6,11 +6,10 @@
   <title>MyOS · 个人轻量桌面</title>
   <style>
     :root {
-      --bg-a: #091224;
-      --bg-b: #16102c;
-      --glass: rgba(15, 23, 42, 0.78);
-      --glass-2: rgba(30, 41, 59, 0.85);
-      --border: rgba(255, 255, 255, 0.12);
+      --glass: rgba(15, 22, 38, 0.72);
+      --glass-strong: rgba(17, 24, 39, 0.88);
+      --border: rgba(255, 255, 255, 0.14);
+      --border-top: rgba(255, 255, 255, 0.24);
       --text: #f8fafc;
       --muted: #94a3b8;
       --cyan: #38bdf8;
@@ -22,167 +21,298 @@
     input, textarea, code, pre { user-select: text; }
     html, body {
       margin: 0; height: 100%; overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", sans-serif;
       color: var(--text);
+      font-variant-numeric: tabular-nums;
+      transition: background 0.5s ease;
+    }
+    body.wp-aurora {
       background:
-        radial-gradient(circle at 18% 20%, rgba(56,189,248,0.22), transparent 45%),
-        radial-gradient(circle at 82% 75%, rgba(168,85,247,0.22), transparent 48%),
-        linear-gradient(135deg, var(--bg-a), var(--bg-b));
+        radial-gradient(ellipse 65% 55% at 15% 18%, rgba(14,165,233,0.34), transparent),
+        radial-gradient(ellipse 55% 50% at 85% 22%, rgba(139,92,246,0.32), transparent),
+        radial-gradient(ellipse 60% 50% at 50% 90%, rgba(16,185,129,0.22), transparent),
+        linear-gradient(140deg, #060b19, #0e162c);
+    }
+    body.wp-dusk {
+      background:
+        radial-gradient(ellipse 65% 55% at 20% 20%, rgba(244,63,94,0.30), transparent),
+        radial-gradient(ellipse 55% 55% at 82% 75%, rgba(168,85,247,0.34), transparent),
+        radial-gradient(ellipse 50% 40% at 60% 10%, rgba(251,146,60,0.22), transparent),
+        linear-gradient(145deg, #130b1f, #1f112a);
+    }
+    body.wp-emerald {
+      background:
+        radial-gradient(ellipse 60% 55% at 22% 78%, rgba(16,185,129,0.32), transparent),
+        radial-gradient(ellipse 60% 50% at 80% 18%, rgba(6,182,212,0.28), transparent),
+        linear-gradient(145deg, #041315, #0a1f24);
+    }
+    body.wp-obsidian {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(148,163,184,0.14), transparent 55%),
+        linear-gradient(180deg, #090b10, #050608);
     }
 
-    /* Top Bar */
+    /* macOS Menu Bar */
     .topbar {
-      height: 34px;
-      background: rgba(9, 13, 24, 0.75);
-      backdrop-filter: blur(18px);
-      border-bottom: 1px solid var(--border);
-      padding: 0 16px;
-      display: flex; align-items: center; justify-content: space-between;
-      font-size: 12px;
-      position: relative; z-index: 100;
-    }
-    .tb-left, .tb-right { display: flex; align-items: center; gap: 14px; }
-    .tb-pill {
-      padding: 2px 9px; border-radius: 999px;
-      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
-      color: var(--muted); font-size: 11px;
-    }
-    .tb-pill.ok { color: var(--green); border-color: rgba(52,211,153,0.35); }
-
-    /* Desktop Area */
-    .desktop {
-      position: relative;
-      height: calc(100vh - 34px);
-      width: 100%;
-      padding: 22px;
-    }
-    .icon-grid {
-      display: flex; flex-direction: column; flex-wrap: wrap;
-      align-content: flex-start; gap: 18px;
-      height: calc(100% - 74px);
-      width: fit-content;
-    }
-    .app-icon {
-      width: 86px; padding: 10px 6px; border-radius: 12px;
-      display: flex; flex-direction: column; align-items: center; gap: 6px;
-      cursor: pointer; transition: background 0.15s ease, transform 0.1s ease;
-      text-align: center;
-    }
-    .app-icon:hover { background: rgba(255,255,255,0.1); }
-    .app-icon:active { transform: scale(0.95); }
-    .app-glyph {
-      width: 50px; height: 50px; border-radius: 14px;
-      background: rgba(255,255,255,0.09); border: 1px solid var(--border);
-      display: grid; place-items: center; font-size: 24px;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.28);
-    }
-    .app-name { font-size: 12px; font-weight: 500; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
-
-    /* Floating Windows */
-    .win {
-      position: absolute;
-      background: var(--glass);
+      height: 36px;
+      background: rgba(8, 12, 22, 0.58);
       backdrop-filter: blur(22px);
       -webkit-backdrop-filter: blur(22px);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
-      display: flex; flex-direction: column; overflow: hidden;
-      min-width: 340px; min-height: 240px;
+      border-bottom: 1px solid rgba(255,255,255,0.09);
+      padding: 0 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12px; position: relative; z-index: 120;
     }
-    .win.max { top: 8px !important; left: 8px !important; width: calc(100% - 16px) !important; height: calc(100% - 82px) !important; }
+    .tb-l, .tb-r { display: flex; align-items: center; gap: 12px; }
+    .tb-brand { font-weight: 800; letter-spacing: 0.3px; display:flex; align-items:center; gap:7px; }
+    .tb-dot { width:8px; height:8px; border-radius:50%; background:linear-gradient(135deg,#38bdf8,#a855f7); }
+    .tb-btn {
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text); border-radius: 999px; padding: 3px 10px;
+      font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .tb-btn:hover { background: rgba(255,255,255,0.16); }
+    .wp-dots { display:flex; gap:5px; align-items:center; }
+    .wp-sw { width:13px; height:13px; border-radius:50%; cursor:pointer; border:1.5px solid rgba(255,255,255,0.45); }
+
+    /* Desktop Surface */
+    .desktop { position: relative; height: calc(100vh - 36px); width: 100%; padding: 24px 28px; }
+    .icon-grid {
+      display: flex; flex-direction: column; flex-wrap: wrap;
+      align-content: flex-start; gap: 16px;
+      height: calc(100% - 86px); width: fit-content;
+    }
+    .app-icon {
+      width: 90px; padding: 10px 6px; border-radius: 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      cursor: pointer; transition: background 0.16s ease, transform 0.12s ease;
+    }
+    .app-icon:hover { background: rgba(255,255,255,0.12); transform: translateY(-2px); }
+    .app-icon:active { transform: scale(0.95); }
+    .squircle {
+      width: 54px; height: 54px; border-radius: 15px;
+      display: grid; place-items: center; font-size: 25px;
+      border: 1px solid rgba(255,255,255,0.22);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+    .app-name { font-size: 12px; font-weight: 500; text-shadow: 0 1px 4px rgba(0,0,0,0.9); text-align:center; }
+
+    /* Desktop Widgets (Right Side) */
+    .widgets {
+      position: absolute; top: 24px; right: 28px;
+      width: 288px; display: flex; flex-direction: column; gap: 14px;
+      z-index: 5;
+    }
+    @media (max-width: 900px) { .widgets { display: none; } }
+    .widget {
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border); border-top-color: var(--border-top);
+      border-radius: 18px; padding: 16px 18px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.32);
+    }
+    .w-clock { font-size: 38px; font-weight: 800; letter-spacing: -1px; line-height: 1.1; }
+    .w-date { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+    .w-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .w-label { font-size: 12px; color: var(--muted); }
+    .w-val { font-size: 14px; font-weight: 700; }
+
+    /* Windows */
+    .win {
+      position: absolute;
+      background: var(--glass-strong);
+      backdrop-filter: blur(26px); -webkit-backdrop-filter: blur(26px);
+      border: 1px solid var(--border); border-top-color: var(--border-top);
+      border-radius: 16px;
+      box-shadow: 0 28px 70px rgba(0,0,0,0.6);
+      display: flex; flex-direction: column; overflow: hidden;
+      min-width: 360px; min-height: 260px;
+      animation: popIn 0.16s ease-out;
+    }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+    .win.max { top: 8px !important; left: 8px !important; width: calc(100% - 16px) !important; height: calc(100% - 86px) !important; }
     .win.min { display: none; }
     .win-hd {
-      height: 38px; padding: 0 14px;
+      height: 40px; padding: 0 14px;
       background: rgba(255,255,255,0.04);
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid rgba(255,255,255,0.08);
       display: flex; align-items: center; justify-content: space-between;
       cursor: move;
     }
-    .win-dots { display: flex; gap: 7px; }
-    .wdot { width: 12px; height: 12px; border-radius: 50%; cursor: pointer; }
-    .wdot.close { background: #ef4444; }
-    .wdot.mini { background: #f59e0b; }
-    .wdot.maxi { background: #22c55e; }
-    .win-title { font-size: 13px; font-weight: 600; color: var(--text); }
-    .win-body { flex: 1; overflow: auto; padding: 16px; position: relative; }
-    .win-body iframe { width: 100%; height: 100%; border: none; border-radius: 8px; background: #090d16; }
+    .win-dots { display: flex; gap: 8px; }
+    .wdot { width: 12px; height: 12px; border-radius: 50%; cursor: pointer; transition: filter 0.15s; }
+    .wdot:hover { filter: brightness(1.2); }
+    .wdot.close { background: #ff5f57; }
+    .wdot.mini { background: #febc2e; }
+    .wdot.maxi { background: #28c840; }
+    .win-title { font-size: 13px; font-weight: 600; }
+    .win-body { flex: 1; overflow: auto; padding: 16px; }
+    .win-body iframe { width: 100%; height: 100%; border: none; border-radius: 10px; background: #090d16; }
 
-    /* Dock */
+    /* Glass Dock */
     .dock {
-      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(20px);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 6px 12px;
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 22px; padding: 7px 14px;
       display: flex; gap: 10px; align-items: center;
       z-index: 200;
-      box-shadow: 0 14px 40px rgba(0,0,0,0.45);
+      box-shadow: 0 18px 46px rgba(0,0,0,0.52);
     }
     .dock-item {
-      width: 42px; height: 42px; border-radius: 12px;
-      background: rgba(255,255,255,0.07); border: 1px solid var(--border);
-      display: grid; place-items: center; font-size: 20px;
-      cursor: pointer; position: relative; transition: transform 0.14s ease;
+      width: 44px; height: 44px; border-radius: 13px;
+      display: grid; place-items: center; font-size: 21px;
+      cursor: pointer; position: relative;
+      border: 1px solid rgba(255,255,255,0.18);
+      transition: transform 0.16s cubic-bezier(.2,.8,.2,1);
     }
-    .dock-item:hover { transform: translateY(-4px) scale(1.08); }
-    .dock-dot {
-      position: absolute; bottom: -4px; width: 5px; height: 5px;
-      border-radius: 50%; background: var(--cyan);
-    }
+    .dock-item:hover { transform: translateY(-7px) scale(1.14); }
+    .dock-dot { position: absolute; bottom: -5px; width: 5px; height: 5px; border-radius: 50%; background: #fff; }
 
-    /* Inner App UI Controls */
+    /* Spotlight Modal */
+    .spot-bg {
+      display: none; position: fixed; inset: 0; z-index: 300;
+      background: rgba(0,0,0,0.45); backdrop-filter: blur(6px);
+      align-items: flex-start; justify-content: center; padding-top: 14vh;
+    }
+    .spot-bg.open { display: flex; }
+    .spot-box {
+      width: min(500px, 90vw);
+      background: rgba(17,24,39,0.92); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 16px; padding: 12px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .spot-in {
+      width: 100%; background: transparent; border: none; color: var(--text);
+      font-size: 16px; padding: 8px 10px; outline: none;
+    }
+    .spot-list { margin-top: 8px; max-height: 280px; overflow-y: auto; }
+    .spot-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px; border-radius: 10px; cursor: pointer; font-size: 13.5px;
+    }
+    .spot-row:hover { background: rgba(56,189,248,0.16); }
+
+    /* Inner UI */
     button, input {
-      background: var(--glass-2); color: var(--text);
-      border: 1px solid var(--border); border-radius: 8px;
-      padding: 6px 12px; font-size: 12.5px; outline: none;
+      background: rgba(30,41,59,0.85); color: var(--text);
+      border: 1px solid var(--border); border-radius: 9px; padding: 7px 12px; font-size: 12.5px; outline: none;
     }
     button { cursor: pointer; font-weight: 600; }
     button:hover { border-color: var(--cyan); }
-    button.pri { background: #0284c7; border-color: #38bdf8; }
+    button.pri { background: linear-gradient(135deg,#0284c7,#2563eb); border: none; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
     th { color: var(--muted); font-size: 11.5px; }
     .dropzone {
-      border: 1.5px dashed rgba(56,189,248,0.45);
-      border-radius: 10px; padding: 14px; text-align: center;
-      margin-bottom: 12px; background: rgba(56,189,248,0.05); font-size: 12.5px;
+      border: 1.5px dashed rgba(56,189,248,0.45); border-radius: 12px;
+      padding: 14px; text-align: center; margin-bottom: 12px; background: rgba(56,189,248,0.06); font-size: 12.5px;
     }
   </style>
 </head>
-<body>
+<body class="wp-aurora">
   <div class="topbar">
-    <div class="tb-left">
-      <strong style="color:var(--cyan);">MyOS 个人桌面</strong>
-      <span id="tbOnecloud" class="tb-pill">玩客云 128G: 检测中...</span>
-      <span id="tbRouter" class="tb-pill">TR1200: 检测中...</span>
+    <div class="tb-l">
+      <div class="tb-brand"><span class="tb-dot"></span><span>MyOS</span></div>
+      <button class="tb-btn" onclick="openSpotlight()">🔍 搜索应用 (/)</button>
+      <div class="wp-dots" title="切换壁纸">
+        <span class="wp-sw" style="background:linear-gradient(135deg,#0ea5e9,#8b5cf6)" onclick="setWp('wp-aurora')"></span>
+        <span class="wp-sw" style="background:linear-gradient(135deg,#f43f5e,#a855f7)" onclick="setWp('wp-dusk')"></span>
+        <span class="wp-sw" style="background:linear-gradient(135deg,#10b981,#06b6d4)" onclick="setWp('wp-emerald')"></span>
+        <span class="wp-sw" style="background:linear-gradient(135deg,#334155,#090b10)" onclick="setWp('wp-obsidian')"></span>
+      </div>
     </div>
-    <div class="tb-right">
-      <span id="tbClock">--:--:--</span>
+    <div class="tb-r">
+      <span id="tbOnecloud" class="tb-btn">玩客云: 检测中</span>
+      <span id="tbRouter" class="tb-btn">TR1200: 检测中</span>
+      <span id="tbClock" style="font-weight:600;">--:--</span>
     </div>
   </div>
 
   <div class="desktop" id="desktop">
     <div class="icon-grid" id="iconGrid"></div>
+
+    <!-- Sonoma-style Right Widgets -->
+    <div class="widgets">
+      <div class="widget">
+        <div id="wClock" class="w-clock">00:00</div>
+        <div id="wDate" class="w-date">--</div>
+      </div>
+
+      <div class="widget">
+        <div class="w-row">
+          <div>
+            <div class="w-label">玩客云 WS1608 · 128G 存储</div>
+            <div id="wDiskVal" class="w-val" style="margin-top:4px;">读取中...</div>
+            <div id="wTempVal" class="w-label" style="margin-top:4px;">温度 --°C · 内存 --</div>
+          </div>
+          <svg width="56" height="56" style="transform:rotate(-90deg)">
+            <circle cx="28" cy="28" r="22" stroke="rgba(255,255,255,0.1)" stroke-width="5" fill="none" />
+            <circle id="wDiskRing" cx="28" cy="28" r="22" stroke="#38bdf8" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="138.2" stroke-dashoffset="138.2" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="widget">
+        <div class="w-label" style="margin-bottom:8px;">快速入口</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button onclick="openApp('qr_airdrop')">📱 手机快传</button>
+          <button onclick="openApp('drive')">📁 128G 云盘</button>
+          <button onclick="openApp('quick_bookmarks')">🚀 服务导航</button>
+          <button onclick="openApp('os_sim_app')">🖥️ OS-Sim</button>
+        </div>
+      </div>
+    </div>
+
     <div class="dock" id="dock"></div>
   </div>
 
+  <!-- Spotlight Search -->
+  <div class="spot-bg" id="spotBg" onclick="if(event.target===this)closeSpotlight()">
+    <div class="spot-box">
+      <input id="spotIn" class="spot-in" placeholder="搜索应用或插件，回车打开..." oninput="renderSpotList()" onkeydown="if(event.key==='Escape')closeSpotlight(); if(event.key==='Enter')launchFirstSpot();" />
+      <div id="spotList" class="spot-list"></div>
+    </div>
+  </div>
+
   <script>
+    const ICON_GRADIENTS = {
+      drive: "linear-gradient(135deg,#0ea5e9,#2563eb)",
+      router: "linear-gradient(135deg,#f59e0b,#ea580c)",
+      monitor: "linear-gradient(135deg,#10b981,#059669)",
+      pluginguide: "linear-gradient(135deg,#6366f1,#8b5cf6)",
+      clipboard_sync: "linear-gradient(135deg,#06b6d4,#0284c7)",
+      os_sim_app: "linear-gradient(135deg,#3b82f6,#7c3aed)",
+      qr_airdrop: "linear-gradient(135deg,#ec4899,#8b5cf6)",
+      quick_bookmarks: "linear-gradient(135deg,#f97316,#ef4444)",
+      web_terminal: "linear-gradient(135deg,#334155,#0f172a)",
+      pomodoro_focus: "linear-gradient(135deg,#ef4444,#f43f5e)",
+    };
+
     const BUILTIN_APPS = [
-      { id: "drive", name: "文件云盘", icon: "📁", width: 760, height: 500 },
-      { id: "router", name: "路由工具", icon: "📡", width: 700, height: 480 },
-      { id: "monitor", name: "设备状态", icon: "📊", width: 600, height: 380 },
-      { id: "pluginguide", name: "插件开发", icon: "🧩", width: 620, height: 420 },
+      { id: "drive", name: "文件云盘", icon: "📁", description: "玩客云 128G 无线互传与影音播放", width: 780, height: 520 },
+      { id: "router", name: "路由工具", icon: "📡", description: "设备扫描、LED 寻机与 WOL 唤醒", width: 720, height: 480 },
+      { id: "monitor", name: "设备状态", icon: "📊", description: "玩客云与 TR1200 实时状态", width: 600, height: 390 },
+      { id: "pluginguide", name: "插件开发", icon: "🧩", description: "自定义热插拔插件指南", width: 620, height: 420 },
     ];
 
     let allApps = [...BUILTIN_APPS];
     let openWindows = {};
-    let zTop = 10;
+    let zTop = 20;
+
+    function setWp(cls) {
+      document.body.className = cls;
+      localStorage.setItem("myos_wp", cls);
+    }
+    const savedWp = localStorage.getItem("myos_wp");
+    if (savedWp) document.body.className = savedWp;
 
     function updateClock() {
       const d = new Date();
-      document.getElementById("tbClock").textContent = d.toLocaleTimeString("zh-CN", { hour12: false });
+      const hm = d.toLocaleTimeString("zh-CN", { hour:"2-digit", minute:"2-digit", hour12:false });
+      document.getElementById("tbClock").textContent = hm;
+      document.getElementById("wClock").textContent = hm;
+      document.getElementById("wDate").textContent = d.toLocaleDateString("zh-CN", { month:"long", day:"numeric", weekday:"long" });
     }
     setInterval(updateClock, 1000);
     updateClock();
@@ -191,17 +321,18 @@
       try {
         const res = await fetch("/api/system/nodes");
         const d = await res.json();
-        const oc = document.getElementById("tbOnecloud");
-        if (d.onecloud && d.onecloud.ok) {
-          oc.textContent = `玩客云 128G: 剩 ${d.onecloud.disk_free_gb}G · ${d.onecloud.temp_c ?? "-"}°C`;
-          oc.className = "tb-pill ok";
+        const oc = d.onecloud;
+        if (oc && oc.ok) {
+          document.getElementById("tbOnecloud").textContent = `玩客云: ${oc.disk_free_gb}G 空闲 · ${oc.temp_c ?? "-"}°C`;
+          document.getElementById("wDiskVal").textContent = `${oc.disk_used_gb}G / ${oc.disk_total_gb}G`;
+          document.getElementById("wTempVal").textContent = `温度 ${oc.temp_c ?? "-"}°C · 内存 ${oc.mem_avail_mb}/${oc.mem_total_mb}MB`;
+          const pct = oc.disk_total_gb ? (oc.disk_used_gb / oc.disk_total_gb) : 0;
+          document.getElementById("wDiskRing").style.strokeDashoffset = (138.2 * (1 - pct)).toFixed(1);
         } else {
-          oc.textContent = "玩客云: 本地模式";
-          oc.className = "tb-pill";
+          document.getElementById("tbOnecloud").textContent = "玩客云: 本地模式";
+          document.getElementById("wDiskVal").textContent = "本地存储模式";
         }
-        const rt = document.getElementById("tbRouter");
-        rt.textContent = d.router.online ? `TR1200: 在线` : `TR1200: 离线`;
-        rt.className = d.router.online ? "tb-pill ok" : "tb-pill";
+        document.getElementById("tbRouter").textContent = d.router.online ? "TR1200: 🟢 在线" : "TR1200: ⚪ 离线";
       } catch (e) {}
     }
     setInterval(refreshTopStatus, 8000);
@@ -214,10 +345,9 @@
         allApps = [...BUILTIN_APPS, ...data.plugins];
       } catch (e) {}
 
-      const grid = document.getElementById("iconGrid");
-      grid.innerHTML = allApps.map(a => `
-        <div class="app-icon" ondblclick="openApp('${a.id}')" onclick="openApp('${a.id}')">
-          <div class="app-glyph">${a.icon}</div>
+      document.getElementById("iconGrid").innerHTML = allApps.map(a => `
+        <div class="app-icon" onclick="openApp('${a.id}')">
+          <div class="squircle" style="background:${ICON_GRADIENTS[a.id] || 'linear-gradient(135deg,#475569,#1e293b)'}">${a.icon}</div>
           <div class="app-name">${a.name}</div>
         </div>
       `).join("");
@@ -225,24 +355,18 @@
     }
 
     function renderDock() {
-      const dock = document.getElementById("dock");
-      dock.innerHTML = allApps.map(a => {
-        const isOpen = Boolean(openWindows[a.id]);
-        return `
-          <div class="dock-item" title="${a.name}" onclick="toggleDockApp('${a.id}')">
-            <span>${a.icon}</span>
-            ${isOpen ? '<span class="dock-dot"></span>' : ''}
-          </div>
-        `;
-      }).join("");
+      document.getElementById("dock").innerHTML = allApps.map(a => `
+        <div class="dock-item" style="background:${ICON_GRADIENTS[a.id] || 'rgba(255,255,255,0.1)'}" title="${a.name}" onclick="toggleDockApp('${a.id}')">
+          <span>${a.icon}</span>
+          ${openWindows[a.id] ? '<span class="dock-dot"></span>' : ''}
+        </div>
+      `).join("");
     }
 
     function toggleDockApp(id) {
       const win = openWindows[id];
       if (!win) return openApp(id);
-      if (win.classList.contains("min")) {
-        win.classList.remove("min");
-      }
+      if (win.classList.contains("min")) win.classList.remove("min");
       win.style.zIndex = ++zTop;
     }
 
@@ -254,29 +378,27 @@
         openWindows[id].style.zIndex = ++zTop;
         return;
       }
-
       const win = document.createElement("div");
       win.className = "win";
-      const offset = Object.keys(openWindows).length * 26;
-      win.style.left = `${130 + offset}px`;
-      win.style.top = `${28 + offset}px`;
+      const offset = Object.keys(openWindows).length * 24;
+      win.style.left = `${140 + offset}px`;
+      win.style.top = `${26 + offset}px`;
       win.style.width = `${app.width || 720}px`;
       win.style.height = `${app.height || 480}px`;
       win.style.zIndex = ++zTop;
 
       win.innerHTML = `
-        <div class="win-hd">
+        <div class="win-hd" ondblclick="maxApp('${id}')">
           <div class="win-dots">
             <span class="wdot close" onclick="closeApp('${id}')"></span>
             <span class="wdot mini" onclick="minApp('${id}')"></span>
             <span class="wdot maxi" onclick="maxApp('${id}')"></span>
           </div>
           <div class="win-title">${app.icon} ${app.name}</div>
-          <div style="width:45px;"></div>
+          <div style="width:46px;"></div>
         </div>
         <div class="win-body" id="body-${id}"></div>
       `;
-
       win.addEventListener("mousedown", () => { win.style.zIndex = ++zTop; });
       makeDraggable(win, win.querySelector(".win-hd"));
       document.getElementById("desktop").appendChild(win);
@@ -284,18 +406,14 @@
       renderDock();
 
       const body = win.querySelector(".win-body");
-      if (app.entry) {
-        body.style.padding = "6px";
-        body.innerHTML = `<iframe src="${app.entry}"></iframe>`;
-      } else if (id === "drive") renderDriveApp(body);
+      if (app.entry) { body.style.padding = "6px"; body.innerHTML = `<iframe src="${app.entry}"></iframe>`; }
+      else if (id === "drive") renderDriveApp(body);
       else if (id === "router") renderRouterApp(body);
       else if (id === "monitor") renderMonitorApp(body);
       else if (id === "pluginguide") renderPluginGuide(body);
     }
 
-    function closeApp(id) {
-      if (openWindows[id]) { openWindows[id].remove(); delete openWindows[id]; renderDock(); }
-    }
+    function closeApp(id) { if (openWindows[id]) { openWindows[id].remove(); delete openWindows[id]; renderDock(); } }
     function minApp(id) { if (openWindows[id]) openWindows[id].classList.add("min"); }
     function maxApp(id) { if (openWindows[id]) openWindows[id].classList.toggle("max"); }
 
@@ -313,7 +431,36 @@
       window.addEventListener("mouseup", () => { dragging = false; });
     }
 
-    /* --- Built-in App 1: Drive + Media Player --- */
+    /* Spotlight */
+    function openSpotlight() {
+      document.getElementById("spotBg").classList.add("open");
+      const inp = document.getElementById("spotIn");
+      inp.value = ""; inp.focus();
+      renderSpotList();
+    }
+    function closeSpotlight() { document.getElementById("spotBg").classList.remove("open"); }
+    function filteredSpot() {
+      const q = document.getElementById("spotIn").value.trim().toLowerCase();
+      return allApps.filter(a => !q || a.name.toLowerCase().includes(q) || (a.description||"").toLowerCase().includes(q));
+    }
+    function renderSpotList() {
+      document.getElementById("spotList").innerHTML = filteredSpot().map(a => `
+        <div class="spot-row" onclick="closeSpotlight(); openApp('${a.id}')">
+          <span>${a.icon} <strong>${a.name}</strong></span>
+          <span style="font-size:12px;color:var(--muted)">${a.description || ""}</span>
+        </div>
+      `).join("");
+    }
+    function launchFirstSpot() {
+      const list = filteredSpot();
+      if (list.length) { closeSpotlight(); openApp(list[0].id); }
+    }
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSpotlight(); }
+      else if (e.key === "/" && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) { e.preventDefault(); openSpotlight(); }
+    });
+
+    /* Built-in Apps */
     async function renderDriveApp(body) {
       body.innerHTML = `
         <div class="dropzone" id="dz">
@@ -328,19 +475,14 @@
       dz.ondrop = (e) => { e.preventDefault(); handleUploadFiles(e.dataTransfer.files); };
       loadDriveList();
     }
-
     async function loadDriveList() {
-      const r = await fetch("/api/drive/list");
-      const d = await r.json();
-      const be = document.getElementById("driveBackend");
-      if (be) be.textContent = `存储位置: ${d.backend}`;
+      const r = await fetch("/api/drive/list"); const d = await r.json();
+      const be = document.getElementById("driveBackend"); if (be) be.textContent = `存储: ${d.backend}`;
       const fmt = (b) => b > 1048576 ? (b/1048576).toFixed(2)+" MB" : b > 1024 ? (b/1024).toFixed(1)+" KB" : b+" B";
-      const rows = document.getElementById("driveRows");
-      if (!rows) return;
+      const rows = document.getElementById("driveRows"); if (!rows) return;
       rows.innerHTML = (d.files || []).map(f => `
         <tr>
-          <td><strong>${f.name}</strong></td>
-          <td>${fmt(f.size)}</td>
+          <td><strong>${f.name}</strong></td><td>${fmt(f.size)}</td>
           <td>
             <button style="padding:2px 8px;font-size:11px;" onclick="previewMedia('${encodeURIComponent(f.name)}')">预览/播放</button>
             <a href="/api/drive/stream?name=${encodeURIComponent(f.name)}&download=true" style="color:var(--cyan);margin:0 8px;font-size:12px;">下载</a>
@@ -349,42 +491,27 @@
         </tr>
       `).join("") || `<tr><td colspan="3" style="color:var(--muted)">暂无文件</td></tr>`;
     }
-
     async function handleUploadFiles(files) {
-      for (const f of files) {
-        await fetch(`/api/drive/upload-raw?name=${encodeURIComponent(f.name)}`, { method:"POST", body: f });
-      }
+      for (const f of files) await fetch(`/api/drive/upload-raw?name=${encodeURIComponent(f.name)}`, { method:"POST", body: f });
       loadDriveList();
     }
-
     function previewMedia(enc) {
       const name = decodeURIComponent(enc).toLowerCase();
       const url = `/api/drive/stream?name=${enc}`;
-      const box = document.getElementById("mediaPreview");
-      box.style.display = "block";
-      if (/\.(png|jpg|jpeg|gif|webp|svg)$/.test(name)) {
-        box.innerHTML = `<img src="${url}" style="max-width:100%;max-height:240px;border-radius:6px;" />`;
-      } else if (/\.(mp4|webm|mov)$/.test(name)) {
-        box.innerHTML = `<video src="${url}" controls autoplay style="width:100%;max-height:260px;border-radius:6px;"></video>`;
-      } else if (/\.(mp3|wav|ogg|flac)$/.test(name)) {
-        box.innerHTML = `<audio src="${url}" controls autoplay style="width:100%;"></audio>`;
-      } else {
-        box.innerHTML = `<iframe src="${url}" style="width:100%;height:200px;background:#fff;"></iframe>`;
-      }
+      const box = document.getElementById("mediaPreview"); box.style.display = "block";
+      if (/\.(png|jpg|jpeg|gif|webp|svg)$/.test(name)) box.innerHTML = `<img src="${url}" style="max-width:100%;max-height:240px;border-radius:6px;" />`;
+      else if (/\.(mp4|webm|mov)$/.test(name)) box.innerHTML = `<video src="${url}" controls autoplay style="width:100%;max-height:260px;border-radius:6px;"></video>`;
+      else if (/\.(mp3|wav|ogg|flac)$/.test(name)) box.innerHTML = `<audio src="${url}" controls autoplay style="width:100%;"></audio>`;
+      else box.innerHTML = `<iframe src="${url}" style="width:100%;height:200px;background:#fff;"></iframe>`;
     }
+    async function delDriveFile(enc) { await fetch(`/api/drive/file?name=${enc}`, { method:"DELETE" }); loadDriveList(); }
 
-    async function delDriveFile(enc) {
-      await fetch(`/api/drive/file?name=${enc}`, { method:"DELETE" });
-      loadDriveList();
-    }
-
-    /* --- Built-in App 2: Router Tools (ARP + WOL + LED) --- */
     async function renderRouterApp(body) {
       body.innerHTML = `
         <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
           <button class="pri" onclick="loadRouterDevices()">↻ 扫描局域网设备</button>
           <button onclick="blinkRouterLed()">⚡ 闪烁 TR1200 指示灯</button>
-          <input id="wolMac" placeholder="输入 MAC (如 AA:BB:CC:DD:EE:FF)" style="flex:1;" />
+          <input id="wolMac" placeholder="MAC 地址 (AA:BB:CC:DD:EE:FF)" style="flex:1;" />
           <button onclick="sendWol()">远程唤醒 (WOL)</button>
         </div>
         <div id="rtMsg" style="font-size:12px; color:var(--green); margin-bottom:8px;"></div>
@@ -392,73 +519,57 @@
       `;
       loadRouterDevices();
     }
-
     async function loadRouterDevices() {
-      const r = await fetch("/api/router/devices");
-      const d = await r.json();
-      const rows = document.getElementById("rtRows");
-      if (!rows) return;
+      const r = await fetch("/api/router/devices"); const d = await r.json();
+      const rows = document.getElementById("rtRows"); if (!rows) return;
       rows.innerHTML = (d.devices || []).map(x => `
-        <tr>
-          <td>${x.host}</td><td><code>${x.ip}</code></td><td><code>${x.mac}</code></td>
-          <td><button style="padding:2px 8px;font-size:11px;" onclick="document.getElementById('wolMac').value='${x.mac}'; sendWol();">唤醒</button></td>
-        </tr>
+        <tr><td>${x.host}</td><td><code>${x.ip}</code></td><td><code>${x.mac}</code></td>
+        <td><button style="padding:2px 8px;font-size:11px;" onclick="document.getElementById('wolMac').value='${x.mac}'; sendWol();">唤醒</button></td></tr>
       `).join("") || `<tr><td colspan="4" style="color:var(--muted)">未发现设备</td></tr>`;
     }
-
     async function sendWol() {
-      const mac = document.getElementById("wolMac").value.trim();
-      if (!mac) return;
+      const mac = document.getElementById("wolMac").value.trim(); if (!mac) return;
       const r = await fetch("/api/router/wol", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({mac}) });
       const d = await r.json();
-      document.getElementById("rtMsg").textContent = d.ok ? `✅ 已向 ${mac} 发送 Wake-on-LAN 魔术包` : `❌ ${d.detail}`;
+      document.getElementById("rtMsg").textContent = d.ok ? `✅ 已向 ${mac} 发送 WOL 魔术包` : `❌ ${d.detail}`;
     }
-
     async function blinkRouterLed() {
-      const r = await fetch("/api/router/led", { method:"POST" });
-      const d = await r.json();
+      const r = await fetch("/api/router/led", { method:"POST" }); const d = await r.json();
       document.getElementById("rtMsg").textContent = d.ok ? `✅ 已向 ${d.router} 发送 LED 闪烁指令` : `❌ ${d.error}`;
     }
 
-    /* --- Built-in App 3: Device Monitor --- */
     async function renderMonitorApp(body) {
-      const r = await fetch("/api/system/nodes");
-      const d = await r.json();
-      const oc = d.onecloud;
+      const r = await fetch("/api/system/nodes"); const d = await r.json(); const oc = d.onecloud;
       body.innerHTML = `
         <div style="display:grid; gap:12px;">
-          <div style="background:rgba(255,255,255,0.04); padding:14px; border-radius:10px; border:1px solid var(--border);">
+          <div style="background:rgba(255,255,255,0.05); padding:14px; border-radius:12px; border:1px solid var(--border);">
             <strong>玩客云 WS1608 (128G 存储节点)</strong>
             <div style="margin-top:6px; font-size:13px; color:var(--muted);">
-              ${oc.ok ? `磁盘: ${oc.disk_used_gb}G / ${oc.disk_total_gb}G (剩余 ${oc.disk_free_gb}G) <br> 内存可用: ${oc.mem_avail_mb} / ${oc.mem_total_mb} MB <br> CPU 温度: ${oc.temp_c}°C · 负载: ${oc.load}` : "未连接远程玩客云 (当前使用本地目录)"}
+              ${oc.ok ? `磁盘: ${oc.disk_used_gb}G / ${oc.disk_total_gb}G (剩余 ${oc.disk_free_gb}G) <br> 内存可用: ${oc.mem_avail_mb} / ${oc.mem_total_mb} MB <br> CPU 温度: ${oc.temp_c}°C · 负载: ${oc.load}` : "未连接远程玩客云"}
             </div>
           </div>
-          <div style="background:rgba(255,255,255,0.04); padding:14px; border-radius:10px; border:1px solid var(--border);">
+          <div style="background:rgba(255,255,255,0.05); padding:14px; border-radius:12px; border:1px solid var(--border);">
             <strong>Cudy TR1200 (OpenWrt 路由器)</strong>
-            <div style="margin-top:6px; font-size:13px; color:var(--muted);">
-              地址: ${d.router.host} · 状态: ${d.router.online ? "🟢 在线" : "🔴 离线"}
-            </div>
+            <div style="margin-top:6px; font-size:13px; color:var(--muted);">地址: ${d.router.host} · 状态: ${d.router.online ? "🟢 在线" : "🔴 离线"}</div>
           </div>
         </div>
       `;
     }
 
-    /* --- Built-in App 4: Plugin Guide --- */
     function renderPluginGuide(body) {
       body.innerHTML = `
-        <div style="font-size:13px; line-height:1.7; color:var(--text);">
-          <strong>🔌 如何自己写一个热插拔插件？</strong>
-          <p style="color:var(--muted);">只需在 <code>webos/plugins/</code> 下新建一个文件夹（例如 <code>my_tool/</code>），放入以下 2 个文件，刷新桌面就会自动出现图标：</p>
-          <pre style="background:#090d16; padding:12px; border-radius:8px; font-size:12px; overflow:auto;">// webos/plugins/my_tool/manifest.json
-{
+        <div style="font-size:13px; line-height:1.7;">
+          <strong>🔌 热插拔插件开发规范</strong>
+          <p style="color:var(--muted);">在 <code>webos/plugins/你的插件名/</code> 放入 <code>manifest.json</code> + <code>index.html</code>（可选 <code>plugin.py</code> 导出 FastAPI <code>router</code>），刷新桌面自动出现图标：</p>
+          <pre style="background:#090d16; padding:12px; border-radius:10px; font-size:12px; overflow:auto;">{
   "id": "my_tool",
   "name": "我的工具",
   "icon": "🛠️",
+  "description": "一句话说明",
   "entry": "index.html",
   "width": 640,
   "height": 420
 }</pre>
-          <p style="color:var(--muted);">如果还需要后端接口，只需同目录再放一个 <code>plugin.py</code> 导出 <code>router = APIRouter()</code>，系统会自动挂载到 <code>/api/plugins/my_tool/...</code>。</p>
         </div>
       `;
     }

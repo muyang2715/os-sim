@@ -1,0 +1,9 @@
+{
+  "id": "quick_bookmarks",
+  "name": "服务导航",
+  "icon": "🚀",
+  "description": "一键直达 CasaOS、OpenWrt、云主机与实时连通探测",
+  "entry": "index.html",
+  "width": 720,
+  "height": 480
+}

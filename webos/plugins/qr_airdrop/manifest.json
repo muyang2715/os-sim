@@ -1,0 +1,9 @@
+{
+  "id": "qr_airdrop",
+  "name": "手机快传",
+  "icon": "📱",
+  "description": "手机浏览器直连互传照片/文件到玩客云 128G",
+  "entry": "index.html",
+  "width": 560,
+  "height": 480
+}

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { margin:0; padding:16px; background:#0b1120; color:#f8fafc; font-family:-apple-system,"PingFang SC",sans-serif; display:grid; grid-template-columns:210px 1fr; gap:16px; height:100vh; box-sizing:border-box; }
+    .pomo { background:#131c31; border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
+    .ring-wrap { position:relative; width:136px; height:136px; display:grid; place-items:center; }
+    .time-txt { position:absolute; font-size:28px; font-weight:800; font-variant-numeric:tabular-nums; }
+    button { background:#0284c7; color:#fff; border:none; border-radius:8px; padding:6px 12px; font-weight:600; cursor:pointer; font-size:12px; }
+    button.alt { background:#1e293b; color:#cbd5e1; }
+    .todo-col { display:flex; flex-direction:column; gap:10px; overflow:hidden; }
+    .add-row { display:flex; gap:6px; }
+    input { flex:1; background:#131c31; color:#f8fafc; border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:7px 10px; font-size:13px; }
+    .list { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
+    .item { background:#131c31; border:1px solid rgba(255,255,255,0.08); border-radius:9px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; font-size:13px; }
+    .done { text-decoration:line-through; color:#64748b; }
+  </style>
+</head>
+<body>
+  <div class="pomo">
+    <div style="font-size:13px;color:#94a3b8;" id="modeLbl">专注模式 (25分)</div>
+    <div class="ring-wrap">
+      <svg width="136" height="136" style="transform:rotate(-90deg)">
+        <circle cx="68" cy="68" r="58" stroke="#1e293b" stroke-width="8" fill="none" />
+        <circle id="progRing" cx="68" cy="68" r="58" stroke="#38bdf8" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="364.4" stroke-dashoffset="0" />
+      </svg>
+      <div class="time-txt" id="timeTxt">25:00</div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button onclick="toggleTimer()" id="startBtn">开始</button>
+      <button class="alt" onclick="resetTimer(25)">25m</button>
+      <button class="alt" onclick="resetTimer(5)">5m</button>
+    </div>
+  </div>
+  <div class="todo-col">
+    <div class="add-row">
+      <input id="todoIn" placeholder="添加待办事项，回车保存..." onkeydown="if(event.key==='Enter')addTodo()" />
+      <button onclick="addTodo()">添加</button>
+    </div>
+    <div class="list" id="todoList"></div>
+  </div>
+  <script>
+    const API = "/api/plugins/pomodoro_focus/todos";
+    let totalSec = 1500, leftSec = 1500, timer = null;
+    function renderTimer() {
+      const m = String(Math.floor(leftSec/60)).padStart(2,"0");
+      const s = String(leftSec%60).padStart(2,"0");
+      document.getElementById("timeTxt").textContent = `${m}:${s}`;
+      const off = 364.4 * (1 - leftSec / totalSec);
+      document.getElementById("progRing").style.strokeDashoffset = off.toFixed(1);
+    }
+    function toggleTimer() {
+      if (timer) { clearInterval(timer); timer = null; document.getElementById("startBtn").textContent = "继续"; return; }
+      document.getElementById("startBtn").textContent = "暂停";
+      timer = setInterval(() => {
+        if (leftSec > 0) { leftSec--; renderTimer(); }
+        else { clearInterval(timer); timer = null; document.getElementById("startBtn").textContent = "完成"; }
+      }, 1000);
+    }
+    function resetTimer(mins) {
+      if (timer) { clearInterval(timer); timer = null; }
+      totalSec = leftSec = mins * 60;
+      document.getElementById("modeLbl").textContent = mins >= 15 ? `专注模式 (${mins}分)` : `休息模式 (${mins}分)`;
+      document.getElementById("startBtn").textContent = "开始";
+      renderTimer();
+    }
+    async function loadTodos() {
+      const r = await fetch(API); const d = await r.json();
+      document.getElementById("todoList").innerHTML = d.todos.map(t => `
+        <div class="item">
+          <span class="${t.done?'done':''}" style="cursor:pointer;" onclick="toggleTodo(${t.id})">${t.done?'☑':'☐'} ${t.text.replace(/</g,'&lt;')}</span>
+          <button class="alt" style="padding:2px 7px;font-size:11px;color:#f87171;" onclick="delTodo(${t.id})">删</button>
+        </div>
+      `).join("") || '<div style="color:#64748b;font-size:12px;">暂无待办事项</div>';
+    }
+    async function addTodo() {
+      const inp = document.getElementById("todoIn");
+      if (!inp.value.trim()) return;
+      await fetch(API, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text:inp.value.trim()}) });
+      inp.value = ""; loadTodos();
+    }
+    async function toggleTodo(id) { await fetch(`${API}/${id}/toggle`, { method:"POST" }); loadTodos(); }
+    async function delTodo(id) { await fetch(`${API}/${id}`, { method:"DELETE" }); loadTodos(); }
+    renderTimer(); loadTodos();
+  </script>
+</body>
+</html>

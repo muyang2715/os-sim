@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { margin:0; padding:14px; background:#070a11; color:#f8fafc; font-family:-apple-system,"PingFang SC",sans-serif; display:flex; flex-direction:column; height:100vh; box-sizing:border-box; }
+    .btns { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+    button { background:#171d2c; color:#e2e8f0; border:1px solid rgba(255,255,255,0.12); border-radius:8px; padding:6px 12px; font-size:12px; font-weight:600; cursor:pointer; }
+    button:hover { border-color:#38bdf8; color:#38bdf8; }
+    pre { flex:1; margin:0; background:#030509; border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px; overflow:auto; font-family:ui-monospace,Menlo,monospace; font-size:12px; color:#4ade80; white-space:pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="btns" id="btns"></div>
+  <pre id="out">点击上方快捷按钮执行真实运维命令...</pre>
+  <script>
+    const API = "/api/plugins/web_terminal";
+    async function init() {
+      const r = await fetch(`${API}/presets`);
+      const d = await r.json();
+      document.getElementById("btns").innerHTML = d.presets.map(p =>
+        `<button onclick="runCmd('${p.id}')">▶ ${p.label}</button>`
+      ).join("");
+    }
+    async function runCmd(id) {
+      const out = document.getElementById("out");
+      out.textContent = "执行中...";
+      const r = await fetch(`${API}/run`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({preset:id}) });
+      const d = await r.json();
+      out.textContent = `$ ${d.cmd}\n[exit=${d.code}]\n\n${d.output}`;
+    }
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "id": "pomodoro_focus",
+  "name": "专注与待办",
+  "icon": "🍅",
+  "description": "番茄钟计时器 + 跨设备持久化待办清单",
+  "entry": "index.html",
+  "width": 580,
+  "height": 460
+}

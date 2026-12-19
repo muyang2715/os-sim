@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body { margin:0; padding:18px; background:#0b1120; color:#f8fafc; font-family:-apple-system,"PingFang SC",sans-serif; }
+    .card { background:#131c31; border:1px solid rgba(255,255,255,0.1); border-radius:14px; padding:18px; text-align:center; }
+    .url-box { background:#090d16; border:1px solid rgba(56,189,248,0.35); border-radius:10px; padding:10px 12px; font-family:ui-monospace,monospace; font-size:13px; color:#38bdf8; word-break:break-all; margin:12px 0; }
+    .btn { background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; border:none; border-radius:9px; padding:8px 16px; font-weight:600; cursor:pointer; font-size:13px; margin:4px; }
+    .btn.alt { background:#1e293b; border:1px solid rgba(255,255,255,0.12); }
+    .qr-wrap { background:#fff; padding:12px; border-radius:12px; display:inline-block; margin:10px auto; }
+    .tip { font-size:12px; color:#94a3b8; line-height:1.6; margin-top:10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div style="font-size:16px; font-weight:700;">📱 手机无线快传 (直达玩客云 128G)</div>
+    <div class="tip">手机连上同一局域网 Wi-Fi，扫码或在浏览器打开下方地址即可秒传照片/视频/文字：</div>
+    <div class="qr-wrap" id="qrBox"><div style="color:#0f172a;padding:24px;font-size:12px;">生成中...</div></div>
+    <div class="url-box" id="mobileUrl">检测局域网地址中...</div>
+    <div>
+      <button class="btn" onclick="copyUrl()">复制手机快传链接</button>
+      <button class="btn alt" onclick="window.open(currentUrl, '_blank')">本机预览手机页</button>
+    </div>
+  </div>
+  <script>
+    let currentUrl = "";
+    async function init() {
+      const r = await fetch("/api/plugins/qr_airdrop/info");
+      const d = await r.json();
+      currentUrl = d.mobile_url;
+      document.getElementById("mobileUrl").textContent = currentUrl;
+      // Use clean QR API with graceful fallback text if offline
+      const img = new Image();
+      img.width = 168; img.height = 168;
+      img.alt = "QR";
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=168x168&data=${encodeURIComponent(currentUrl)}`;
+      img.onload = () => { document.getElementById("qrBox").innerHTML = ""; document.getElementById("qrBox").appendChild(img); };
+      img.onerror = () => { document.getElementById("qrBox").innerHTML = '<div style="color:#0f172a;padding:18px;font-size:12px;">离线模式：直接复制下方地址到手机浏览器打开</div>'; };
+    }
+    function copyUrl() { navigator.clipboard.writeText(currentUrl); }
+    init();
+  </script>
+</body>
+</html>

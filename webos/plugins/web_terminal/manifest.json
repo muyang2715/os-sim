@@ -1,0 +1,9 @@
+{
+  "id": "web_terminal",
+  "name": "运维命令台",
+  "icon": "⌨️",
+  "description": "一键查看磁盘/网络/端口/Git状态与运行测试",
+  "entry": "index.html",
+  "width": 700,
+  "height": 470
+}

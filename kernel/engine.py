@@ -75,6 +75,7 @@ class KernelEngine:
         self.gantt_history: List[Dict[str, Any]] = []
         self.event_logs: List[Dict[str, Any]] = []
         self.last_mmu_event: Optional[Dict[str, Any]] = None
+        self.last_io_payload: Optional[str] = None
         self._fallback_wakeups: Dict[int, int] = {}
         self._state_listeners: List[Callable[[Dict[str, Any]], Coroutine[Any, Any, None]]] = []
         self._lock = asyncio.Lock()
@@ -182,20 +183,29 @@ class KernelEngine:
 
     async def handle_irq(self, event: IRQEvent) -> None:
         async with self._lock:
-            self._handle_irq_unlocked(event.pid, event.device, event.status)
+            if event.payload:
+                self.last_io_payload = event.payload
+            self._handle_irq_unlocked(event.pid, event.device, event.status, event.payload)
         await self.broadcast()
 
-    def _handle_irq_unlocked(self, pid: int, device: str, status: str = "OK") -> None:
+    def _handle_irq_unlocked(
+        self,
+        pid: int,
+        device: str,
+        status: str = "OK",
+        payload: Optional[str] = None,
+    ) -> None:
         pcb = self.processes.get(pid)
         if pcb is None or pcb.state != ProcessState.BLOCKED:
             return
         self._fallback_wakeups.pop(pid, None)
+        extra = f" [{payload}]" if payload else ""
         if pcb.pc >= pcb.total_instructions:
             self.scheduler.move_to_terminated(pcb, self.tick)
-            self._log("IRQ", f"IRQ_DONE ({device}, {status}): P{pid} completed & TERMINATED")
+            self._log("IRQ", f"IRQ_DONE ({device}, {status}): P{pid} completed & TERMINATED{extra}")
         else:
             self.scheduler.enqueue_ready(pcb, reset_to_top=True)
-            self._log("IRQ", f"IRQ_DONE ({device}, {status}): P{pid} unblocked -> READY (L0)")
+            self._log("IRQ", f"IRQ_DONE ({device}, {status}): P{pid} unblocked -> READY (L0){extra}")
 
     async def step(self) -> Dict[str, Any]:
         async with self._lock:
@@ -335,6 +345,7 @@ class KernelEngine:
             "scheduler": self.scheduler.snapshot(),
             "mmu": self.mmu.snapshot(),
             "last_mmu_event": self.last_mmu_event,
+            "last_io_payload": self.last_io_payload,
             "processes": procs_sorted,
             "gantt": self.gantt_history[-60:],
             "logs": self.event_logs[-60:],

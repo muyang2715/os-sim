@@ -11,6 +11,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from io_device.router_io_daemon import handle_connection
+from io_device.swap_daemon import RemoteSwapStorage, handle_client as handle_swap_client
+from kernel.disk import VirtualDisk
 from kernel.engine import DEFAULT_WORKLOAD_PATH, KernelEngine, run_algorithm_comparison
 from kernel.interrupt import InterruptController
 from kernel.main import create_app
@@ -211,3 +213,43 @@ def test_fastapi_endpoints_and_websocket(tmp_path: Path) -> None:
         assert step_after_spawn.status_code == 200
         frames = step_after_spawn.json()["mmu"]["frames"]
         assert any(f["valid"] and "preview" in f for f in frames)
+
+
+def test_remote_swap_block_server_roundtrip(tmp_path: Path) -> None:
+    remote_img = tmp_path / "onecloud_128g_swap.img"
+    storage = RemoteSwapStorage(image_path=remote_img)
+
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(8)
+    port = srv.getsockname()[1]
+    stop_flag = threading.Event()
+
+    def serve_loop() -> None:
+        srv.settimeout(0.2)
+        while not stop_flag.is_set():
+            try:
+                conn, addr = srv.accept()
+            except socket.timeout:
+                continue
+            threading.Thread(target=handle_swap_client, args=(conn, addr, storage), daemon=True).start()
+
+    t = threading.Thread(target=serve_loop, daemon=True)
+    t.start()
+    try:
+        disk = VirtualDisk(
+            image_path=tmp_path / "fallback.img",
+            remote_host="127.0.0.1",
+            remote_port=port,
+        )
+        assert disk.storage_mode == "REMOTE_128G_TCP"
+        slot = disk.allocate_swap_slot(pid=1, vpn=3)
+        payload = b"DIRTY_PAGE_FROM_KERNEL_[W@t=9]"
+        disk.write_page(slot, payload)
+        read_back = disk.read_page(slot)
+        assert read_back.startswith(payload)
+        assert payload in remote_img.read_bytes()
+    finally:
+        stop_flag.set()
+        srv.close()

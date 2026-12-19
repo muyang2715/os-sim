@@ -7,6 +7,7 @@ import mimetypes
 import os
 import socket
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -102,9 +103,11 @@ def create_webos_app(
             continue
         plugin_py = pdir / "plugin.py"
         if plugin_py.is_file():
-            spec = importlib.util.spec_from_file_location(f"webos_plugin_{pdir.name}", plugin_py)
+            mod_name = f"webos_plugin_{pdir.name}"
+            spec = importlib.util.spec_from_file_location(mod_name, plugin_py)
             if spec and spec.loader:
                 mod = importlib.util.module_from_spec(spec)
+                sys.modules[mod_name] = mod
                 spec.loader.exec_module(mod)
                 router = getattr(mod, "router", None)
                 if router is not None:

@@ -57,7 +57,6 @@
       <button class="seg-btn active" id="btn-local" onclick="connect('local')">Mac mini 本机</button>
       <button class="seg-btn" id="btn-onecloud" onclick="connect('onecloud')">玩客云 (.158)</button>
       <button class="seg-btn" id="btn-router" onclick="connect('router')">TR1200 (.150)</button>
-      <button class="seg-btn" id="btn-cloud" onclick="connect('cloud')">云服务器 (.127)</button>
     </div>
     <span class="sep"></span>
     <button class="chip" onclick="sendCmd('ls -la')">ls -la</button>
@@ -133,7 +132,7 @@
 
     function connect(target) {
       currentTarget = target;
-      ["local", "onecloud", "router", "cloud"].forEach(k => {
+      ["local", "onecloud", "router"].forEach(k => {
         document.getElementById("btn-" + k).classList.toggle("active", k === target);
       });
       if (ws) { try { ws.close(); } catch (e) {} ws = null; }
@@ -141,8 +140,7 @@
       const labels = {
         local: "Mac mini 本机 zsh",
         onecloud: "玩客云 root@192.168.1.158",
-        router: "TR1200 root@192.168.1.150",
-        cloud: "云服务器 root@103.236.91.127:52282"
+        router: "TR1200 root@192.168.1.150"
       };
       term.writeln(`\x1b[38;5;75m[MuyokOS Terminal]\x1b[0m 正在连接 ${labels[target]} ...`);
       setStatus(false, "连接中...");

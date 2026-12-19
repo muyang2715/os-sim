@@ -6,216 +6,255 @@
   <title>OS-Sim · 分布式模拟操作系统</title>
   <style>
     :root {
-      --bg: #070a11;
-      --card: #0e1422;
-      --card-2: #141d30;
+      --bg: #08090d;
+      --surface: #10131b;
+      --surface-2: #171b26;
+      --surface-3: #1e2433;
       --border: rgba(255, 255, 255, 0.08);
-      --border-hi: rgba(255, 255, 255, 0.16);
-      --text: #f8fafc;
-      --muted: #8b9bb4;
-      --blue: #38bdf8;
+      --border-hi: rgba(255, 255, 255, 0.18);
+      --text: #f3f4f6;
+      --text-2: #cbd5e1;
+      --muted: #7c889e;
+      --cyan: #22d3ee;
       --indigo: #818cf8;
-      --green: #34d399;
-      --amber: #fbbf24;
-      --red: #f87171;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "PingFang SC", sans-serif;
-      background: radial-gradient(circle at 50% -10%, #162340 0%, var(--bg) 52%);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(34, 211, 238, 0.08), transparent),
+        radial-gradient(ellipse 60% 40% at 85% 0%, rgba(129, 140, 248, 0.07), transparent);
       color: var(--text);
       font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      line-height: 1.6;
       min-height: 100vh;
     }
+    code, .mono {
+      font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
 
-    /* Header */
+    /* Top Command Bar */
     header {
-      background: rgba(7, 10, 17, 0.8);
-      backdrop-filter: blur(16px);
+      background: rgba(8, 9, 13, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 28px;
+      padding: 12px 32px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
       position: sticky;
       top: 0;
-      z-index: 40;
+      z-index: 50;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 34px; height: 34px; border-radius: 10px;
-      background: linear-gradient(135deg, #38bdf8, #6366f1);
-      display: grid; place-items: center; font-weight: 800; font-size: 13px;
-      box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .mark {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(34,211,238,0.2), rgba(129,140,248,0.2));
+      border: 1px solid rgba(34,211,238,0.35);
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 13px; color: var(--cyan);
+      box-shadow: 0 0 24px rgba(34,211,238,0.12);
     }
-    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
-    .brand-sub { font-size: 11px; color: var(--muted); }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: 0.02em; }
+    .brand-sub { font-size: 11.5px; color: var(--muted); }
 
-    .status-pill {
+    .badge {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
-      background: var(--card-2); border: 1px solid var(--border); color: var(--muted);
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
     }
-    .status-pill.ok { color: var(--green); border-color: rgba(52,211,153,0.3); background: rgba(52,211,153,0.08); }
-    .status-pill.warn { color: var(--amber); border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.08); }
-    .status-pill.err { color: var(--red); border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.08); }
+    .badge.ok { color: var(--emerald); border-color: rgba(16,185,129,0.35); background: rgba(16,185,129,0.08); }
+    .badge.warn { color: var(--amber); border-color: rgba(245,158,11,0.35); background: rgba(245,158,11,0.08); }
+    .badge.err { color: var(--rose); border-color: rgba(244,63,94,0.35); background: rgba(244,63,94,0.08); }
 
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     button, select, input, textarea {
-      background: var(--card-2); color: var(--text);
-      border: 1px solid var(--border); border-radius: 9px;
-      padding: 7px 12px; font-size: 12.5px; font-weight: 500;
-      outline: none; transition: all 0.16s ease;
+      background: var(--surface-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 13px; font-size: 12.5px; font-weight: 500;
+      outline: none; transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
     }
     button { cursor: pointer; font-weight: 600; }
-    button:hover, select:hover { border-color: var(--border-hi); }
-    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); border: none; box-shadow: 0 2px 10px rgba(37,99,235,0.3); }
-    .btn-step { background: linear-gradient(135deg, #7c3aed, #6366f1); border: none; box-shadow: 0 2px 10px rgba(124,58,237,0.3); }
-    .btn-pause { color: var(--amber); border-color: rgba(251,191,36,0.3); }
-    .btn-reset { color: var(--red); border-color: rgba(248,113,113,0.3); }
+    button:hover, select:hover { border-color: var(--border-hi); background: var(--surface-3); }
+    button:active { transform: scale(0.98); }
+    .btn-run {
+      background: rgba(34, 211, 238, 0.14);
+      border-color: rgba(34, 211, 238, 0.45);
+      color: var(--cyan);
+    }
+    .btn-run:hover { background: rgba(34, 211, 238, 0.22); border-color: var(--cyan); }
+    .btn-step {
+      background: rgba(129, 140, 248, 0.16);
+      border-color: rgba(129, 140, 248, 0.45);
+      color: #c7d2fe;
+    }
+    .btn-step:hover { background: rgba(129, 140, 248, 0.26); border-color: var(--indigo); }
+    .btn-pause { color: var(--amber); border-color: rgba(245,158,11,0.3); }
+    .btn-reset { color: var(--rose); border-color: rgba(244,63,94,0.3); }
 
-    /* Container & Tabs */
-    .wrap { max-width: 1360px; margin: 0 auto; padding: 18px 28px 48px; }
-    .nav-row {
+    /* Shell Layout */
+    .shell { max-width: 1360px; margin: 0 auto; padding: 20px 32px 56px; }
+    .subnav {
       display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
     }
-    .tabs {
-      display: inline-flex; gap: 4px; padding: 4px;
-      background: var(--card); border: 1px solid var(--border); border-radius: 11px;
+    .seg-tabs {
+      display: inline-flex; gap: 3px; padding: 4px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
     }
-    .tab {
+    .seg-tab {
       background: transparent; border: none; color: var(--muted);
-      padding: 7px 16px; border-radius: 8px; font-size: 12.5px;
+      padding: 6px 16px; border-radius: 7px; font-size: 13px; font-weight: 500;
     }
-    .tab.active { background: var(--card-2); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.4); }
-    .panel { display: none; flex-direction: column; gap: 16px; }
+    .seg-tab:hover { background: transparent; color: var(--text); }
+    .seg-tab.active {
+      background: var(--surface-3); color: var(--text); font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+
+    .panel { display: none; flex-direction: column; gap: 18px; }
     .panel.active { display: flex; }
 
     /* Cards */
     .card {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 16px; padding: 18px 20px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
     }
-    .card-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-    .card-t { font-size: 14px; font-weight: 700; }
+    .card-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .card-t { font-size: 14px; font-weight: 700; letter-spacing: 0.02em; }
     .card-d { font-size: 12px; color: var(--muted); margin-top: 2px; }
 
-    /* SVG Topology */
-    .topo-card {
-      background: linear-gradient(180deg, rgba(20,29,48,0.7), rgba(14,20,34,0.95));
-      border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px;
+    /* Topology Schematic */
+    .schematic {
+      background-color: var(--surface);
+      background-image: radial-gradient(rgba(255,255,255,0.06) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 22px;
     }
-    .topo-svg { width: 100%; height: 165px; display: block; }
-    .link-base { stroke: rgba(148,163,184,0.18); stroke-width: 2; fill: none; }
-    .link-anim { stroke: var(--blue); stroke-width: 2.5; fill: none; stroke-dasharray: 6 10; animation: flow 1.1s linear infinite; }
-    .link-anim.io { stroke: var(--amber); }
-    @keyframes flow { to { stroke-dashoffset: -32; } }
+    .topo-svg { width: 100%; height: 170px; display: block; }
+    .wire { stroke: rgba(255,255,255,0.12); stroke-width: 1.5; fill: none; }
+    .wire-glow { stroke: var(--cyan); stroke-width: 2; fill: none; stroke-dasharray: 5 9; animation: march 1s linear infinite; opacity: 0.7; }
+    .wire-glow.io { stroke: var(--amber); }
+    @keyframes march { to { stroke-dashoffset: -28; } }
 
-    /* KPIs */
+    /* Metrics Strip */
     .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-    @media (max-width: 820px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 860px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
     .kpi {
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 15px 18px;
-      position: relative; overflow: hidden;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px 20px;
+      transition: border-color 0.2s ease;
     }
-    .kpi::before {
-      content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-      background: var(--accent-c, var(--blue));
-    }
-    .kpi-l { font-size: 12px; color: var(--muted); }
-    .kpi-v { font-size: 24px; font-weight: 800; margin: 4px 0 2px; letter-spacing: -0.5px; }
+    .kpi:hover { border-color: var(--border-hi); }
+    .kpi-l { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .kpi-v { font-size: 26px; font-weight: 800; margin: 4px 0 2px; letter-spacing: -0.02em; }
     .kpi-s { font-size: 11.5px; color: var(--muted); }
 
-    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
     @media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
 
     /* 3-State Flow */
-    .states-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .states-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
     .st-box {
-      background: var(--card-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 12px; min-height: 126px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; min-height: 132px;
     }
-    .st-hd { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+    .st-hd {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; font-weight: 700; margin-bottom: 12px;
+      padding-bottom: 8px; border-bottom: 1px solid var(--border);
+    }
     .p-chip {
-      display: inline-flex; align-items: center; gap: 6px;
+      display: inline-flex; align-items: center; gap: 7px;
       padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
-      background: rgba(7,10,17,0.75); border: 1px solid var(--border); margin: 0 5px 6px 0;
+      background: var(--bg); border: 1px solid var(--border); margin: 0 6px 6px 0;
     }
     .p-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .p-dot.pulse { box-shadow: 0 0 0 0 rgba(16,185,129,0.7); animation: ping 1.4s infinite; }
+    @keyframes ping { 70% { box-shadow: 0 0 0 6px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
 
-    /* Memory Slots */
+    /* Memory Frame Tiles */
     .mem-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     @media (max-width: 600px) { .mem-grid { grid-template-columns: repeat(2, 1fr); } }
     .slot {
-      background: var(--card-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 12px; cursor: pointer;
-      transition: all 0.18s ease; border-top: 3px solid transparent;
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 11px; padding: 12px 14px; cursor: pointer;
+      transition: all 0.18s ease; border-top: 2px solid transparent;
     }
     .slot:hover { border-color: var(--border-hi); transform: translateY(-1px); }
-    .slot.hit { border-top-color: var(--green); box-shadow: 0 6px 18px rgba(52,211,153,0.14); }
-    .slot.fault { border-top-color: var(--red); box-shadow: 0 6px 18px rgba(248,113,113,0.18); }
+    .slot.hit { border-top-color: var(--emerald); background: linear-gradient(180deg, rgba(16,185,129,0.08), var(--surface-2)); }
+    .slot.fault { border-top-color: var(--rose); background: linear-gradient(180deg, rgba(244,63,94,0.10), var(--surface-2)); }
     .slot.hand { outline: 1.5px dashed var(--amber); outline-offset: 2px; }
     .slot-t { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
     .slot-m { font-size: 15px; font-weight: 700; margin: 7px 0; }
     .slot-b { display: flex; gap: 5px; font-size: 10.5px; }
-    .tag { padding: 2px 6px; border-radius: 5px; background: rgba(7,10,17,0.7); color: var(--muted); }
+    .tag { padding: 2px 6px; border-radius: 4px; background: var(--bg); color: var(--muted); }
     .tag.d { color: var(--amber); }
-    .tag.r { color: var(--green); }
+    .tag.r { color: var(--emerald); }
 
     /* Tables & Gantt */
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); font-size: 11.5px; font-weight: 600; }
 
     .gantt { display: flex; gap: 4px; overflow-x: auto; padding: 6px 0; }
     .g-cell {
-      min-width: 36px; height: 42px; border-radius: 8px;
+      min-width: 38px; height: 44px; border-radius: 8px;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       font-size: 11.5px; font-weight: 700;
     }
-    .g-cell small { font-size: 9px; font-weight: 400; opacity: 0.75; }
+    .g-cell small { font-size: 9px; font-weight: 400; opacity: 0.78; }
 
     .log-box {
-      background: #05070d; border: 1px solid var(--border); border-radius: 12px;
-      padding: 14px; height: 340px; overflow-y: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+      background: #050609; border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px; height: 360px; overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.65;
     }
-    .l-FAULT { color: var(--red); }
-    .l-MMU { color: var(--green); }
+    .l-FAULT { color: var(--rose); }
+    .l-MMU { color: var(--emerald); }
     .l-IO, .l-IRQ { color: var(--amber); }
-    .l-SCHED, .l-PROC { color: var(--blue); }
+    .l-SCHED, .l-PROC { color: var(--cyan); }
     .l-IDLE, .l-INFO { color: var(--muted); }
 
-    .bar-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 12.5px; }
-    .bar-track { flex: 1; height: 10px; background: var(--card-2); border-radius: 99px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #0ea5e9, #6366f1); transition: width 0.3s ease; }
+    .bar-row { display: flex; align-items: center; gap: 12px; margin: 10px 0; font-size: 12.5px; }
+    .bar-track { flex: 1; height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--cyan), var(--indigo)); transition: width 0.35s ease; }
 
-    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 60; align-items: center; justify-content: center; }
+    .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); backdrop-filter: blur(4px); z-index: 60; align-items: center; justify-content: center; }
     .modal-bg.open { display: flex; }
-    .modal { background: var(--card); border: 1px solid var(--border-hi); border-radius: 16px; padding: 20px; width: min(460px, 92vw); display: flex; flex-direction: column; gap: 12px; }
+    .modal { background: var(--surface); border: 1px solid var(--border-hi); border-radius: 16px; padding: 22px; width: min(460px, 92vw); display: flex; flex-direction: column; gap: 12px; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <div class="logo">OS</div>
+      <div class="mark">OS</div>
       <div>
-        <div class="brand-name">OS-Sim 分布式操作系统</div>
+        <div class="brand-title">OS-Sim 分布式操作系统</div>
         <div class="brand-sub">Mac mini · 玩客云 WS1608 · Cudy TR1200</div>
       </div>
-      <span id="connPill" class="status-pill err">未连接</span>
-      <span id="ioPill" class="status-pill">I/O: --</span>
+      <span id="connPill" class="badge err">未连接</span>
+      <span id="ioPill" class="badge">I/O: --</span>
     </div>
 
     <div class="toolbar">
       <input id="wsUrl" type="text" style="display:none;" />
-      <button class="btn-primary" onclick="sendAction('start')">▶ 运行</button>
+      <button class="btn-run" onclick="sendAction('start')">▶ 运行</button>
       <button class="btn-pause" onclick="sendAction('pause')">⏸ 暂停</button>
       <button class="btn-step" onclick="sendAction('step')">⏭ 单步 (S)</button>
       <select id="workloadSelect" onchange="resetKernel()"></select>
@@ -232,96 +271,98 @@
     </div>
   </header>
 
-  <div class="wrap">
-    <div class="nav-row">
-      <div class="tabs">
-        <button class="tab active" onclick="switchTab('overview', this)">总览与设备拓扑</button>
-        <button class="tab" onclick="switchTab('memory', this)">内存与页表</button>
-        <button class="tab" onclick="switchTab('compare', this)">甘特图与算法对比</button>
-        <button class="tab" onclick="switchTab('logs', this)">内核日志</button>
+  <div class="shell">
+    <div class="subnav">
+      <div class="seg-tabs">
+        <button class="seg-tab active" onclick="switchTab('overview', this)">总览与设备拓扑</button>
+        <button class="seg-tab" onclick="switchTab('memory', this)">内存与页表</button>
+        <button class="seg-tab" onclick="switchTab('compare', this)">甘特图与算法对比</button>
+        <button class="seg-tab" onclick="switchTab('logs', this)">内核日志</button>
       </div>
-      <span id="liveSummary" class="status-pill">就绪：按 S 单步查看，或点【▶ 运行】</span>
+      <span id="liveSummary" class="badge">就绪：按 S 单步查看，或点【▶ 运行】</span>
     </div>
 
     <!-- TAB 1: OVERVIEW -->
     <section id="tab-overview" class="panel active">
-      <!-- 3-Device SVG Topology -->
-      <div class="topo-card">
-        <svg class="topo-svg" viewBox="0 0 1120 165" preserveAspectRatio="xMidYMid meet">
-          <!-- Links -->
-          <path d="M 285 82 L 420 82" class="link-base" />
-          <path id="linkLeft" d="M 285 82 L 420 82" class="link-anim" />
-          <path d="M 700 82 L 835 82" class="link-base" />
-          <path id="linkRight" d="M 700 82 L 835 82" class="link-anim io" style="opacity:0.25;" />
+      <div class="schematic">
+        <svg class="topo-svg" viewBox="0 0 1120 170" preserveAspectRatio="xMidYMid meet">
+          <!-- Paths -->
+          <path id="pathLeft" d="M 288 85 L 418 85" class="wire" />
+          <path d="M 288 85 L 418 85" class="wire-glow" />
+          <path id="pathRight" d="M 702 85 L 832 85" class="wire" />
+          <path id="linkRight" d="M 702 85 L 832 85" class="wire-glow io" style="opacity:0.25;" />
 
-          <text x="352" y="68" fill="#8b9bb4" font-size="11" text-anchor="middle">WebSocket 实时同步</text>
-          <text x="767" y="68" fill="#8b9bb4" font-size="11" text-anchor="middle">TCP IO_REQ / IRQ</text>
+          <!-- Animated Data Packet Dots -->
+          <circle r="3.5" fill="#22d3ee">
+            <animateMotion dur="2.2s" repeatCount="indefinite" path="M 418 85 L 288 85" />
+          </circle>
+          <circle id="ioPacketDot" r="3.5" fill="#f59e0b" opacity="0.25">
+            <animateMotion dur="1.6s" repeatCount="indefinite" path="M 702 85 L 832 85" />
+          </circle>
 
-          <!-- Device 1: 玩客云 WS1608 -->
-          <g transform="translate(15, 22)">
-            <rect width="270" height="120" rx="14" fill="#141d30" stroke="rgba(56,189,248,0.4)" stroke-width="1.5" />
-            <!-- OneCloud Mini Box Icon -->
-            <rect x="18" y="20" width="32" height="22" rx="5" fill="rgba(56,189,248,0.14)" stroke="#38bdf8" stroke-width="1.5" />
-            <circle cx="27" cy="31" r="2.5" fill="#34d399" />
-            <text x="62" y="30" fill="#f8fafc" font-size="13.5" font-weight="700">玩客云 WS1608</text>
-            <text x="62" y="47" fill="#38bdf8" font-size="11">192.168.1.158 · Armbian</text>
-            <text x="18" y="76" fill="#8b9bb4" font-size="11.5">角色：监控终端 &amp; CasaOS 私有云</text>
-            <text id="svgUiState" x="18" y="100" fill="#34d399" font-size="11.5" font-weight="600">● 监控端在线</text>
+          <text x="353" y="70" fill="#7c889e" font-size="11" text-anchor="middle">WebSocket 实时同步</text>
+          <text x="767" y="70" fill="#7c889e" font-size="11" text-anchor="middle">TCP IO_REQ / IRQ</text>
+
+          <!-- Node 1: 玩客云 WS1608 -->
+          <g transform="translate(18, 24)">
+            <rect width="270" height="122" rx="14" fill="#171b26" stroke="rgba(34,211,238,0.35)" stroke-width="1.2" />
+            <rect x="18" y="20" width="32" height="22" rx="5" fill="rgba(34,211,238,0.12)" stroke="#22d3ee" stroke-width="1.5" />
+            <circle cx="27" cy="31" r="2.5" fill="#10b981" />
+            <text x="62" y="30" fill="#f3f4f6" font-size="13.5" font-weight="700">玩客云 WS1608</text>
+            <text x="62" y="47" fill="#22d3ee" font-size="11" class="mono">192.168.1.158 · Armbian</text>
+            <text x="18" y="78" fill="#7c889e" font-size="11.5">监控终端 &amp; CasaOS 私有云</text>
+            <text id="svgUiState" x="18" y="102" fill="#10b981" font-size="11.5" font-weight="600">● 监控端在线</text>
           </g>
 
-          <!-- Device 2: Mac mini (Kernel) -->
-          <g transform="translate(420, 14)">
-            <rect width="280" height="136" rx="16" fill="#141d30" stroke="rgba(129,140,248,0.55)" stroke-width="2" />
-            <!-- Mac mini Icon -->
-            <rect x="18" y="20" width="36" height="16" rx="4" fill="rgba(129,140,248,0.18)" stroke="#818cf8" stroke-width="1.5" />
-            <circle cx="46" cy="28" r="1.8" fill="#38bdf8" />
-            <text x="66" y="31" fill="#f8fafc" font-size="14" font-weight="700">Mac mini (OS 内核)</text>
-            <text x="66" y="49" fill="#818cf8" font-size="11">192.168.1.124 · FastAPI + MMU</text>
-            <text id="svgKernelCpu" x="18" y="80" fill="#f8fafc" font-size="12.5" font-weight="600">CPU: 空闲</text>
-            <text id="svgKernelMmu" x="18" y="100" fill="#8b9bb4" font-size="11.5">MMU: LRU · Swap: virtual_disk.img</text>
-            <text id="svgKernelTick" x="18" y="120" fill="#38bdf8" font-size="12" font-weight="700">Tick: 0</text>
+          <!-- Node 2: Mac mini (Kernel) -->
+          <g transform="translate(418, 16)">
+            <rect width="284" height="138" rx="16" fill="#171b26" stroke="rgba(129,140,248,0.55)" stroke-width="1.6" />
+            <rect x="18" y="20" width="36" height="16" rx="4" fill="rgba(129,140,248,0.15)" stroke="#818cf8" stroke-width="1.5" />
+            <circle cx="46" cy="28" r="1.8" fill="#22d3ee" />
+            <text x="66" y="31" fill="#f3f4f6" font-size="14" font-weight="700">Mac mini (OS 内核)</text>
+            <text x="66" y="49" fill="#818cf8" font-size="11" class="mono">192.168.1.124 · Kernel Core</text>
+            <text id="svgKernelCpu" x="18" y="80" fill="#f3f4f6" font-size="12.5" font-weight="600">CPU: 空闲</text>
+            <text id="svgKernelMmu" x="18" y="101" fill="#7c889e" font-size="11.5">MMU: LRU · Swap: virtual_disk.img</text>
+            <text id="svgKernelTick" x="18" y="122" fill="#22d3ee" font-size="12" font-weight="700" class="mono">Tick: 0</text>
           </g>
 
-          <!-- Device 3: Cudy TR1200 -->
-          <g transform="translate(835, 22)">
-            <rect width="270" height="120" rx="14" fill="#141d30" stroke="rgba(251,191,36,0.4)" stroke-width="1.5" />
-            <!-- Router Dual-Antenna Icon -->
-            <line x1="25" y1="26" x2="25" y2="16" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" />
-            <line x1="43" y1="26" x2="43" y2="16" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" />
-            <rect x="18" y="26" width="32" height="16" rx="4" fill="rgba(251,191,36,0.14)" stroke="#fbbf24" stroke-width="1.5" />
-            <text x="62" y="30" fill="#f8fafc" font-size="13.5" font-weight="700">Cudy TR1200</text>
-            <text x="62" y="47" fill="#fbbf24" font-size="11">192.168.1.150 · OpenWrt</text>
-            <text x="18" y="76" fill="#8b9bb4" font-size="11.5">角色：外部硬件 I/O 设备 (Port 9000)</text>
-            <text id="svgIoState" x="18" y="100" fill="#34d399" font-size="11.5" font-weight="600">● 待命中</text>
+          <!-- Node 3: Cudy TR1200 -->
+          <g transform="translate(832, 24)">
+            <rect width="270" height="122" rx="14" fill="#171b26" stroke="rgba(245,158,11,0.38)" stroke-width="1.2" />
+            <line x1="25" y1="26" x2="25" y2="16" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" />
+            <line x1="43" y1="26" x2="43" y2="16" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" />
+            <rect x="18" y="26" width="32" height="16" rx="4" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1.5" />
+            <text x="62" y="30" fill="#f3f4f6" font-size="13.5" font-weight="700">Cudy TR1200</text>
+            <text x="62" y="47" fill="#f59e0b" font-size="11" class="mono">192.168.1.150 · OpenWrt</text>
+            <text x="18" y="78" fill="#7c889e" font-size="11.5">外部硬件 I/O 设备 (Port 9000)</text>
+            <text id="svgIoState" x="18" y="102" fill="#10b981" font-size="11.5" font-weight="600">● 待命中</text>
           </g>
         </svg>
       </div>
 
-      <!-- 4 KPIs -->
       <div class="kpi-grid">
-        <div class="kpi" style="--accent-c:var(--blue)">
+        <div class="kpi">
           <div class="kpi-l">系统时钟 / CPU 利用率</div>
-          <div id="kpiTick" class="kpi-v">0</div>
+          <div id="kpiTick" class="kpi-v" style="color:var(--cyan)">0</div>
           <div id="kpiCpuSub" class="kpi-s">CPU 利用率 0%</div>
         </div>
-        <div class="kpi" style="--accent-c:var(--green)">
+        <div class="kpi">
           <div class="kpi-l">TLB 快表命中率</div>
-          <div id="kpiTlb" class="kpi-v" style="color:var(--green)">0%</div>
+          <div id="kpiTlb" class="kpi-v" style="color:var(--emerald)">0%</div>
           <div id="kpiTlbSub" class="kpi-s">0 / 0 次访存</div>
         </div>
-        <div class="kpi" style="--accent-c:var(--red)">
+        <div class="kpi">
           <div class="kpi-l">缺页中断 / 页面置换</div>
-          <div id="kpiFault" class="kpi-v" style="color:var(--red)">0 / 0</div>
+          <div id="kpiFault" class="kpi-v" style="color:var(--rose)">0 / 0</div>
           <div id="kpiFaultSub" class="kpi-s">缺页率 0%</div>
         </div>
-        <div class="kpi" style="--accent-c:var(--amber)">
+        <div class="kpi">
           <div class="kpi-l">脏页写回 (Swap I/O)</div>
           <div id="kpiDirty" class="kpi-v" style="color:var(--amber)">0</div>
           <div id="kpiDoneSub" class="kpi-s">已完成 0 / 5 进程</div>
         </div>
       </div>
 
-      <!-- Visual 3-State & Memory Grid -->
       <div class="split">
         <div class="card">
           <div class="card-hd">
@@ -329,7 +370,7 @@
               <div class="card-t">进程三态流转</div>
               <div class="card-d">就绪排队 → 占用 CPU → 阻塞等外设</div>
             </div>
-            <button style="padding:5px 10px; font-size:12px;" onclick="openSpawnModal()">+ 添加进程</button>
+            <button style="padding:5px 11px; font-size:12px;" onclick="openSpawnModal()">+ 添加进程</button>
           </div>
           <div id="flow3" class="states-3"></div>
         </div>
@@ -340,27 +381,27 @@
               <div class="card-t">物理内存帧 (Frames)</div>
               <div class="card-d">绿顶=命中 · 红顶=缺页 · 点击格子看 Swap 数据</div>
             </div>
-            <span id="mmuAlgoBadge" class="status-pill">LRU</span>
+            <span id="mmuAlgoBadge" class="badge">LRU</span>
           </div>
           <div id="memGrid" class="mem-grid"></div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2: MEMORY & PAGE TABLES -->
+    <!-- TAB 2: MEMORY -->
     <section id="tab-memory" class="panel">
       <div class="split">
         <div class="card">
           <div class="card-hd">
             <div class="card-t">全局 TLB 快表 (LRU, 容量 4)</div>
-            <span id="diskSummaryPill" class="status-pill">Swap 读 0 / 写 0</span>
+            <span id="diskSummaryPill" class="badge">Swap 读 0 / 写 0</span>
           </div>
           <table>
             <thead><tr><th>进程</th><th>虚拟页</th><th>物理帧</th><th>最近 Tick</th></tr></thead>
             <tbody id="tlbBody"></tbody>
           </table>
-          <div id="frameDetailBox" style="margin-top:14px; font-size:12.5px; color:var(--muted); background:var(--card-2); padding:10px 12px; border-radius:10px;">
-            点击总览页的任意物理内存格子，可在此查看 <code>virtual_disk.img</code> 字节预览。
+          <div id="frameDetailBox" style="margin-top:14px; font-size:12.5px; color:var(--muted); background:var(--surface-2); padding:10px 14px; border-radius:10px;">
+            点击总览页任意物理内存格子，可在此查看 <code>virtual_disk.img</code> 字节预览。
           </div>
         </div>
 
@@ -387,7 +428,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: GANTT & BENCHMARK -->
+    <!-- TAB 3: COMPARE -->
     <section id="tab-compare" class="panel">
       <div class="card">
         <div class="card-hd">
@@ -403,10 +444,10 @@
         <div class="card-hd">
           <div>
             <div class="card-t">同指令序列多算法对比 (FIFO vs LRU vs 改进型 Clock)</div>
-            <div class="card-d">使用当前选择的测试集自动运行并生成对比图表</div>
+            <div class="card-d">使用当前测试集自动运行并生成对比图表</div>
           </div>
           <div style="display:flex; gap:8px;">
-            <button class="btn-primary" onclick="runComparison()">▶ 立即运行对比</button>
+            <button class="btn-run" onclick="runComparison()">▶ 立即运行对比</button>
             <button onclick="exportReport('md')">导出 Markdown</button>
             <button onclick="exportReport('csv')">导出 CSV</button>
           </div>
@@ -446,13 +487,13 @@
       <textarea id="spawnInstrs" rows="4"></textarea>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
         <button onclick="closeSpawnModal()">取消</button>
-        <button class="btn-primary" onclick="submitSpawn()">注入内核</button>
+        <button class="btn-run" onclick="submitSpawn()">注入内核</button>
       </div>
     </div>
   </div>
 
   <script>
-    const PID_COLORS = { 1:"#38bdf8", 2:"#34d399", 3:"#818cf8", 4:"#fbbf24", 5:"#f472b6", 6:"#22d3ee", 7:"#a78bfa" };
+    const PID_COLORS = { 1:"#22d3ee", 2:"#10b981", 3:"#818cf8", 4:"#f59e0b", 5:"#f472b6", 6:"#38bdf8", 7:"#a78bfa" };
     const STATE_ZH = { RUNNING:"运行中", READY:"就绪", BLOCKED:"阻塞", TERMINATED:"完成" };
 
     let ws = null;
@@ -462,7 +503,7 @@
 
     function switchTab(id, btn) {
       document.querySelectorAll(".panel").forEach(el => el.classList.remove("active"));
-      document.querySelectorAll(".tab").forEach(el => el.classList.remove("active"));
+      document.querySelectorAll(".seg-tab").forEach(el => el.classList.remove("active"));
       document.getElementById("tab-" + id).classList.add("active");
       btn.classList.add("active");
     }
@@ -471,8 +512,9 @@
       const p = new URLSearchParams(window.location.search);
       if (p.get("ws")) return p.get("ws");
       const h = window.location.hostname || "127.0.0.1";
+      const port = window.location.port ? `:${window.location.port}` : "";
       const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-      return `${proto}//${h}:8000/ws/monitor`;
+      return `${proto}//${h}${port}/ws/monitor`;
     }
     function httpBase() {
       return document.getElementById("wsUrl").value.replace(/^wss:/, "https:").replace(/^ws:/, "http:").replace(/\/ws\/monitor$/, "");
@@ -491,8 +533,8 @@
     function connectWS() {
       ws = new WebSocket(document.getElementById("wsUrl").value);
       const cp = document.getElementById("connPill");
-      ws.onopen = () => { cp.textContent = "已连接"; cp.className = "status-pill ok"; loadWorkloads(); };
-      ws.onclose = () => { cp.textContent = "已断开"; cp.className = "status-pill err"; };
+      ws.onopen = () => { cp.textContent = "已连接"; cp.className = "badge ok"; loadWorkloads(); };
+      ws.onclose = () => { cp.textContent = "已断开"; cp.className = "badge err"; };
       ws.onmessage = (e) => { lastState = JSON.parse(e.data); render(lastState); };
     }
 
@@ -534,15 +576,16 @@
       const blkCount = snap.scheduler.blocked_queue.length;
       const ioPill = document.getElementById("ioPill");
       ioPill.textContent = snap.io_mode === "EXTERNAL_TCP" ? "Cudy TR1200: 已联机" : "I/O: 本地模拟";
-      ioPill.className = snap.io_mode === "EXTERNAL_TCP" ? "status-pill ok" : "status-pill warn";
+      ioPill.className = snap.io_mode === "EXTERNAL_TCP" ? "badge ok" : "badge warn";
 
-      // SVG Nodes
-      document.getElementById("svgKernelTick").textContent = `Tick: ${snap.tick} · ${snap.running ? "自动运行中" : (snap.all_terminated ? "全部完成" : "暂停 / 单步")}`;
-      document.getElementById("svgKernelCpu").textContent = snap.scheduler.running_pid ? `CPU: 正在运行 P${snap.scheduler.running_pid}` : "CPU: 空闲";
+      // SVG Topology
+      document.getElementById("svgKernelTick").textContent = `Tick: ${snap.tick} · ${snap.running ? "运行中" : (snap.all_terminated ? "已完成" : "就绪/单步")}`;
+      document.getElementById("svgKernelCpu").textContent = snap.scheduler.running_pid ? `CPU: 运行 P${snap.scheduler.running_pid}` : "CPU: 空闲";
       document.getElementById("svgKernelMmu").textContent = `MMU: ${snap.mmu.algorithm} · 调度: ${snap.scheduler.policy}`;
-      document.getElementById("svgIoState").textContent = blkCount > 0 ? `● 等待 ${blkCount} 个 IRQ 中断` : "● 待命中";
-      document.getElementById("svgIoState").setAttribute("fill", blkCount > 0 ? "#fbbf24" : "#34d399");
-      document.getElementById("linkRight").style.opacity = blkCount > 0 ? "1" : "0.25";
+      document.getElementById("svgIoState").textContent = blkCount > 0 ? `● 处理 ${blkCount} 个 IRQ 请求` : "● 待命中";
+      document.getElementById("svgIoState").setAttribute("fill", blkCount > 0 ? "#f59e0b" : "#10b981");
+      document.getElementById("linkRight").style.opacity = blkCount > 0 ? "0.95" : "0.2";
+      document.getElementById("ioPacketDot").setAttribute("opacity", blkCount > 0 ? "1" : "0.2");
 
       // KPIs
       document.getElementById("kpiTick").textContent = snap.tick;
@@ -559,20 +602,20 @@
       const ev = snap.last_mmu_event;
       if (snap.all_terminated) {
         sum.textContent = `全部完成 (${snap.tick} 步) — 可在【甘特图与算法对比】导出报告`;
-        sum.className = "status-pill ok";
+        sum.className = "badge ok";
       } else if (ev) {
         sum.textContent = ev.tlb_hit
           ? `t=${snap.tick}: P${ev.pid} 访存 ${ev.vaddr} → 快表命中 Frame #${ev.frame_num}`
           : ev.page_fault
             ? `t=${snap.tick}: P${ev.pid} 访存 ${ev.vaddr} → 缺页中断！调入 Frame #${ev.frame_num}`
             : `t=${snap.tick}: P${ev.pid} 访存 ${ev.vaddr} → 页表命中 Frame #${ev.frame_num}`;
-        sum.className = ev.page_fault ? "status-pill err" : "status-pill ok";
+        sum.className = ev.page_fault ? "badge err" : "badge ok";
       } else if (blkCount > 0 && !snap.scheduler.running_pid) {
-        sum.textContent = `t=${snap.tick}: ${blkCount} 个进程等待 Cudy TR1200 中断 (可点 IRQ 手动唤醒)`;
-        sum.className = "status-pill warn";
+        sum.textContent = `t=${snap.tick}: ${blkCount} 个进程等待 Cudy TR1200 中断 (可点 IRQ 唤醒)`;
+        sum.className = "badge warn";
       } else {
         sum.textContent = `t=${snap.tick}: 就绪 (按 S 单步 / 空格启停)`;
-        sum.className = "status-pill";
+        sum.className = "badge";
       }
 
       renderFlow3(snap);
@@ -593,16 +636,16 @@
 
       document.getElementById("flow3").innerHTML = `
         <div class="st-box">
-          <div class="st-hd"><span style="color:var(--blue)">就绪排队</span><span>${readyList.length}</span></div>
-          ${readyList.map(x => `<span class="p-chip"><span class="p-dot" style="background:${PID_COLORS[x.pid]||'var(--blue)'}"></span>P${x.pid}${x.lvl!==null?` L${x.lvl}`:''}</span>`).join("") || `<span style="color:var(--muted);font-size:12px;">空</span>`}
+          <div class="st-hd"><span style="color:var(--cyan)">就绪排队</span><span class="mono">${readyList.length}</span></div>
+          ${readyList.map(x => `<span class="p-chip"><span class="p-dot" style="background:${PID_COLORS[x.pid]||'var(--cyan)'}"></span>P${x.pid}${x.lvl!==null?` <small style="color:var(--muted)">L${x.lvl}</small>`:''}</span>`).join("") || `<span style="color:var(--muted);font-size:12px;">空</span>`}
         </div>
         <div class="st-box">
-          <div class="st-hd"><span style="color:var(--green)">正在运行</span><span>${runP?1:0}</span></div>
-          ${runP ? `<span class="p-chip" style="border-color:rgba(52,211,153,0.4)"><span class="p-dot" style="background:var(--green)"></span>P${runP.pid} ${runP.name}</span>` : `<span style="color:var(--muted);font-size:12px;">空闲</span>`}
+          <div class="st-hd"><span style="color:var(--emerald)">正在运行</span><span class="mono">${runP?1:0}</span></div>
+          ${runP ? `<span class="p-chip" style="border-color:rgba(16,185,129,0.45)"><span class="p-dot pulse" style="background:var(--emerald)"></span>P${runP.pid} ${runP.name}</span>` : `<span style="color:var(--muted);font-size:12px;">空闲</span>`}
         </div>
         <div class="st-box">
-          <div class="st-hd"><span style="color:var(--amber)">阻塞等 I/O</span><span>${s.blocked_queue.length}</span></div>
-          ${s.blocked_queue.map(p => `<span class="p-chip" style="border-color:rgba(251,191,36,0.4)"><span class="p-dot" style="background:var(--amber)"></span>P${p} <button style="padding:1px 6px;font-size:11px;" onclick="triggerIrq(${p})">IRQ</button></span>`).join("") || `<span style="color:var(--muted);font-size:12px;">无</span>`}
+          <div class="st-hd"><span style="color:var(--amber)">阻塞等 I/O</span><span class="mono">${s.blocked_queue.length}</span></div>
+          ${s.blocked_queue.map(p => `<span class="p-chip" style="border-color:rgba(245,158,11,0.45)"><span class="p-dot" style="background:var(--amber)"></span>P${p} <button style="padding:1px 6px;font-size:11px;" onclick="triggerIrq(${p})">IRQ</button></span>`).join("") || `<span style="color:var(--muted);font-size:12px;">无</span>`}
         </div>
       `;
     }
@@ -615,7 +658,7 @@
         if (f.clock_hand) cls += " hand";
         return `
           <div class="${cls}" onclick="showFrameDetail(${f.frame_num})">
-            <div class="slot-t"><span>Frame #${f.frame_num}</span><span>${f.clock_hand?"🕒 指针":""}</span></div>
+            <div class="slot-t"><span class="mono">Frame #${f.frame_num}</span><span>${f.clock_hand?"🕒 指针":""}</span></div>
             <div class="slot-m">${f.valid ? `P${f.pid} · 页 ${f.vpn}` : "<span style='color:var(--muted)'>空闲</span>"}</div>
             <div class="slot-b">
               ${f.valid ? `<span class="tag ${f.dirty?'d':''}">${f.dirty?"脏页":"干净"}</span><span class="tag ${f.referenced?'r':''}">${f.referenced?"已访问":"未访问"}</span>` : `<span class="tag">可分配</span>`}
@@ -637,7 +680,7 @@
       const d = snap.mmu.disk;
       document.getElementById("diskSummaryPill").textContent = `Swap 读 ${d.disk_reads} / 写 ${d.disk_writes}`;
       document.getElementById("tlbBody").innerHTML = snap.mmu.tlb.map(e =>
-        `<tr><td>P${e.pid}</td><td>页 ${e.vpn}</td><td>#${e.frame_num}</td></tr>`
+        `<tr><td>P${e.pid}</td><td>页 ${e.vpn}</td><td class="mono">#${e.frame_num}</td></tr>`
       ).join("") || `<tr><td colspan="3" style="color:var(--muted)">TLB 为空</td></tr>`;
     }
 
@@ -650,9 +693,9 @@
       document.getElementById("pcbBody").innerHTML = snap.processes.map(p => {
         const cur = p.current_instruction ? `${p.current_instruction.op} ${p.current_instruction.arg}` : "DONE";
         return `<tr>
-          <td><strong>P${p.pid}</strong></td><td>${p.name}</td><td>${STATE_ZH[p.state]||p.state}</td>
-          <td>L${p.queue_level} / p=${p.priority}</td><td>${p.pc}/${p.total_instructions}</td>
-          <td><code>${cur}</code></td><td>${p.metrics.page_faults}</td><td>${p.metrics.wait_ticks} / ${p.metrics.turnaround_time}</td>
+          <td class="mono"><strong>P${p.pid}</strong></td><td>${p.name}</td><td>${STATE_ZH[p.state]||p.state}</td>
+          <td class="mono">L${p.queue_level} / p=${p.priority}</td><td class="mono">${p.pc}/${p.total_instructions}</td>
+          <td><code>${cur}</code></td><td class="mono">${p.metrics.page_faults}</td><td class="mono">${p.metrics.wait_ticks} / ${p.metrics.turnaround_time}</td>
         </tr>`;
       }).join("");
     }
@@ -661,14 +704,14 @@
       const proc = snap.processes.find(p => p.pid === selectedPid) || snap.processes[0];
       if (!proc) return;
       document.getElementById("ptBody").innerHTML = Object.entries(proc.page_table).map(([vpn, pte]) => `
-        <tr><td>页 ${vpn}</td><td>${pte.valid?"✅ 在内存":"❌ 在磁盘"}</td><td>${pte.frame_num!==null?"#"+pte.frame_num:"-"}</td><td>${pte.dirty?"是":"否"}</td><td>${pte.disk_addr}</td></tr>
+        <tr><td>页 ${vpn}</td><td>${pte.valid?"✅ 在内存":"❌ 在磁盘"}</td><td class="mono">${pte.frame_num!==null?"#"+pte.frame_num:"-"}</td><td>${pte.dirty?"是":"否"}</td><td class="mono">${pte.disk_addr}</td></tr>
       `).join("") || `<tr><td colspan="5" style="color:var(--muted)">尚未访问页面</td></tr>`;
     }
 
     function renderGantt(snap) {
       const row = document.getElementById("ganttRow");
       row.innerHTML = snap.gantt.map(g => `
-        <div class="g-cell" style="background:${g.pid ? (PID_COLORS[g.pid]||'#334155') : '#141d30'}; color:${g.pid?'#070a11':'#8b9bb4'}">
+        <div class="g-cell" style="background:${g.pid ? (PID_COLORS[g.pid]||'#334155') : '#171b26'}; color:${g.pid?'#08090d':'#7c889e'}">
           <span>${g.pid ? 'P'+g.pid : '--'}</span><small>t${g.tick}</small>
         </div>
       `).join("");
@@ -693,16 +736,16 @@
       document.getElementById("compareArea").innerHTML = `
         <table>
           <thead><tr><th>算法</th><th>总Tick</th><th>访存</th><th>TLB命中率</th><th>缺页次数</th><th>缺页率</th><th>置换</th><th>脏页写回</th><th>平均周转</th></tr></thead>
-          <tbody>${data.results.map(r => `<tr><td><strong>${r.algorithm}</strong></td><td>${r.total_ticks}</td><td>${r.total_accesses}</td><td>${r.tlb_hit_rate}%</td><td><strong>${r.page_faults}</strong></td><td>${r.page_fault_rate}%</td><td>${r.page_replacements}</td><td>${r.dirty_writebacks}</td><td>${r.avg_turnaround_time}</td></tr>`).join("")}</tbody>
+          <tbody>${data.results.map(r => `<tr><td><strong>${r.algorithm}</strong></td><td class="mono">${r.total_ticks}</td><td class="mono">${r.total_accesses}</td><td class="mono">${r.tlb_hit_rate}%</td><td class="mono"><strong>${r.page_faults}</strong></td><td class="mono">${r.page_fault_rate}%</td><td class="mono">${r.page_replacements}</td><td class="mono">${r.dirty_writebacks}</td><td class="mono">${r.avg_turnaround_time}</td></tr>`).join("")}</tbody>
         </table>
         <div class="split" style="margin-top:16px;">
           <div>
-            <div class="card-d" style="margin-bottom:6px;">缺页次数对比</div>
-            ${data.results.map(r => `<div class="bar-row"><span style="width:55px">${r.algorithm}</span><div class="bar-track"><div class="bar-fill" style="width:${(r.page_faults/maxF*100).toFixed(1)}%"></div></div><span style="width:65px">${r.page_faults} 次</span></div>`).join("")}
+            <div class="card-d" style="margin-bottom:8px;">缺页次数对比</div>
+            ${data.results.map(r => `<div class="bar-row"><span style="width:55px">${r.algorithm}</span><div class="bar-track"><div class="bar-fill" style="width:${(r.page_faults/maxF*100).toFixed(1)}%"></div></div><span class="mono" style="width:65px">${r.page_faults} 次</span></div>`).join("")}
           </div>
           <div>
-            <div class="card-d" style="margin-bottom:6px;">脏页写回对比</div>
-            ${data.results.map(r => `<div class="bar-row"><span style="width:55px">${r.algorithm}</span><div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#d97706,#fbbf24);width:${(r.dirty_writebacks/maxD*100).toFixed(1)}%"></div></div><span style="width:65px">${r.dirty_writebacks} 次</span></div>`).join("")}
+            <div class="card-d" style="margin-bottom:8px;">脏页写回对比</div>
+            ${data.results.map(r => `<div class="bar-row"><span style="width:55px">${r.algorithm}</span><div class="bar-track"><div class="bar-fill" style="background:linear-gradient(90deg,#d97706,#f59e0b);width:${(r.dirty_writebacks/maxD*100).toFixed(1)}%"></div></div><span class="mono" style="width:65px">${r.dirty_writebacks} 次</span></div>`).join("")}
           </div>
         </div>
       `;

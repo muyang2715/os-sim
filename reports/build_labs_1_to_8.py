@@ -36,7 +36,7 @@ BLACK = RGBColor(0x00, 0x00, 0x00)
 # so each report has organic, content-driven structure rather than identical AI boilerplate.
 LAB_PROFILE = {
     1: {
-        "ref_img": (REF_DIR / "exp1_image1.png", "具有创建、终止和挂起状态的进程七状态转换图（引自汤小丹《计算机操作系统》）", 11.8),
+        "ref_img": (REF_DIR / "exp1_designed_states.png", "自行设计的含挂起状态进程七状态转换图（标注全部 13 条合法迁移与触发条件）", 14.0),
         "webterm": SS_DIR / "webterm_exp1.png",
         "lab_img": SS_DIR / "lab_exp1.png",
         "lab_img_b": (SS_DIR / "lab_exp1_b.png", "「进程七状态」模拟内存恢复（激活换入）与进程终止后的状态分布截图", "对比前一幅内存紧张挂起截图可见，当 P2 执行终止释放 192MB 物理内存后，点击「模拟内存恢复（激活换入）」即自动将外存中处于静止就绪态的进程换入主存激活，物理内存水位重新回落至安全区间，完整闭环验证了中级调度（内存对换）的动态调节能力。"),

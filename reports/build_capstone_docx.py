@@ -400,13 +400,14 @@ def build_polished_capstone() -> Tuple[Path, int]:
         "    2.2 教室-工作室跨校园网 DNAT 端口转发与零认证演示方案",
         "    2.3 服务端口规划与 systemd/OpenWrt 持久化部署",
         "第 3 章  OS-Sim 核心内核深度解析与全模块运行实景（核心重点）",
-        "    3.1 进程控制块 (PCB)、四类指令语义与四套内置负载设计意图",
-        "    3.2 双模式处理器调度器：MLFQ 降级保级与抢占式动态优先级老化",
-        "    3.3 请求分页 MMU、4 项 LRU 快表与改进型 Clock 四轮置换流水线",
-        "    3.4 玩客云 128G 远程 Swap 块设备协议与磁盘槽位映射",
-        "    3.5 Cudy TR1200 OpenWrt 真实网络 I/O 中断闭环与时序剖析",
-        "    3.6 OS-Sim 五大视图与多运行态实景截图逐图精解（共 9 张核心图）",
-        "    3.7 OS-Sim 内核 REST API 与 WebSocket 实时广播协议规范",
+        "    3.1 PCB 数据结构、四类指令微语义与四套内置负载画像",
+        "    3.2 主时钟引擎单 Tick 七步执行流水线与前 10 Tick 实测追踪",
+        "    3.3 双模式处理器调度器：MLFQ 降级保级与抢占式动态优先级老化",
+        "    3.4 请求分页 MMU、4 项 LRU 快表一致性与三大页面置换算法剖析",
+        "    3.5 玩客云 128G 远程 Swap 块设备协议、页槽寻址与容错降级",
+        "    3.6 Cudy TR1200 OpenWrt 真实网络 I/O 中断闭环与时序剖析",
+        "    3.7 OS-Sim 五大视图与多运行态实景截图逐图精解（共 7 张核心图）",
+        "    3.8 OS-Sim 内核 REST API、WebSocket 广播与快照结构规范",
         "第 4 章  ESP32-S3-WROOM-1 物理硬件中断源与双向状态灯联动",
         "    4.1 N16R8 硬件选型与零重型 IDE 极简 MicroPython 烧录",
         "    4.2 USB 串口双向 JSON 协议、三种 BOOT 按键模式与 RGB 状态映射",
@@ -493,66 +494,154 @@ def build_polished_capstone() -> Tuple[Path, int]:
         ],
     )
 
-    # ===================== 第 3 章（核心重点！） =====================
+    # ===================== 第 3 章（核心重点：大幅精细化！） =====================
     r.h1("第 3 章  OS-Sim 核心内核深度解析与全模块运行实景")
-    r.h2("3.1 进程控制块 (PCB)、四类指令语义与四套内置负载设计意图")
-    r.p("OS-Sim 内核（kernel/）严格按照现代操作系统教材原理分层构建：kernel/models.py 定义强类型 PCB 与页表项；kernel/engine.py 维护主时钟 Tick 引擎与指令解释器。每个进程拥有独立的指令数组与程序计数器 PC，支持四类基本指令：")
-    r.bullets([
-        "READ <vaddr>：按虚拟地址读内存，触发 MMU 地址翻译（查 TLB → 查页表 → 缺页则调入/置换），不置脏位（Dirty 保持不变），访问位 R 置 1。",
-        "WRITE <vaddr>：按虚拟地址写内存，同样走完整 MMU 流水线，但会将对应页表项与物理页框的修改位 Dirty 置为 1，并将可读任务标记（如 P1:MatrixCalc@VPN2）写入页内容，以便后续置换时真实落盘到玩客云 virtual_disk.img。",
-        "INPUT <device> [data]：发起外部输入设备读取请求（如 sensor 采集温度），进程立即由 RUNNING 转入 BLOCKED 态并让出 CPU，同时异步向 Cudy TR1200 发送 TCP IO_REQ，等待外部 IRQ_DONE 返回后才重新进入 READY 队列。",
-        "OUTPUT <device> [data]：发起外部输出设备写入请求（如 printer/esp32_led），同样触发真实异步 I/O 阻塞与中断唤醒闭环，确保多道程序在 I/O 等待期间能将 CPU 调度给其他就绪进程，显著提升处理器利用率。",
-    ])
-    r.p("为从不同维度检验内核，系统在 kernel/workloads/ 中精心设计了四套差异化基准负载：")
+
+    r.h2("3.1 PCB 数据结构、四类指令微语义与四套内置负载画像")
+    r.p("OS-Sim 内核（kernel/）严格遵循现代操作系统分层微内核思想，将进程模型（models.py）、处理器调度（scheduler.py）、内存管理单元（memory.py）、外存块设备（disk.py）、异步中断控制（interrupt.py）与主时钟执行引擎（engine.py）清晰解耦。每个并发进程在内核中均由唯一的进程控制块（PCB）实例描述，完整维护静态标识、动态调度上下文、私有虚拟地址映射与性能统计指标：")
     r.table(
-        ["工作负载 ID", "进程与帧配置", "设计目的与核心考察点"],
+        ["PCB 核心字段", "数据类型", "初值/取值范围", "内核更新时机与作用说明"],
         [
-            ["default_workload", "5 进程 · 6 物理帧 · 4 项 TLB", "全面覆盖 READ/WRITE/INPUT/OUTPUT，访问 12+ 独立 VPN，稳定产生 24 次缺页、18 次置换与 7~8 次脏页写回"],
-            ["thrashing_workload", "5 进程 · 8 物理帧 · 4 项 TLB", "高局部性循环访存基准，专用于拉开 FIFO / LRU / 改进型 Clock 在缺页率、TLB 命中率与脏页写回上的差异"],
-            ["io_intensive_workload", "5 进程 · 密集 INPUT/OUTPUT", "专用于高强度压测 TR1200 外部 TCP 中断闭环，高频展示多进程同时进入 BLOCKED 队列并被异步唤醒"],
-            ["practical_homelab", "5 真实家庭实验室业务进程", "将抽象进程映射为「手机相册备份、TR1200 路由巡检、4K 转码切片、音乐库索引、日志压缩」直观演示 OS 调度"],
+            ["pid / name", "int / str", "1..N / 业务名", "进程全局唯一标识符与可读名称（如 MatrixCalc、ESP32-IRQ-1）"],
+            ["state", "ProcessState", "READY/RUNNING/BLOCKED/TERMINATED", "严格受控的四态生命周期状态机，杜绝非法状态跃迁"],
+            ["priority", "int", "1 ~ 10 (越高越优先)", "动态优先级调度核心依据：时间片用尽减 1，就绪老化满 4 Tick 加 1"],
+            ["queue_level", "int", "0 (L0) / 1 (L1) / 2 (L2)", "MLFQ 队列层级：新进程入 L0，时间片耗尽降级，老化满 8 Tick 晋升回 L0"],
+            ["time_slice_remaining", "int", "L0=2, L1=4, L2=8", "当前分配到的剩余时间片，每执行 1 条指令递减 1，归零触发调度重排"],
+            ["wait_age", "int", "0 ~ AGING_THRESHOLD", "就绪队列连续等待计数，用于触发防饥饿老化提升，获得 CPU 后清零"],
+            ["blocked_reason", "Optional[str]", "如 IO:sensor / IO:printer", "记录进程进入 BLOCKED 态等待的外设标识，供中断唤醒与界面展示"],
+            ["instructions / pc", "List[Instruction] / int", "指令数组 / 0..len", "存放 READ/WRITE/INPUT/OUTPUT 序列与程序计数器 PC"],
+            ["page_table", "Dict[int, PTE]", "VPN → PTE(pfn, V, D, R)", "进程私有页表，维护虚拟页号到物理帧号的离散映射与状态标志位"],
+            ["metrics", "ProcessMetrics", "arrival/start/finish/wait", "精确统计首次响应时间、累计就绪等待时间与总周转时间"],
+        ],
+    )
+    r.p("在指令集微架构层面，OS-Sim 支持四类覆盖计算、访存与外部交互的原子指令，每条指令占用 1 个内核时钟周期（Tick），其对内核各子系统的精确微操作如下表所示：")
+    r.table(
+        ["指令格式", "指令类别", "MMU / 内存行为", "调度与状态机行为"],
+        [
+            ["READ 0x0110", "读内存", "拆分 VPN=1, Off=0x10；查 TLB→页表；缺页则调入/置换；置 R=1，不改 D", "PC+1，剩余时间片 -1；若 PC 达末尾则转 TERMINATED"],
+            ["WRITE 0x0220", "写内存", "走完整 MMU 翻译；置 R=1 且置脏位 D=1；写入含进程名与页号的 UTF-8 标记页数据", "PC+1，剩余时间片 -1；后续该页若被置换必触发远程 Swap 写回"],
+            ["INPUT sensor", "外部输入", "不访存；构造含 pid/device/data 的 JSON 请求 IO_REQ 异步发往 TR1200 :9000", "PC+1；立即将进程由 RUNNING 置为 BLOCKED 并让出 CPU，等待 IRQ_DONE"],
+            ["OUTPUT printer", "外部输出", "不访存；异步发送 IO_REQ 至 TR1200 触发路由器物理 LED 闪烁与负载采集", "PC+1；进程转 BLOCKED，保留原 MLFQ 层级待外部中断唤醒后优先恢复"],
+        ],
+    )
+    r.p("以默认标准负载（kernel/workloads/default_workload.json，配置 6 个物理帧、4 项 TLB）为例，5 个并发进程在 arrival_tick=0 同时到达，共计 37 条指令（其中 31 次访存、6 次外部 I/O），覆盖 18 个互不相同的虚拟页号（VPN 0x01 ~ 0x12），其逐进程画像如下：")
+    r.table(
+        ["进程", "初始优先级", "指令总数", "访存覆盖 VPN 集合", "外部 I/O 外设", "设计考察意图"],
+        [
+            ["P1 MatrixCalc", "7", "9 条", "VPN 1, 2, 3, 4, 5（含 2 次写）", "OUTPUT printer", "高密访存 + 局部性重访 (VPN1/2) + 脏页产生"],
+            ["P2 SensorDaemon", "8 (最高)", "7 条", "VPN 6, 7, 8（含 2 次写）", "INPUT sensor\nOUTPUT printer", "首条即 I/O 阻塞，验证高优进程阻塞让出 CPU 与保级唤醒"],
+            ["P3 LogAggregator", "5", "7 条", "VPN 9, 10, 11, 12（含 2 次写）", "OUTPUT printer", "制造跨进程页框竞争，触发物理帧满后的页面置换"],
+            ["P4 DataIndexer", "6", "7 条", "VPN 13, 14, 15, 1（含 2 次写）", "INPUT disk_ctrl", "交叉读写与磁盘控制 I/O，验证同号 VPN 进程间隔离"],
+            ["P5 ReportBuilder", "4 (最低)", "7 条", "VPN 16, 17, 18, 2（含 2 次写）", "OUTPUT printer", "验证低优先级进程在 MLFQ/动态优先级老化下的防饥饿机制"],
+        ],
+    )
+    r.p("在此基础上，系统还内置了另外三套针对性基准负载，便于在监控台下拉菜单中一键切换不同压测场景：")
+    r.table(
+        ["工作负载 ID", "进程与内存配置", "核心压测目标"],
+        [
+            ["default_workload", "5 进程 · 6 帧 · 4 项 TLB", "全面覆盖四类指令与三态转换，稳定产生 24 次缺页、18 次置换与 7~8 次脏页写回"],
+            ["thrashing_workload", "5 进程 · 8 帧 · 4 项 TLB", "精心构造热点循环与脏净混合访存，拉开 FIFO / LRU / 改进型 Clock 的性能差距"],
+            ["io_intensive_workload", "5 进程 · 密集 INPUT/OUTPUT", "高强度压测 TR1200 路由器异步 TCP 中断，展示多进程并发阻塞与乱序唤醒"],
+            ["practical_homelab", "5 家庭实验室业务进程", "映射相册备份、路由巡检、4K 转码切片、音乐索引与日志压缩五类真实场景"],
         ],
     )
 
-    r.h2("3.2 双模式处理器调度器：MLFQ 降级保级与抢占式动态优先级老化")
-    r.p("kernel/scheduler.py 通过统一抽象接口实现了两套可在线热切换的处理器调度算法，便于在答辩现场一键对比不同策略对甘特图、等待时间与周转时间的影响：")
+    r.h2("3.2 主时钟引擎单 Tick 七步执行流水线与前 10 Tick 实测追踪")
+    r.p("OS-Sim 的主时钟循环位于 kernel/engine.py 的 step() 协程中。为了确保并发调度、老化防饥饿、内存翻译与统计指标严格确定且无竞态，每一个系统时钟滴答（Tick）严格按以下 7 个原子阶段顺序推进：")
     r.bullets([
-        "多级反馈队列（MLFQ）：内置三级就绪队列 L0（时间片 q=2）、L1（时间片 q=4）、L2（时间片 q=8）。所有新到达进程首先入队 L0，保障短作业与交互任务获得最低首次响应延迟；若某进程在当前队列耗尽整个时间片仍未结束，则降级至下一级队列（L0→L1→L2），防止长计算作业霸占 CPU；关键细节在于：若进程在时间片用完前因执行 INPUT/OUTPUT 主动进入阻塞态，当外部中断将其唤醒时，内核会将其放回原高优先级队列而非降级，从而向 I/O 密集型进程倾斜以保持高 I/O 并发度。",
-        "抢占式动态优先级调度（Dynamic Priority + Aging）：每个进程带有初始优先级 priority。每次时钟推进时，调度器比较就绪队列最高优先级进程与当前正在运行进程，若存在更高优先级进程则立即触发抢占（将当前进程退回就绪队列）；为彻底消除低优先级进程在持续高压下的「饥饿（Starvation）」隐患，内核实现了老化机制——就绪队列中进程每累计等待达到老化间隔，其动态优先级自动递增，确保任何合法作业都在有限时间内获得执行。",
+        "阶段 ① 时钟递增与新进程检入：全局时钟 tick += 1，扫描所有 arrival_tick == tick 的进程，调用 scheduler.enqueue_ready() 置入就绪队列。",
+        "阶段 ② 就绪队列等待统计与老化防饥饿：所有处于 READY 态的进程 wait_ticks += 1，并执行 scheduler.age_waiting_processes()，对长期未获调度的进程触发老化晋升。",
+        "阶段 ③ 调度器择优与抢占判定：调用 scheduler.select_next() 确定本 Tick 占用 CPU 的运行进程；若高优先级队列出现新就绪进程（或刚被外部 IRQ 唤醒），立即抢占当前运行进程并将其退回就绪队列。",
+        "阶段 ④ 取指译码与指令执行：若 CPU 非空，按 pc 取出 instructions[pc]。若为 READ/WRITE，调用 mmu.access() 完成地址翻译、TLB/页表更新与可能的缺页置换；若为 INPUT/OUTPUT，则将进程移入 BLOCKED 队列并经 interrupt.send_io_request() 向 TR1200 发出异步请求。",
+        "阶段 ⑤ 时间片扣减与进程终结检查：pc += 1 且 time_slice_remaining -= 1。若 pc == len(instructions) 且未阻塞，则调用 move_to_terminated() 释放该进程在 TLB 中的残留项并记录周转时间；否则若时间片归零，调用 on_time_slice_expired() 执行降级重排。",
+        "阶段 ⑥ 甘特图与统计快照归档：向 gantt 轨迹追加当前 Tick 运行的 PID（空闲记为 IDLE），更新 CPU 利用率、平均等待/周转时间与最近一次 MMU/IO 事件。",
+        "阶段 ⑦ WebSocket 实时广播：将完整 JSON 状态快照异步推送至所有已连接的 /ws/monitor 浏览器客户端与 TUI 终端，实现毫秒级界面同步。",
     ])
+    r.p("下表追踪了默认负载（MLFQ + 改进型 Clock）在前 10 个关键 Tick 中的真实调度与访存演进过程，直观展示了时间片轮转、TLB 命中、I/O 阻塞切换与物理帧填满后的首次页面置换：")
+    r.table(
+        ["Tick", "运行进程", "所在队列", "执行指令", "MMU / I/O 实时事件", "关键队列状态变化"],
+        [
+            ["T=1", "P1 MatrixCalc", "L0 (q=2)", "READ 0x0110", "TLB 未命中 → 缺页 → 装入 Frame #0 (VPN1)", "P1 剩 q=1"],
+            ["T=2", "P1 MatrixCalc", "L0 (q=2)", "READ 0x0118", "TLB 命中 ✓ (Frame #0, R=1)", "P1 时间片耗尽 → 降级入 L1"],
+            ["T=3", "P2 SensorDaemon", "L0 (q=2)", "INPUT sensor", "发 TCP IO_REQ 至 TR1200 → 阻塞！", "P2 转 BLOCKED（保级 L0）"],
+            ["T=4", "P3 LogAggregator", "L0 (q=2)", "READ 0x0910", "缺页 → 装入 Frame #1 (VPN9)", "P3 剩 q=1"],
+            ["T=5", "P3 LogAggregator", "L0 (q=2)", "READ 0x0914", "TLB 命中 ✓ (Frame #1, R=1)", "P3 时间片耗尽 → 降级入 L1"],
+            ["T=6", "P4 DataIndexer", "L0 (q=2)", "READ 0x0D10", "缺页 → 装入 Frame #2 (VPN13)", "P4 剩 q=1"],
+            ["T=7", "P4 DataIndexer", "L0 (q=2)", "READ 0x0D18", "TLB 命中 ✓ (Frame #2, R=1)", "P4 时间片耗尽 → 降级入 L1"],
+            ["T=8", "P5 ReportBuilder", "L0 (q=2)", "READ 0x1010", "缺页 → 装入 Frame #3 (VPN16)", "P5 剩 q=1"],
+            ["T=9", "P5 ReportBuilder", "L0 (q=2)", "READ 0x1014", "TLB 命中 ✓ (Frame #3, R=1)", "P5 降入 L1；TR1200 回传 IRQ_DONE 唤醒 P2 回 L0！"],
+            ["T=10", "P2 SensorDaemon", "L0 (抢占)", "WRITE 0x0610", "缺页 → 装入 Frame #4 (VPN6, 置 Dirty=1)", "P2 凭借 L0 优先抢占 L1 队列立即执行"],
+        ],
+    )
 
-    r.h2("3.3 请求分页 MMU、4 项 LRU 快表与改进型 Clock 四轮置换流水线")
-    r.p("虚拟内存子系统（kernel/memory.py）是 OS-Sim 的核心技术模块之一。系统将页面大小设为 256 字节，16 位虚拟地址拆为高 8 位虚拟页号 VPN 与低 8 位页内偏移 Offset；每进程维护独立页表，全局配备 4 项全相联 LRU 快表（TLB）。完整地址翻译与远程脏页写回流水线如图 3-1 所示：")
+    r.h2("3.3 双模式处理器调度器：MLFQ 降级保级与抢占式动态优先级老化")
+    r.p("kernel/scheduler.py 通过策略模式同时封装了多级反馈队列（MLFQ）与抢占式动态优先级（DYNAMIC_PRIORITY）两种工业级调度算法，且支持在监控台顶部随时热切换。两种策略的核心参数与行为差异如下表所示：")
+    r.table(
+        ["机制维度", "多级反馈队列 (MLFQ)", "抢占式动态优先级 (DYNAMIC_PRIORITY)"],
+        [
+            ["就绪队列组织", "三级队列：mlfq_queues[0..2]，时间片分别为 L0=2、L1=4、L2=8", "单就绪队列 ready_queue，按动态 priority (1~10) 降序选优"],
+            ["抢占触发条件", "每次 select_next 扫描 range(running.queue_level)，若更高优队列非空立即抢占", "若就绪队列存在 priority 严格大于当前运行进程的作业，立即抢占"],
+            ["时间片耗尽惩罚", "queue_level 逐级下沉（L0→L1→L2），时间片翻倍，降低长作业调度频率", "priority = max(1, priority - 1) 轻微降权，抑制长计算进程垄断 CPU"],
+            ["I/O 阻塞唤醒待遇", "调用 enqueue_ready(reset_to_top=False) 保留原高优层级，偏向交互/I/O 任务", "恢复就绪态并保留当前优先级，若高于正在运行进程则立刻抢占恢复"],
+            ["防饥饿老化机制", "L1/L2 队列中 wait_age 满 AGING_THRESHOLD=8 Tick 自动晋升回 L0 并重置 q=2", "就绪队列中 wait_age 每满 4 Tick 自动提权 priority = min(10, priority + 1)"],
+        ],
+    )
+    r.callout(
+        "为何 MLFQ 与动态优先级都必须配备老化（Aging）？",
+        "在多级反馈队列中，若高优先级 L0 队列源源不断涌入新创建的短作业或频繁 I/O 唤醒进程，已沉入 L2 的后台计算任务可能永远得不到 CPU；而在抢占式优先级调度中，低优先级任务（如 P5, priority=4）同样可能被高优任务无限期压制。OS-Sim 在两种策略中分别设置了 8 Tick 跨级晋升（L1/L2 → L0）与 4 Tick 优先级递增（+1）机制，并在内核日志中显式输出 AGING BOOST / PRIORITY AGING 事件，使防饥饿过程完全可见。",
+    )
+
+    r.h2("3.4 请求分页 MMU、4 项 LRU 快表一致性与三大页面置换算法剖析")
+    r.p("内存管理单元（kernel/memory.py）是操作系统虚拟内存实验的核心载体。系统固定页大小 PAGE_SIZE = 256 字节（8 位页内偏移），16 位虚拟地址按 vpn = vaddr >> 8、offset = vaddr & 0xFF 拆解。MMU 内部维护三层紧密联动的数据结构：")
+    r.bullets([
+        "物理页框表（List[Frame]）：共 num_frames 项（默认 6 帧，抖动负载 8 帧），每帧精确记录 frame_num、当前归属 pid、vpn、valid、dirty、referenced、loaded_tick（FIFO 依据）、last_access_tick（LRU 依据）以及 256 字节真实字节数组 data（支持 preview() 提取可读 UTF-8 业务标签）。",
+        "进程私有页表（PCB.page_table）：每个进程独立维护 Dict[int, PTE]，实现不同进程间相同虚拟页号（如 P1 与 P4 均访问 VPN 1）的完全物理隔离。",
+        "全局 4 项全相联 LRU 快表（MMU.tlb）：每条 TLBEntry 记录 (pid, vpn, frame_num, last_used_tick)。命中时 O(1) 更新时间戳并直接返回物理帧号；未命中回填且满 4 项时，淘汰 last_used_tick 最小的条目。",
+    ])
+    r.p("完整地址翻译、缺页中断处理、页面置换与玩客云远程脏页写回的 6 步流水线如图 3-1 所示：")
     r.figure(
         CHART_DIR / "capstone_mmu_flow.png",
         "图 3-1  OS-Sim 请求分页 MMU 地址翻译、4 项 LRU 快表与远程 128G Swap 脏页写回流水线",
-        "流水线完整展示了快速路径（TLB 命中直接拼物理地址）与慢速路径（TLB 未命中 → 查页表 → Valid=0 触发缺页中断 → 三算法选牺牲帧 → 若 Dirty=1 则经 TCP :9002 真实写回玩客云 virtual_disk.img → 换入新页并回填 TLB）。",
+        "流水线清晰区分了「快表命中快速路径」与「缺页中断慢速路径」：TLB 命中直接拼物理地址 PA = (PFN << 8) | Offset；若页表 Valid=0 则触发缺页，物理帧满时按所选算法挑出牺牲帧，若 Dirty=1 则经 TCP :9002 真实写入玩客云 virtual_disk.img，随后换入新页并同步刷新页表与 TLB。",
         width_in=5.8,
         framed=False,
     )
-    r.callout(
-        "改进型 Clock（Enhanced Clock）四轮扫描淘汰规则",
-        "相比仅看装入顺序的 FIFO 与不区分脏净页的 LRU，OS-Sim 实现的改进型 Clock 综合访问位 R 与修改位 D 进行四轮环形扫描："
-        "① 第 1 轮找 (R=0, D=0) 干净未访问页（不修改任何标志位），命中直接淘汰，零磁盘写回开销；"
-        "② 第 2 轮找 (R=0, D=1) 脏未访问页，同时将扫描过的页面 R 位置 0；"
-        "③ 若仍未命中，重复第 1 轮（此时所有页 R 均已清零，优先淘汰原本 R=1 的干净页）；"
-        "④ 重复第 2 轮（必命中）。实测该策略在抖动负载下使远程 Swap 写盘次数直降 33.3%。",
-    )
-
-    r.h2("3.4 玩客云 128G 远程 Swap 块设备协议与磁盘槽位映射")
-    r.p("当发生页面置换且牺牲帧 Dirty=1 时，kernel/disk.py 不再仅仅在本地内存里做个标记，而是通过自定义轻量 TCP 块设备协议将 256 字节真实页数据写入玩客云 WS1608（192.168.1.158:9002）外接 128G 硬盘上的 /mnt/data/virtual_disk.img。页槽偏移计算公式为 offset = (pid × 32 + vpn) × 256，确保不同进程的同号虚拟页在磁盘上完全隔离互不覆盖。若远程节点离线，驱动会自动无缝降级至本地 virtual_disk.img，保障单机演示也能零报错运行。")
+    r.p("在工程实现中，MMU 特别处理了容易被初学者忽略的「TLB 一致性（Coherency）」问题：当物理帧 Frame #k 中的旧页面 (evict_pid, evict_vpn) 被置换淘汰时，内核不仅将原进程页表项 PTE.valid 置为 False，还必须立刻调用 _invalidate_tlb_entry(evict_pid, evict_vpn) 清除快表中对应的陈旧映射；当某进程终止退出时，调用 flush_tlb(pid) 彻底清理其残留快表项，从根源杜绝跨进程地址误译。")
+    r.p("对于物理帧已满时的牺牲帧选择（_select_victim_frame），OS-Sim 严格实现了 FIFO、LRU 与改进型 Clock 三种置换算法，其底层数据结构与淘汰逻辑对比如下：")
     r.table(
-        ["TCP 协议命令", "请求报文格式", "玩客云底层执行动作与返回值"],
+        ["置换算法", "核心数据结构与判定依据", "是否区分脏/净页", "算法特点与工程权衡"],
         [
-            ["WRITE_PAGE", "WRITE_PAGE <pid> <vpn> <b64_256B>", "定位 virtual_disk.img 对应 256B 槽位，写入并 fsync 落盘，返回 OK"],
-            ["READ_PAGE", "READ_PAGE <pid> <vpn>", "从对应槽位读取 256B 原始页数据并以 Base64 编码回传内核装入物理帧"],
-            ["SYS_INFO", "SYS_INFO", "实时采集 /mnt/data 128G 硬盘占用、/proc/meminfo 内存与 ARM SoC 温度"],
-            ["FILE_LIST / PUT / GET / DEL", "FILE_* <name> [b64]", "直连 /mnt/data/os_sim_files/，同时赋能 MuyokOS 128G 无线云盘与流式媒体"],
+            ["FIFO\n(先进先出)", "维护 _fifo_queue 装入顺序队列，淘汰最早装入物理帧（loaded_tick 最小）", "否", "实现最简 O(1)，但无视页面访问频率，可能误删热页并引发 Belady 异常"],
+            ["LRU\n(最近最久未用)", "每次读写更新 frame.last_access_tick = tick，淘汰时间戳最小帧", "否", "紧贴时间局部性，属堆栈算法永无 Belady 异常，但同样未规避脏页写盘代价"],
+            ["改进型 Clock\n(Enhanced Clock)", "环形指针 clock_hand + 四轮扫描 (pass 0~3)，综合检查 (referenced, dirty)", "是 ✓\n(优先淘汰干净页)", "第 1 轮找 (0,0) 不清 R；第 2 轮找 (0,1) 且扫过清 R；第 3 轮找 (0,0)；第 4 轮必中 (0,1)。实测将远程 Swap 写盘次数直降 33.3%"],
         ],
     )
 
-    r.h2("3.5 Cudy TR1200 OpenWrt 真实网络 I/O 中断闭环与时序剖析")
-    r.p("在真实操作系统中，磁盘与网卡 I/O 是完全异步的——CPU 发出 I/O 命令后立即切换运行其他进程，待外设完成操作后通过中断引脚通知 CPU。OS-Sim 通过 Mac mini（:9001 中断监听）与 Cudy TR1200 OpenWrt 路由器（:9000 外设监听）完整复刻了这一异步硬件中断闭环，同时整合了玩客云 Swap 与 ESP32-S3 物理按键联动，全系统四设备交互时序如图 3-2 所示：")
+    r.h2("3.5 玩客云 128G 远程 Swap 块设备协议、页槽寻址与容错降级")
+    r.p("为使虚拟内存的「脏页写回外存」不再是空洞的计数器加 1，本系统在玩客云 WS1608（192.168.1.158，Armbian + 外接 128G 硬盘挂载于 /mnt/data）上部署了由 systemd 持久化托管的远程块设备守护进程 io_device/swap_daemon.py（监听 TCP :9002）。当 MMU 淘汰一个 Dirty=1 的物理页框时，kernel/disk.py 按确定性公式计算磁盘物理字节偏移：")
+    r.callout(
+        "远程 Swap 磁盘页槽寻址与内容可读性设计",
+        "磁盘槽位字节偏移公式：byte_offset = (pid × 32 + vpn) × 256（每页严格定长 256 字节，每进程预留 32 个连续页槽，彻底隔离不同进程的同号虚拟页）。"
+        "同时，WRITE 指令写入页帧的 256B 数据头部会编码清晰 UTF-8 标签（如「P1:MatrixCalc|VPN=2|T=10|DIRTY」），写入 /mnt/data/virtual_disk.img 后执行 flush+fsync 落盘，在玩客云上执行 strings /mnt/data/virtual_disk.img 即可直接肉眼验证真实落盘的脏页记录！",
+    )
+    r.table(
+        ["TCP 协议命令", "请求报文格式", "玩客云底层执行动作与返回值"],
+        [
+            ["WRITE_PAGE", "WRITE_PAGE <pid> <vpn> <b64_256B>", "按槽位偏移写入 256B 原始字节至 /mnt/data/virtual_disk.img 并 fsync，返回 OK"],
+            ["READ_PAGE", "READ_PAGE <pid> <vpn>", "从对应槽位读取 256B 数据并 Base64 编码回传内核，缺页调入时恢复原脏页数据"],
+            ["SYS_INFO", "SYS_INFO", "实时采集 /mnt/data 128G 磁盘余量、/proc/meminfo 内存与 ARM SoC 芯片温度"],
+            ["FILE_LIST / PUT / GET / DEL", "FILE_* <name> [b64]", "直接操作 /mnt/data/os_sim_files/，同时支撑 MuyokOS 128G 无线云盘与流式播放"],
+        ],
+    )
+    r.p("此外，VirtualDisk 驱动内置了健壮的容错降级机制：若未配置 OS_SIM_SWAP_HOST 或远程玩客云临时断电离线，驱动会在超时捕获后自动透明切换至本地 ./virtual_disk.img 镜像文件继续读写，保证任何网络环境下 OS-Sim 内核都能零崩溃运行。")
+
+    r.h2("3.6 Cudy TR1200 OpenWrt 真实网络 I/O 中断闭环与时序剖析")
+    r.p("在真实计算机体系结构中，CPU 与外部设备（磁盘、网卡、打印机）通过异步中断线解耦，避免处理器在慢速 I/O 期间空转。OS-Sim 通过 kernel/interrupt.py 构建了完整的跨机异步 TCP 中断闭环：")
+    r.bullets([
+        "内核侧双工通道：一方面作为异步 TCP 客户端向 Cudy TR1200（192.168.1.150:9000）发送 JSON 格式 IO_REQ（含 pid、device、data、callback_host、callback_port=9001）；另一方面在本地 0.0.0.0:9001 启动 AsyncIO TCP 服务端持续监听外部 IRQ_DONE 回调。",
+        "路由器侧极简守护（io_device/router_io_daemon.sh）：受限于 TR1200 仅 16MB NOR 闪存无法安装 Python，我们采用仅 100KB 的 socat 搭配 OpenWrt 原生 Ash Shell 实现：每当 9000 端口收到 IO_REQ，立刻操作 /sys/class/leds 触发路由器物理 LED 闪烁，实时读取 /proc/loadavg、/sys/class/net/br-lan/statistics/rx_bytes 与 /proc/net/arp 在线主机数（实测回传 load=0.13 rx=571323B clients=6），经过 1 秒模拟外设处理延时后主动连接 Mac mini 的 9001 端口回发 IRQ_DONE。",
+        "中断响应与唤醒：内核 9001 端口收到 IRQ_DONE 后立即触发 engine.handle_irq()，将对应 PID 从 BLOCKED 队列移回 READY 队列（MLFQ 保持原高优层级），并将真实路由遥测写入内核日志与前端拓扑卡片。",
+    ])
     r.figure(
         CHART_DIR / "capstone_irq_seq.png",
         "图 3-2  四设备异构硬件真实异步 TCP 中断、远程 Swap 落盘与 ESP32-S3 双向联动时序图",
@@ -561,58 +650,59 @@ def build_polished_capstone() -> Tuple[Path, int]:
         framed=False,
     )
 
-    r.h2("3.6 OS-Sim 五大视图与多运行态实景截图逐图精解")
-    r.p("OS-Sim 监控台通过 WebSocket（/ws/monitor）毫秒级同步内核快照，采用清晰的五大功能标签页组织复杂状态，避免信息堆砌。以下 8 张实景截图全面呈现了内核在各类调度策略、内存压力与外部中断下的真实表现：")
+    r.h2("3.7 OS-Sim 五大视图与多运行态实景截图逐图精解")
+    r.p("OS-Sim 监控台（monitor_ui/index.html）通过 WebSocket（/ws/monitor）毫秒级同步内核状态，采用五大独立功能标签页清晰分层展示复杂内核数据，避免一屏堆砌。以下 7 张全屏高清实景截图逐一验证了内核全部关键机制：")
 
     r.figure(
         SS_DIR / "ossim_1_overview_mlfq.png",
         "图 3-3  OS-Sim「总览与设备拓扑」：MLFQ 三级就绪队列 + 5 进程 PCB 状态表与四机物理拓扑",
-        "顶部清晰展示 Mac mini 内核主机、Cudy TR1200 路由器与玩客云 128G 外存的实时在线拓扑与连接状态；中部 KPI 卡片动态统计系统时钟 Tick、CPU 利用率、TLB 命中率、缺页次数与脏页写回；下方实时展现 MLFQ L0/L1/L2 三级队列、BLOCKED 阻塞队列以及全部 5 个进程的 PCB 详情（优先级、PC 进度、当前指令与等待/周转时间）。",
+        "顶部 SVG 拓扑图实时标注 Mac mini 内核主机、Cudy TR1200 路由器与玩客云 128G 外存的在线与工作状态；中部 KPI 指标卡实时刷新系统时钟 Tick、CPU 利用率、TLB 命中率、缺页率与脏页写回次数；下方同步呈现 MLFQ L0(q=2)/L1(q=4)/L2(q=8) 三级队列、BLOCKED 队列及 5 个进程的完整 PCB 状态表（优先级、PC 进度、指令与周转统计）。",
     )
     r.figure(
         SS_DIR / "ossim_6_dynprio_lru.png",
         "图 3-4  OS-Sim 热切换至「抢占式动态优先级调度 + LRU 页面置换」实时运行截图",
-        "在顶部工具栏将调度器切换为 DYNAMIC_PRIORITY、置换算法切换为 LRU 并重置步进后，调度区立即切换为优先级就绪队列视图，实时反映高优先级抢占与等待老化递增过程，证明双调度算法均可在运行时无缝热切换。",
+        "通过顶部下拉框将调度器热切换为 DYNAMIC_PRIORITY、置换算法切换为 LRU 后，调度面板自动切换为动态优先级就绪视图，高优先级进程抢占低优先级进程与等待老化递增行为清晰可见，验证了双调度器无缝切换能力。",
     )
     r.figure(
         SS_DIR / "ossim_2_memory_tlb.png",
         "图 3-5  OS-Sim「内存与页表」专属视图：物理页框 (V/D/R)、4 项 LRU 快表 (TLB) 与进程私有页表",
-        "本视图直击虚拟内存教学核心：左侧直观绘制全部物理页框卡片，标注当前驻留的进程 PID、虚拟页号 VPN、有效位 V、脏位 D（写操作置 1 高亮）与访问位 R，并标出 Clock 扫描指针位置；右侧同步展示 4 项全相联 LRU 快表（TLB）的实时缓存条目与各进程私有页表映射明细。",
+        "本视图完整揭开虚拟内存黑盒：左侧逐帧展示 6 个物理页框卡片，标明当前驻留的 PID、VPN、有效位 V、脏位 D（WRITE 指令置 1 高亮）、访问位 R、Clock 扫描指针以及页内 UTF-8 业务数据预览；右侧同步呈现 4 项全相联 LRU 快表（TLB）缓存条目与各进程私有页表映射明细。",
     )
     r.figure(
         SS_DIR / "ss_ossim_thrash.png",
         "图 3-6  OS-Sim 8 帧抖动基准负载 (Thrashing) 高频缺页与脏页写回实时监控截图",
-        "切换至专为拉开算法差距设计的 8 帧抖动负载后，系统在短时间内触发密集的缺页中断与页面置换，配合远程玩客云 Swap 统计可直观观察内存颠簸（Thrashing）对缺页率与外存 I/O 负载的冲击。",
+        "切换至 8 帧抖动基准负载后，多进程工作集总和超过物理内存容量，画面直观捕捉到高频缺页中断、密集页面置换与远程 Swap 脏页写回飙升的典型系统抖动（Thrashing）现象。",
     )
     r.figure(
         SS_DIR / "ossim_7_io_blocked_tr1200.png",
         "图 3-7  OS-Sim I/O 密集型负载：多进程进入 BLOCKED 阻塞队列等待 TR1200 路由器真实 TCP 中断",
-        "在 io_intensive_workload 下，多个进程连续发起 INPUT/OUTPUT 指令后被挂入 BLOCKED 队列，顶部路由器拓扑节点同步显示等待中断的 PID 计数；此时 CPU 不会空等，而是立即调度其余就绪进程继续执行，待 TR1200 闪灯回传 IRQ_DONE 后阻塞进程瞬间被唤醒。",
+        "在 io_intensive_workload 下，多个进程连续发起 INPUT/OUTPUT 后挂入 BLOCKED 队列，顶部路由器拓扑节点同步亮起等待中断 PID 计数；期间 CPU 立即切走执行其他就绪进程，收到 TR1200 的 IRQ_DONE 后阻塞进程瞬间回归就绪，完美演示异步 I/O 并发增益。",
     )
     r.figure(
         SS_DIR / "ossim_4_kernel_logs.png",
         "图 3-8  OS-Sim「内核日志」专属视图：逐 Tick 记录调度、TLB 命中、缺页置换与 IRQ 唤醒明细",
-        "按时间倒序精确记录每一个系统时钟 Tick 内发生的全部底层微事件，包括「调度选中哪个 PID」「哪条虚拟地址命中/未命中 TLB」「淘汰了哪个进程的脏页并写回 virtual_disk.img」「收到 TR1200 的 IRQ_DONE 唤醒哪个进程」，使整个内核执行过程 100% 透明可审计。",
+        "按时间轴精确审计每一个 Tick 内的全部内核微事件，涵盖调度切换、老化晋升（AGING BOOST）、TLB 命中/未命中、缺页置换（标明牺牲页与是否脏写回）以及外部 TR1200 IRQ_DONE 唤醒记录，具备极强可追溯性。",
     )
     r.figure(
         SS_DIR / "ossim_5_homelab_tools.png",
         "图 3-9  OS-Sim「实用工具」专属视图：玩客云 128G 远程外存状态、NAS 文件管理与 TR1200 物理 LED 巡检",
-        "直接打通真实硬件外设管理：左侧实时读取玩客云 128G 硬盘占用、可用内存与 ARM SoC 温度，并支持直接向 128G 盘上传/下载文件；右侧支持一键向 TR1200 发送物理 LED 闪烁指令并回显路由器实时采集的负载与 ARP 在线终端遥测回执。",
+        "将操作系统存储与设备管理延伸至真实硬件操作：左侧实时读取玩客云 128G 硬盘容量、可用内存与芯片温度，支持文件直传与下载；右侧支持一键闪烁 TR1200 路由器物理 LED 并回显路由器实时负载、流量与在线终端数。",
     )
 
-    r.h2("3.7 OS-Sim 内核 REST API 与 WebSocket 实时广播协议规范")
-    r.p("OS-Sim 内核采用控制面与展示面彻底分离的设计，通过以下标准化接口同时支撑 Web 监控台、终端字符 TUI（monitor_ui/tui_app.py）以及 ESP32-S3 硬件控制台：")
+    r.h2("3.8 OS-Sim 内核 REST API、WebSocket 广播与快照结构规范")
+    r.p("OS-Sim 内核通过解耦的 RESTful API 与 WebSocket 推送通道，同时驱动 Web 五标签监控台、字符终端 TUI（monitor_ui/tui_app.py）及 ESP32-S3 硬件联动控制器。每次广播的快照 JSON 包含 tick、running、scheduler、mmu、last_mmu_event、last_io_payload、processes、gantt、logs 与 summary 共 10 个顶层字段，全部控制接口规范如下：")
     r.table(
-        ["接口路径", "协议方法", "核心功能与调用方"],
+        ["接口路径", "协议方法", "核心参数与功能语义"],
         [
-            ["/api/state", "GET", "获取当前完整内核快照（Tick、调度队列、PCB、页表、TLB、物理帧、甘特图与指标），供监控台与 ESP32 自动灯效轮询"],
-            ["/api/control/step", "POST", "单步推进内核 1 个 Tick 并向所有 WebSocket 客户端广播新快照"],
-            ["/api/control/start / pause", "POST", "启动或暂停内核异步时钟循环（受 ESP32 遥控模式与网页按钮共同控制）"],
+            ["/api/state", "GET", "获取当前完整内核快照（10 大顶层字段），供前端初始化与 ESP32 0.6s 自动灯效同步"],
+            ["/api/control/step", "POST", "单步推进内核 1 个时钟 Tick，执行完整 7 步流水线并广播新快照"],
+            ["/api/control/start / pause", "POST", "启动或暂停内核异步自动时钟循环（支持快捷键 Space 与 ESP32 讲台遥控）"],
             ["/api/control/reset", "POST", "热切换工作负载、页面置换算法（FIFO/LRU/CLOCK）与调度策略（MLFQ/DYNAMIC_PRIORITY）"],
-            ["/api/process/spawn", "POST", "运行时动态注入新进程（支持网页弹窗与 ESP32-S3 物理 BOOT 键实时创建 ESP32-IRQ-N）"],
-            ["/api/compare", "GET", "离线同条件运行 FIFO/LRU/CLOCK 全部算法并返回完整横向对比 JSON，支持导出 CSV/Markdown"],
-            ["/api/irq", "POST", "手动或外部设备注入中断事件，唤醒对应 BLOCKED 进程"],
-            ["/ws/monitor", "WebSocket", "全双工实时状态推送总线，每个 Tick 或外部中断到达后 10ms 内同步更新所有在线监控页面"],
+            ["/api/control/speed", "POST", "在线无极调节时钟周期（50ms ~ 3000ms），兼顾慢放讲解与快速跑完"],
+            ["/api/process/spawn", "POST", "运行时动态注入新进程（支持网页弹窗与 ESP32-S3 BOOT 键实时创建 ESP32-IRQ-N）"],
+            ["/api/compare", "GET", "在不干扰实时会话的前提下，离线同条件跑完 FIFO/LRU/CLOCK 并返回横向对比指标"],
+            ["/api/irq", "POST", "支持手动或外部设备注入中断事件，触发 handle_irq() 唤醒阻塞进程"],
+            ["/ws/monitor", "WebSocket", "全双工实时状态推送总线，每个 Tick 或外部 IRQ 到达后 10ms 内刷新所有在线监控端"],
         ],
     )
 

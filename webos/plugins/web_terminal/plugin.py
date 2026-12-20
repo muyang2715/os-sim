@@ -77,6 +77,10 @@ def _set_winsize(fd: int, rows: int, cols: int) -> None:
 
 @router.websocket("/ws")
 async def terminal_ws(ws: WebSocket, target: str = "local"):
+    from webos.auth import COOKIE_NAME, verify_session_token
+    if not verify_session_token(ws.cookies.get(COOKIE_NAME)):
+        await ws.close(code=4401)
+        return
     await ws.accept()
     loop = asyncio.get_running_loop()
 

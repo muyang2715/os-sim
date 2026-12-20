@@ -386,6 +386,9 @@
       <span class="tb-status"><span id="dotRt" class="s-dot"></span><span id="tbRouter">TR1200</span></span>
       <span class="tb-sep"></span>
       <span id="tbClock" style="font-weight:500; color:var(--text);">--:--</span>
+      <span class="tb-sep"></span>
+      <button class="tb-btn" style="padding:2px 7px;font-size:11px;" onclick="openPwdModal()" title="修改登录密码">🔑</button>
+      <button class="tb-btn" style="padding:2px 8px;font-size:11px;" onclick="lockScreen()" title="锁定桌面并退出登录">🔒 锁屏</button>
     </div>
   </div>
 
@@ -425,6 +428,22 @@
     </div>
 
     <div class="dock" id="dock"></div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div class="folder-bg" id="pwdBg" onclick="if(event.target===this)closePwdModal()">
+    <div class="folder-modal" style="width:360px;">
+      <div class="folder-hd">
+        <div class="folder-title">修改登录密码</div>
+        <button class="ui-btn" style="padding:2px 8px;font-size:11px;" onclick="closePwdModal()">关闭</button>
+      </div>
+      <div style="display:grid;gap:10px;">
+        <input class="ui-in" id="oldPwdIn" type="password" placeholder="当前密码" />
+        <input class="ui-in" id="newPwdIn" type="password" placeholder="新密码（至少 4 位）" />
+        <button class="ui-btn pri" onclick="submitChangePwd()">确认修改</button>
+        <div id="pwdMsg" style="font-size:12px;min-height:16px;color:#86efac;"></div>
+      </div>
+    </div>
   </div>
 
   <!-- Folder Modal -->
@@ -790,6 +809,32 @@
         }
       }
       return entries;
+    }
+
+    async function lockScreen() {
+      try { await fetch("/api/auth/logout", { method: "POST" }); } catch (e) {}
+      window.location.replace("/login");
+    }
+    function openPwdModal() {
+      document.getElementById("oldPwdIn").value = "";
+      document.getElementById("newPwdIn").value = "";
+      document.getElementById("pwdMsg").textContent = "";
+      document.getElementById("pwdBg").classList.add("open");
+    }
+    function closePwdModal() { document.getElementById("pwdBg").classList.remove("open"); }
+    async function submitChangePwd() {
+      const msg = document.getElementById("pwdMsg");
+      const r = await fetch("/api/auth/password", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({
+          old_password: document.getElementById("oldPwdIn").value,
+          new_password: document.getElementById("newPwdIn").value,
+        }),
+      });
+      const d = await r.json();
+      msg.style.color = d.ok ? "#86efac" : "#fca5a5";
+      msg.textContent = d.detail || (d.ok ? "修改成功" : "修改失败");
+      if (d.ok) setTimeout(closePwdModal, 900);
     }
 
     function openFolder(fid) {

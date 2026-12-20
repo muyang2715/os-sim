@@ -8,6 +8,20 @@ from webos.app import create_webos_app
 def test_webos_desktop_plugins_drive_and_wol() -> None:
     app = create_webos_app(swap_host="", router_host="127.0.0.1")
     with TestClient(app) as client:
+        # 1. Unauthenticated requests must be blocked
+        unauth_root = client.get("/", follow_redirects=False)
+        assert unauth_root.status_code == 302 and unauth_root.headers["location"] == "/login"
+        assert client.get("/api/plugins").status_code == 401
+        assert client.get("/login").status_code == 200
+
+        # 2. Wrong password rejected
+        bad = client.post("/api/auth/login", json={"username": "admin", "password": "wrong"})
+        assert bad.status_code == 401
+
+        # 3. Valid login issues HttpOnly session cookie
+        ok_login = client.post("/api/auth/login", json={"username": "admin", "password": "muyok403"})
+        assert ok_login.status_code == 200 and ok_login.json()["ok"] is True
+
         idx = client.get("/")
         assert idx.status_code == 200
         assert "MuyokOS" in idx.text

@@ -13,11 +13,21 @@ from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from kernel.disk import VirtualDisk
+from webos.auth import (
+    COOKIE_NAME,
+    INTERNAL_TOKEN,
+    SESSION_TTL,
+    change_password,
+    create_session_token,
+    load_auth_store,
+    verify_credentials,
+    verify_session_token,
+)
 
 WEBOS_ROOT = Path(__file__).resolve().parent
 PLUGINS_DIR = WEBOS_ROOT / "plugins"
@@ -33,6 +43,16 @@ class UploadBody(BaseModel):
 class WolRequest(BaseModel):
     mac: str
     broadcast: str = "255.255.255.255"
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+
+
+class ChangePasswordRequest(BaseModel):
+    old_password: str
+    new_password: str
 
 
 def send_magic_packet(mac: str, broadcast: str = "255.255.255.255", port: int = 9) -> None:
@@ -82,6 +102,32 @@ def create_webos_app(
     router_port: int = 9000,
 ) -> FastAPI:
     app = FastAPI(title="MyOS Personal WebOS", version="1.0.0")
+    load_auth_store()
+
+    PUBLIC_PATHS = {
+        "/login",
+        "/api/auth/login",
+        "/api/auth/logout",
+        "/api/auth/status",
+        "/api/wallpaper",
+        "/api/plugins/esp32_hub/ingest",
+        "/api/plugins/esp32_hub/poll",
+    }
+
+    @app.middleware("http")
+    async def auth_guard(request: Request, call_next):
+        path = request.url.path
+        if request.method == "OPTIONS" or path in PUBLIC_PATHS:
+            return await call_next(request)
+        if request.headers.get("X-Muyok-Internal") == INTERNAL_TOKEN:
+            return await call_next(request)
+        token = request.cookies.get(COOKIE_NAME)
+        if verify_session_token(token):
+            return await call_next(request)
+        if path.startswith("/api/"):
+            return JSONResponse({"detail": "未登录或会话已过期，请先登录 MuyokOS"}, status_code=401)
+        return RedirectResponse(url="/login", status_code=302)
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
@@ -116,6 +162,54 @@ def create_webos_app(
                     app.include_router(router, prefix=f"/api/plugins/{pdir.name}", tags=[f"plugin:{pdir.name}"])
 
     app.mount("/plugins", StaticFiles(directory=str(PLUGINS_DIR), html=True), name="plugins")
+
+    @app.get("/login")
+    async def login_page(request: Request):
+        if verify_session_token(request.cookies.get(COOKIE_NAME)):
+            return RedirectResponse(url="/", status_code=302)
+        return FileResponse(STATIC_DIR / "login.html")
+
+    @app.get("/api/auth/status")
+    async def auth_status(request: Request):
+        user = verify_session_token(request.cookies.get(COOKIE_NAME))
+        return {"authenticated": bool(user), "username": user or ""}
+
+    @app.post("/api/auth/login")
+    async def auth_login(req: LoginRequest, request: Request):
+        cip = request.client.host if request.client else "127.0.0.1"
+        ok, msg = verify_credentials(req.username, req.password, cip)
+        if not ok:
+            return JSONResponse({"ok": False, "detail": msg}, status_code=401)
+        token = create_session_token(req.username.strip())
+        resp = JSONResponse({"ok": True, "username": req.username.strip()})
+        resp.set_cookie(
+            key=COOKIE_NAME,
+            value=token,
+            httponly=True,
+            samesite="lax",
+            max_age=SESSION_TTL,
+            path="/",
+        )
+        return resp
+
+    @app.post("/api/auth/logout")
+    async def auth_logout():
+        resp = JSONResponse({"ok": True})
+        resp.delete_cookie(COOKIE_NAME, path="/")
+        return resp
+
+    @app.post("/api/auth/password")
+    async def auth_change_password(req: ChangePasswordRequest, request: Request):
+        user = verify_session_token(request.cookies.get(COOKIE_NAME))
+        if not user:
+            raise HTTPException(status_code=401, detail="Unauthorized")
+        ok, msg = change_password(req.old_password, req.new_password)
+        if not ok:
+            return JSONResponse({"ok": False, "detail": msg}, status_code=400)
+        new_token = create_session_token(user)
+        resp = JSONResponse({"ok": True, "detail": msg})
+        resp.set_cookie(key=COOKIE_NAME, value=new_token, httponly=True, samesite="lax", max_age=SESSION_TTL, path="/")
+        return resp
 
     @app.get("/")
     async def desktop_index():

@@ -5,3 +5,5 @@ __pycache__/
 virtual_disk.img
 *.img
 .DS_Store
+webos/data/auth.json
+webos/data/ai_agent_config.json

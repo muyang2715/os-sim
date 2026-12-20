@@ -58,8 +58,11 @@ def _save_cfg(cfg: Dict[str, Any]) -> None:
 
 
 def _local_json(url: str, method: str = "GET", payload: Optional[Dict[str, Any]] = None, timeout: float = 4.0) -> Any:
+    from webos.auth import INTERNAL_TOKEN
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
-    headers = {"Content-Type": "application/json"} if payload is not None else {}
+    headers = {"X-Muyok-Internal": INTERNAL_TOKEN}
+    if payload is not None:
+        headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
         with _LOCAL_OPENER.open(req, timeout=timeout) as resp:

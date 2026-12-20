@@ -910,6 +910,16 @@
     window.addEventListener("DOMContentLoaded", () => {
       document.getElementById("wsUrl").value = defaultWsUrl();
       connectWS();
+      const q = new URLSearchParams(window.location.search);
+      const tab = q.get("tab");
+      if (tab && document.getElementById("tab-" + tab)) {
+        const btn = Array.from(document.querySelectorAll(".seg-tab")).find(b => (b.getAttribute("onclick") || "").includes(`'${tab}'`));
+        if (btn) switchTab(tab, btn);
+        if (tab === "homelab") refreshHomelab();
+        if (tab === "compare" && q.get("run_compare") === "1" && typeof runCompare === "function") {
+          setTimeout(() => runCompare(), 450);
+        }
+      }
     });
   </script>
 </body>

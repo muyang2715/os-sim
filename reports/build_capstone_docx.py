@@ -129,10 +129,15 @@ def build_capstone_no_code_padding() -> tuple[Path, int]:
     ])
     r.h2("3.4 Cudy TR1200 OpenWrt 真实网络 I/O 中断闭环")
     r.p("内核通过 kernel/interrupt.py 在本机 0.0.0.0:9001 建立异步 TCP 中断监听服务。当进程执行 INPUT 或 OUTPUT 指令时，内核将其挂入 BLOCKED 队列并向 Cudy TR1200（192.168.1.150:9000）发送 JSON 报文 IO_REQ。路由器上部署了基于 100KB socat 与纯 Ash Shell 的轻量守护脚本 router_io_daemon.sh：收到 IO_REQ 后闪烁路由器物理指示灯，采集真实的 /proc/loadavg、网卡收发字节数与 ARP 在线终端数（实测回传 load=0.13 rx=571323B clients=6），再将 IRQ_DONE 发回 9001 端口，唤醒对应 PID 回归就绪队列。")
-    r.h2("3.5 OS-Sim 双负载实时运行实景截图")
-    r.p("图 3-1 展示了 OS-Sim 在标准 5 进程负载下采用 MLFQ + 改进型 Clock 算法的实时运行画面，顶部四设备拓扑、调度队列、PCB 状态表与物理页框一目了然；图 3-2 展示了切换至 8 帧抖动基准负载（thrashing_workload）+ LRU 算法时高频缺页、页面置换与脏页写回的动态实景：")
-    r.image(SS_DIR / "ss_ossim.png", "图 3-1  OS-Sim 标准 5 进程负载 (MLFQ + Clock) 实时监控台截图", 5.8)
-    r.image(SS_DIR / "ss_ossim_thrash.png", "图 3-2  OS-Sim 抖动基准负载 (Thrashing 8 帧 + LRU) 高频缺页与置换实时截图", 5.8)
+    r.h2("3.5 OS-Sim 核心内核全模块实时运行实景（总览、调度、MMU、日志与外部中断）")
+    r.p("OS-Sim 监控台通过 WebSocket（/ws/monitor）与内核实时双向同步，分为「总览与设备拓扑」「内存与页表」「甘特图与算法对比」「内核日志」与「实用工具」五大核心视图。以下 7 张实景截图逐一验证了实践指导书要求的全部内核机制：")
+    r.image(SS_DIR / "ossim_1_overview_mlfq.png", "图 3-1  OS-Sim「总览与设备拓扑」：MLFQ 三级队列 (L0/L1/L2) + 5 进程 PCB 状态表与四机物理拓扑", 5.8)
+    r.image(SS_DIR / "ossim_6_dynprio_lru.png", "图 3-2  OS-Sim 热切换至「抢占式动态优先级调度 + LRU 页面置换」实时运行截图", 5.8)
+    r.image(SS_DIR / "ossim_2_memory_tlb.png", "图 3-3  OS-Sim「内存与页表」视图：物理页框 (V/D/R 标志位)、4 项 LRU 快表 (TLB) 与进程私有页表", 5.8)
+    r.image(SS_DIR / "ss_ossim_thrash.png", "图 3-4  OS-Sim 8 帧抖动基准负载 (Thrashing) 高频缺页中断与脏页写回实时监控截图", 5.8)
+    r.image(SS_DIR / "ossim_7_io_blocked_tr1200.png", "图 3-5  OS-Sim I/O 密集型负载：进程进入 BLOCKED 阻塞队列等待 TR1200 路由器真实 TCP 中断截图", 5.8)
+    r.image(SS_DIR / "ossim_4_kernel_logs.png", "图 3-6  OS-Sim「内核日志」视图：逐 Tick 记录调度切换、TLB 命中、缺页置换、脏页落盘与 IRQ 唤醒明细", 5.8)
+    r.image(SS_DIR / "ossim_5_homelab_tools.png", "图 3-7  OS-Sim「实用工具」视图：玩客云 128G 远程外存状态、NAS 文件管理与 TR1200 物理 LED 巡检回执", 5.8)
 
     r.h2("3.6 OS-Sim 内核 REST API 与 WebSocket 实时广播协议")
     r.p("OS-Sim 内核遵循控制面与展示面分离的微内核设计思想，通过标准化 HTTP REST 与 WebSocket 接口向外暴露完整内核控制能力，既服务于 Web 监控台与 CLI TUI，也为 ESP32-S3 物理按键联动提供低延迟调用通道：")
@@ -180,6 +185,7 @@ def build_capstone_no_code_padding() -> tuple[Path, int]:
     r.h2("4.3 物理按键三种联动模式与实机联调效果")
     r.p("在 ESP32-S3 外设控制台中，用户可根据演示需要随时切换按下板载 BOOT 物理键对 OS-Sim 的触发行为：① 默认「动态注入硬件进程」模式，每按一次在内核中实时创建名为 ESP32-IRQ-N 的高优先级进程（含 READ/WRITE/OUTPUT 指令）并立刻参与调度；②「手动时钟脉冲」模式，将物理按钮变为 CPU 外部单步时钟源；③「讲台遥控器」模式，一键启动或暂停内核。实机联调中已成功观测到按键触发 PID #6 注入、Tick 推进至 #40 且板载 RGB 同步变蓝的完整硬件闭环。")
     r.image(SS_DIR / "ss_esp32.png", "图 4-1  MuyokOS「ESP32-S3 外设」实时硬件控制台与 OS-Sim 双向联动界面截图", 5.8)
+    r.image(SS_DIR / "ossim_8_esp32_spawn_pid6.png", "图 4-2  按下 ESP32-S3 物理 BOOT 键后，OS-Sim 实时动态注入高优先级进程 PID #6 (ESP32-IRQ-1) 实景截图", 5.8)
 
     # ===================== 第 5 章 =====================
     r.h1("第 5 章  MuyokOS 个人桌面架构与全套原生实用系统应用实景", new_page=True)
@@ -250,7 +256,8 @@ def build_capstone_no_code_padding() -> tuple[Path, int]:
     rows_t = [[x["algorithm"], str(x["total_ticks"]), f"{x['tlb_hit_rate']:.2f}%", str(x["page_faults"]),
                f"{x['page_fault_rate']:.2f}%", str(x["page_replacements"]), str(x["dirty_writebacks"])] for x in cmp_data["thrashing"]]
     r.table(["抖动基准 (8帧)", "总Tick", "TLB命中率", "缺页次数", "缺页率", "置换次数", "脏页写回"], rows_t)
-    r.image(CHART_DIR / "capstone_ossim.png", "图 7-1  OS-Sim 多页面置换算法在 Thrashing 8 帧基准负载下的性能对比柱状图", 5.7)
+    r.image(SS_DIR / "ossim_3_compare_gantt.png", "图 7-1  OS-Sim「甘特图与算法对比」实景截图：CPU 调度甘特图 + FIFO / LRU / Clock 一键对比结果", 5.8)
+    r.image(CHART_DIR / "capstone_ossim.png", "图 7-2  OS-Sim 多页面置换算法在 Thrashing 8 帧基准负载下的性能对比柱状图", 5.7)
     r.p("深度剖析：在 6 帧标准负载下，改进型 Clock 将脏页写回远程磁盘的次数从 FIFO/LRU 的 8 次降至 7 次；在 8 帧抖动负载下，改进型 Clock 同时实现最低缺页次数（14 次）、最低置换次数（6 次）、最低脏页写回次数（2 次，较 FIFO/LRU 下降 33.3%）以及更高的 TLB 命中率（21.74% vs FIFO 的 17.39%），有力证明了综合考量访问位 R 与修改位 D 在远程 Swap 高延迟场景下的工程优势。")
 
     r.h2("7.2 全链路自动化单元测试验证 (pytest 8/8 全部通过)")

@@ -5,108 +5,285 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <style>
   :root {
-    --bg: #16171a; --surface: #1e2025; --surface-2: #262930;
-    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.16);
-    --text: #eceef2; --text-2: #a1a7b3; --muted: #6e7582;
-    --accent: #3b82f6; --ok: #22c55e; --warn: #eab308;
+    --bg: #141518;
+    --surface: #1b1d22;
+    --surface-2: #23262d;
+    --surface-3: #2a2e37;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-hi: rgba(255, 255, 255, 0.16);
+    --text: #f1f3f7;
+    --text-2: #a3aab8;
+    --muted: #6c7382;
+    --accent: #3b82f6;
+    --accent-2: #6366f1;
+    --ok: #22c55e;
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; font-size: 13px; }
+  html, body {
+    height: 100%; margin: 0;
+    background: radial-gradient(900px 420px at 50% -120px, rgba(99,102,241,0.10), transparent 70%), var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
   body { display: flex; flex-direction: column; overflow: hidden; }
+
+  /* Custom thin scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.22); }
+
+  /* Top Header */
   .hd {
-    padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+    height: 50px; padding: 0 16px;
+    background: rgba(22, 23, 28, 0.82);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-shrink: 0; z-index: 10;
   }
-  .hd-l { display: flex; align-items: center; gap: 9px; }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand-ico {
+    width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
+    background: linear-gradient(135deg, #38bdf8 0%, #818cf8 52%, #ec4899 100%);
+    display: grid; place-items: center;
+    box-shadow: 0 3px 10px rgba(129, 140, 248, 0.32);
+  }
+  .brand-title { font-size: 13.5px; font-weight: 600; letter-spacing: 0.1px; }
   .pill {
-    font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: 600;
-    background: rgba(34,197,94,0.16); color: #86efac; border: 1px solid rgba(34,197,94,0.35);
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; padding: 3px 10px; border-radius: 999px; font-weight: 500;
+    background: rgba(34, 197, 94, 0.12); color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.28);
   }
-  .pill.ext { background: rgba(59,130,246,0.18); color: #93c5fd; border-color: rgba(59,130,246,0.4); }
-  .btn, input {
+  .pill.ext {
+    background: rgba(59, 130, 246, 0.14); color: #93c5fd;
+    border-color: rgba(59, 130, 246, 0.34);
+  }
+  .pulse-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.82); } }
+
+  .hd-actions { display: flex; align-items: center; gap: 6px; }
+  .btn, input, textarea {
     background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
-    border-radius: 7px; padding: 6px 11px; font-size: 12px; outline: none;
+    border-radius: 8px; padding: 6px 11px; font-size: 12px; outline: none;
+    font-family: inherit; transition: all 0.15s ease;
   }
-  .btn { cursor: pointer; font-weight: 500; }
-  .btn:hover { background: #30343e; border-color: var(--border-hi); }
-  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-  .cfg-drawer {
-    display: none; padding: 12px 16px; background: #1a1c21; border-bottom: 1px solid var(--border);
-    flex-shrink: 0;
+  .btn { cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
+  .btn:hover { background: var(--surface-3); border-color: var(--border-hi); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); }
+  .btn.ghost:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+  .btn.active-tab { background: rgba(59,130,246,0.16); border-color: rgba(59,130,246,0.4); color: #93c5fd; }
+  .btn.pri { background: linear-gradient(180deg, #3b82f6, #2563eb); border-color: #3b82f6; color: #fff; font-weight: 600; }
+  .btn.pri:hover { filter: brightness(1.08); }
+
+  /* Collapsible Drawers */
+  .drawer {
+    display: none; padding: 13px 16px;
+    background: #17191e; border-bottom: 1px solid var(--border);
+    flex-shrink: 0; animation: slideDown 0.15s ease;
   }
-  .cfg-drawer.open { display: block; }
+  .drawer.open { display: block; }
+  @keyframes slideDown { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
   .cfg-grid { display: grid; grid-template-columns: 1.4fr 1.1fr 0.9fr auto; gap: 8px; align-items: end; }
   @media (max-width: 720px) { .cfg-grid { grid-template-columns: 1fr; } }
   .lbl { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-  .chips {
-    padding: 9px 16px; display: flex; flex-wrap: wrap; gap: 7px;
-    border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.015); flex-shrink: 0;
+
+  /* Main Scroll Stage */
+  .stage { flex: 1; overflow-y: auto; padding: 18px 20px 10px; display: flex; flex-direction: column; }
+
+  /* Welcome Hero */
+  .hero {
+    margin: auto; max-width: 680px; width: 100%; text-align: center;
+    padding: 10px 0 18px; animation: fadeIn 0.22s ease;
   }
-  .chip {
-    background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
-    border-radius: 999px; padding: 4px 11px; font-size: 11.5px; cursor: pointer; transition: all 0.14s;
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .hero-orb {
+    width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 15px;
+    background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #ec4899 100%);
+    display: grid; place-items: center;
+    box-shadow: 0 12px 32px rgba(129, 140, 248, 0.30), inset 0 1px 0 rgba(255,255,255,0.45);
   }
-  .chip:hover { color: var(--text); border-color: var(--accent); background: rgba(59,130,246,0.12); }
-  .chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-  .msg { max-width: 86%; padding: 10px 14px; border-radius: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
-  .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
-  .msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .hero h1 { margin: 0 0 6px; font-size: 19px; font-weight: 600; letter-spacing: -0.2px; }
+  .hero p { margin: 0 0 20px; font-size: 12.5px; color: var(--text-2); line-height: 1.6; }
+  .card-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: left;
+  }
+  @media (max-width: 660px) { .card-grid { grid-template-columns: repeat(2, 1fr); } }
+  .demo-card {
+    background: rgba(28, 30, 36, 0.85); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 13px; cursor: pointer;
+    transition: all 0.16s ease; display: flex; flex-direction: column; gap: 4px;
+  }
+  .demo-card:hover {
+    background: var(--surface-2); border-color: rgba(99, 102, 241, 0.45);
+    transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  }
+  .demo-card-top { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 12.5px; color: var(--text); }
+  .demo-card-desc { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+
+  /* Chat Messages */
+  .chat-list { max-width: 780px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .row { display: flex; gap: 10px; align-items: flex-start; animation: fadeIn 0.18s ease; }
+  .row.user { justify-content: flex-end; }
+  .avatar {
+    width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0; margin-top: 2px;
+    background: linear-gradient(135deg, #38bdf8, #818cf8 55%, #ec4899);
+    display: grid; place-items: center;
+    box-shadow: 0 2px 8px rgba(129, 140, 248, 0.26);
+  }
+  .bubble {
+    max-width: 84%; padding: 11px 15px; border-radius: 14px;
+    line-height: 1.68; word-break: break-word; font-size: 13px;
+  }
+  .row.user .bubble {
+    background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+    color: #fff; border-bottom-right-radius: 4px;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28);
+  }
+  .row.bot .bubble {
+    background: var(--surface); border: 1px solid var(--border);
+    border-top-left-radius: 4px; color: var(--text);
+  }
+  .bubble p { margin: 0 0 6px; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble ul { margin: 4px 0 6px; padding-left: 18px; }
+  .bubble li { margin: 3px 0; }
+  .bubble code.inline {
+    background: rgba(255,255,255,0.08); color: #93c5fd;
+    padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+  }
+  .bubble pre.codeblk {
+    margin: 8px 0; padding: 10px 12px; background: #101216; border: 1px solid var(--border);
+    border-radius: 8px; overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #cbd5e1;
+  }
+  .meta-foot {
+    margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,0.05);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10.5px; color: var(--muted);
+  }
+
+  /* Tool Call Execution Trace Card */
   .tool-card {
-    margin-bottom: 8px; background: #121418; border: 1px solid rgba(59,130,246,0.32);
-    border-radius: 8px; padding: 7px 10px; font-size: 11.5px;
+    margin-bottom: 9px; background: #121419; border: 1px solid rgba(59, 130, 246, 0.25);
+    border-radius: 9px; overflow: hidden; font-size: 11.5px;
   }
-  .tool-hd { color: #93c5fd; font-weight: 600; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .tool-hd {
+    padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    cursor: pointer; transition: background 0.14s;
+  }
+  .tool-hd:hover { background: rgba(59, 130, 246, 0.08); }
+  .tool-name { color: #93c5fd; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; font-family: ui-monospace, monospace; }
+  .tool-ok { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: rgba(34,197,94,0.16); color: #86efac; }
   .tool-pre {
-    margin: 6px 0 0; padding: 6px 8px; background: #0d0f12; border-radius: 6px;
+    margin: 0; padding: 8px 10px; background: #0c0e12; border-top: 1px solid var(--border);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
-    color: #94a3b8; overflow-x: auto; max-height: 130px; display: none;
+    color: #94a3b8; overflow-x: auto; max-height: 150px; display: none;
   }
   .tool-card.open .tool-pre { display: block; }
-  .ft {
-    padding: 11px 16px; background: var(--surface); border-top: 1px solid var(--border);
-    display: flex; gap: 8px; flex-shrink: 0;
+
+  /* Typing Dots */
+  .typing { display: inline-flex; align-items: center; gap: 5px; padding: 4px 2px; color: var(--text-2); font-size: 12px; }
+  .typing i {
+    width: 6px; height: 6px; border-radius: 50%; background: #818cf8; display: inline-block;
+    animation: bounce 1.2s infinite ease-in-out;
   }
-  .ft input { flex: 1; padding: 8px 12px; font-size: 13px; background: #121418; }
+  .typing i:nth-child(2) { animation-delay: 0.18s; }
+  .typing i:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes bounce { 0%,80%,100% { transform: scale(0.5); opacity: 0.35; } 40% { transform: scale(1); opacity: 1; } }
+
+  /* Bottom Floating Composer */
+  .composer-wrap {
+    padding: 8px 20px 14px; flex-shrink: 0;
+    background: linear-gradient(180deg, transparent 0%, var(--bg) 28%);
+  }
+  .composer-inner { max-width: 780px; margin: 0 auto; }
+  .quick-bar {
+    display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 7px;
+  }
+  .q-pill {
+    flex-shrink: 0; background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    color: var(--text-2); border-radius: 999px; padding: 4px 10px; font-size: 11.5px;
+    cursor: pointer; transition: all 0.14s;
+  }
+  .q-pill:hover { color: var(--text); border-color: rgba(99,102,241,0.5); background: rgba(99,102,241,0.12); }
+  .input-shell {
+    display: flex; align-items: flex-end; gap: 8px;
+    background: var(--surface); border: 1px solid var(--border-hi);
+    border-radius: 14px; padding: 7px 8px 7px 14px;
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.32);
+    transition: border-color 0.16s, box-shadow 0.16s;
+  }
+  .input-shell:focus-within {
+    border-color: rgba(99, 102, 241, 0.7);
+    box-shadow: 0 8px 28px rgba(59, 130, 246, 0.16);
+  }
+  .input-shell textarea {
+    flex: 1; background: transparent; border: none; padding: 5px 0;
+    font-size: 13px; line-height: 1.5; max-height: 110px; resize: none; color: var(--text);
+  }
+  .send-btn {
+    width: 34px; height: 34px; border-radius: 10px; border: none; flex-shrink: 0;
+    background: linear-gradient(135deg, #3b82f6, #6366f1); color: #fff;
+    display: grid; place-items: center; cursor: pointer;
+    transition: transform 0.12s, filter 0.15s;
+  }
+  .send-btn:hover { filter: brightness(1.1); }
+  .send-btn:active { transform: scale(0.94); }
+  .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 </style>
 </head>
 <body>
+  <!-- Header -->
   <div class="hd">
-    <div class="hd-l">
-      <strong style="font-size:14px;">Muyok AI · 系统级 Agent</strong>
-      <span id="modePill" class="pill">本地 OS Agent（零 Key 实时控硬件）</span>
+    <div class="brand">
+      <div class="brand-ico">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#fff"/>
+        </svg>
+      </div>
+      <span class="brand-title">Muyok AI</span>
+      <span id="modePill" class="pill"><span class="pulse-dot"></span><span id="modeTxt">本地 OS Agent</span></span>
     </div>
-    <div style="display:flex;gap:8px;">
-      <button class="btn" onclick="toggleMd()">📄 AGENT.md 知识库</button>
-      <button class="btn" onclick="toggleCfg()">⚙ AgentAPI 设置</button>
-      <button class="btn" onclick="clearChat()">清空对话</button>
+    <div class="hd-actions">
+      <button class="btn ghost" id="btnMd" onclick="toggleMd()">📄 AGENT.md</button>
+      <button class="btn ghost" id="btnCfg" onclick="toggleCfg()">⚙ API 设置</button>
+      <button class="btn ghost" onclick="clearChat()">↺ 新对话</button>
     </div>
   </div>
 
-  <!-- AGENT.md Preset System Prompt Editor Drawer -->
-  <div class="cfg-drawer" id="mdDrawer">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <span style="font-size:12px;color:var(--text-2);">直接编辑项目根目录 <code>AGENT.md</code>（保存后实时注入大模型 System Prompt 与本地知识检索，无需重启）</span>
-      <div style="display:flex;gap:6px;align-items:center;">
+  <!-- AGENT.md Knowledge Editor Drawer -->
+  <div class="drawer" id="mdDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+      <span style="font-size:12px;color:var(--text-2);">编辑根目录 <code>AGENT.md</code> 预设知识库（保存后热生效，无需重启）</span>
+      <div style="display:flex;gap:8px;align-items:center;">
         <span id="mdMsg" style="font-size:11.5px;color:#86efac;"></span>
-        <button class="btn pri" onclick="saveAgentMd()">保存 AGENT.md</button>
+        <button class="btn pri" onclick="saveAgentMd()">保存生效</button>
       </div>
     </div>
-    <textarea id="mdEditor" style="width:100%;height:170px;background:#121418;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.55;outline:none;resize:vertical;"></textarea>
+    <textarea id="mdEditor" style="width:100%;height:175px;background:#101216;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.55;resize:vertical;"></textarea>
   </div>
 
-  <!-- External OpenAI / DeepSeek / AgentAPI Config Drawer -->
-  <div class="cfg-drawer" id="cfgDrawer">
+  <!-- External AgentAPI Settings Drawer -->
+  <div class="drawer" id="cfgDrawer">
     <div class="cfg-grid">
       <div>
         <div class="lbl">AgentAPI / OpenAI 兼容 Base URL</div>
         <input id="cfgBase" style="width:100%;" placeholder="https://api.deepseek.com/v1 或 http://127.0.0.1:11434/v1" />
       </div>
       <div>
-        <div class="lbl">API Key（留空使用本地 OS Agent 模式）</div>
-        <input id="cfgKey" type="password" style="width:100%;" placeholder="sk-... (支持 DeepSeek/OpenAI/Qwen)" />
+        <div class="lbl">API Key（留空使用本地免 Key 模式）</div>
+        <input id="cfgKey" type="password" style="width:100%;" placeholder="sk-..." />
       </div>
       <div>
-        <div class="lbl">模型名称 Model</div>
+        <div class="lbl">模型 Model</div>
         <input id="cfgModel" style="width:100%;" placeholder="deepseek-chat" />
       </div>
       <div style="display:flex;gap:6px;">
@@ -117,53 +294,126 @@
     <div id="cfgMsg" style="font-size:11.5px;color:#86efac;margin-top:6px;"></div>
   </div>
 
-  <!-- One-click Demo Prompts -->
-  <div class="chips">
-    <span style="font-size:11.5px;color:var(--muted);align-self:center;">答辩一键演示：</span>
-    <button class="chip" onclick="quickAsk('请向答辩老师简要介绍本项目的四机架构和核心亮点')">🎓 答辩开场介绍</button>
-    <button class="chip" onclick="quickAsk('帮我巡检一下四台设备的实时状态')">🔍 巡检四机集群</button>
-    <button class="chip" onclick="quickAsk('把 ESP32-S3 的物理灯改成红色告警色')">🔴 ESP32 变红灯</button>
-    <button class="chip" onclick="quickAsk('把 ESP32-S3 的灯恢复成科技蓝')">🔵 ESP32 恢复蓝灯</button>
-    <button class="chip" onclick="quickAsk('给 OS-Sim 注入一个新进程并推进 3 个 Tick')">⚡ 自然语言操控内核</button>
-    <button class="chip" onclick="quickAsk('帮我对比当前负载下 FIFO、LRU 和 Clock 哪个更优')">📊 实时跑分对比算法</button>
-    <button class="chip" onclick="quickAsk('闪烁一下 TR1200 路由器的指示灯')">📡 闪烁 TR1200 LED</button>
+  <!-- Main Stage -->
+  <div class="stage" id="stage">
+    <!-- Welcome Hero (hidden once chatting) -->
+    <div class="hero" id="heroView">
+      <div class="hero-orb">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#fff"/>
+        </svg>
+      </div>
+      <h1>你好，我是 Muyok AI</h1>
+      <p>集成在 MuyokOS 内的系统级 Agent · 实时感知四机异构集群、直控 OS-Sim 内核与讲台 ESP32-S3 物理硬件</p>
+      <div class="card-grid">
+        <div class="demo-card" onclick="quickAsk('请向答辩老师简要介绍本项目的四机架构和核心亮点')">
+          <div class="demo-card-top">🎓 答辩开场介绍</div>
+          <div class="demo-card-desc">基于 AGENT.md 凝练汇报四设备协同与实测成果</div>
+        </div>
+        <div class="demo-card" onclick="quickAsk('帮我巡检一下四台设备的实时状态')">
+          <div class="demo-card-top">🔍 四机集群巡检</div>
+          <div class="demo-card-desc">实时采集玩客云 128G、TR1200、ESP32 与内核状态</div>
+        </div>
+        <div class="demo-card" onclick="quickAsk('把 ESP32-S3 的物理灯改成红色告警色')">
+          <div class="demo-card-top">🔴 ESP32 硬件变红</div>
+          <div class="demo-card-desc">通过 Tool Calling 直接点亮讲台 WS2812 物理红灯</div>
+        </div>
+        <div class="demo-card" onclick="quickAsk('给 OS-Sim 注入一个新进程并推进 3 个 Tick')">
+          <div class="demo-card-top">⚡ 自然语言控内核</div>
+          <div class="demo-card-desc">向 OS-Sim 注入 AI 进程并实时推进 3 个时钟周期</div>
+        </div>
+        <div class="demo-card" onclick="quickAsk('帮我对比当前负载下 FIFO、LRU 和 Clock 哪个更优')">
+          <div class="demo-card-top">📊 实时算法跑分</div>
+          <div class="demo-card-desc">同负载对比三种页面置换算法缺页率与脏页写回</div>
+        </div>
+        <div class="demo-card" onclick="quickAsk('闪烁一下 TR1200 路由器的指示灯')">
+          <div class="demo-card-top">📡 触发路由 LED</div>
+          <div class="demo-card-desc">向 Cudy TR1200 发送真实异步 TCP 外设闪烁指令</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-list" id="chatList"></div>
   </div>
 
-  <div class="chat" id="chatBox"></div>
-
-  <div class="ft">
-    <input id="msgIn" placeholder="输入自然语言指令，例如：巡检四机状态 / 把 ESP32 灯改成绿色 / 注入新进程推进 3 个 Tick..." onkeydown="if(event.key==='Enter')sendMsg()" />
-    <button class="btn pri" id="sendBtn" onclick="sendMsg()">发送</button>
+  <!-- Bottom Floating Composer -->
+  <div class="composer-wrap">
+    <div class="composer-inner">
+      <div class="quick-bar" id="quickBar" style="display:none;">
+        <button class="q-pill" onclick="quickAsk('帮我巡检一下四台设备的实时状态')">🔍 巡检四机</button>
+        <button class="q-pill" onclick="quickAsk('把 ESP32-S3 的物理灯改成红色告警色')">🔴 变红灯</button>
+        <button class="q-pill" onclick="quickAsk('把 ESP32-S3 的灯恢复成科技蓝')">🔵 变蓝灯</button>
+        <button class="q-pill" onclick="quickAsk('给 OS-Sim 注入一个新进程并推进 3 个 Tick')">⚡ 注入进程</button>
+        <button class="q-pill" onclick="quickAsk('帮我对比当前负载下 FIFO、LRU 和 Clock 哪个更优')">📊 对比算法</button>
+        <button class="q-pill" onclick="quickAsk('闪烁一下 TR1200 路由器的指示灯')">📡 闪路由灯</button>
+      </div>
+      <div class="input-shell">
+        <textarea id="msgIn" rows="1" placeholder="给 Muyok AI 发消息（Enter 发送 · Shift+Enter 换行）..." onkeydown="handleKey(event)" oninput="autoGrow(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMsg()" title="发送">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5M5 12l7-7 7 7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
   </div>
 
 <script>
 let history = [];
+let busy = false;
 
 function esc(s) {
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
-function fmtMd(s) {
-  return esc(s)
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/`([^`]+)`/g, "<code style='background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:4px;font-family:monospace;'>$1</code>");
+
+function fmtMd(raw) {
+  let s = esc(raw);
+  // Code blocks
+  s = s.replace(/```[\w-]*\n([\s\S]*?)```/g, (_, code) => `<pre class="codeblk">${code.trim()}</pre>`);
+  // Inline code
+  s = s.replace(/`([^`]+)`/g, '<code class="inline">$1</code>');
+  // Bold
+  s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  // Headings
+  s = s.replace(/^###\s+(.+)$/gm, '<div style="font-weight:700;font-size:13.5px;margin:8px 0 4px;color:#e2e8f0;">$1</div>');
+  s = s.replace(/^##\s+(.+)$/gm, '<div style="font-weight:700;font-size:14px;margin:8px 0 4px;color:#93c5fd;">$1</div>');
+  // Bullet lines
+  s = s.replace(/^(?:•|-|\*)\s+(.+)$/gm, '<div style="padding-left:12px;position:relative;margin:2px 0;"><span style="position:absolute;left:0;color:#60a5fa;">•</span>$1</div>');
+  return s.replace(/\n/g, "<br/>");
+}
+
+function autoGrow(el) {
+  el.style.height = "auto";
+  el.style.height = Math.min(110, el.scrollHeight) + "px";
+}
+
+function handleKey(e) {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMsg();
+  }
 }
 
 function toggleCfg() {
   document.getElementById("mdDrawer").classList.remove("open");
-  document.getElementById("cfgDrawer").classList.toggle("open");
+  document.getElementById("btnMd").classList.remove("active-tab");
+  const open = document.getElementById("cfgDrawer").classList.toggle("open");
+  document.getElementById("btnCfg").classList.toggle("active-tab", open);
 }
 
 async function toggleMd() {
   document.getElementById("cfgDrawer").classList.remove("open");
+  document.getElementById("btnCfg").classList.remove("active-tab");
   const d = document.getElementById("mdDrawer");
   const willOpen = !d.classList.contains("open");
   d.classList.toggle("open");
+  document.getElementById("btnMd").classList.toggle("active-tab", willOpen);
   if (willOpen) {
     try {
       const r = await fetch("/api/plugins/ai_agent/agent-md");
       const data = await r.json();
       document.getElementById("mdEditor").value = data.content || "";
-      document.getElementById("mdMsg").textContent = `已加载 (${data.chars || 0} 字)`;
+      document.getElementById("mdMsg").textContent = `已加载 ${data.chars || 0} 字`;
     } catch (e) {}
   }
 }
@@ -171,12 +421,10 @@ async function toggleMd() {
 async function saveAgentMd() {
   const content = document.getElementById("mdEditor").value;
   const r = await fetch("/api/plugins/ai_agent/agent-md", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({ content }),
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ content })
   });
   const d = await r.json();
-  document.getElementById("mdMsg").textContent = d.ok ? `✓ 已保存 (${d.chars} 字)，下次对话立即生效` : "保存失败";
+  document.getElementById("mdMsg").textContent = d.ok ? `✓ 已保存 (${d.chars} 字)，实时生效` : "保存失败";
 }
 
 async function loadCfg() {
@@ -185,13 +433,14 @@ async function loadCfg() {
     const d = await r.json();
     document.getElementById("cfgBase").value = d.api_base || "";
     document.getElementById("cfgModel").value = d.model || "";
-    document.getElementById("cfgKey").placeholder = d.has_key ? `已保存 (${d.api_key_masked})，留空保持不变` : "sk-... (支持 DeepSeek/OpenAI/Qwen)";
+    document.getElementById("cfgKey").placeholder = d.has_key ? `已保存 (${d.api_key_masked})，留空保持不变` : "sk-...";
     const pill = document.getElementById("modePill");
+    const txt = document.getElementById("modeTxt");
     if (d.has_key) {
-      pill.textContent = `外部 AgentAPI 已接入 · ${d.model}`;
+      txt.textContent = `${d.model}`;
       pill.className = "pill ext";
     } else {
-      pill.textContent = "本地 OS Agent（零 Key 实时控硬件）";
+      txt.textContent = "本地 OS Agent";
       pill.className = "pill";
     }
   } catch (e) {}
@@ -208,55 +457,88 @@ async function saveCfg() {
   });
   const d = await r.json();
   document.getElementById("cfgKey").value = "";
-  document.getElementById("cfgMsg").textContent = d.has_key ? `✓ 已接入外部 AgentAPI (${d.model})，并保留本地硬件 Tool Calling！` : "✓ 配置已保存（当前使用免 Key 本地 OS Agent 模式）";
+  document.getElementById("cfgMsg").textContent = d.has_key ? `✓ 已接入 ${d.model}，并保留真机 Tool Calling` : "✓ 已切换回免 Key 本地 OS Agent";
   loadCfg();
 }
 
 async function clearKey() {
   await fetch("/api/plugins/ai_agent/config/key", { method: "DELETE" });
-  document.getElementById("cfgMsg").textContent = "已清除 API Key，切换回本地免 Key 演示模式。";
+  document.getElementById("cfgMsg").textContent = "已清除 API Key，恢复本地模式";
   loadCfg();
 }
 
+function enterChatMode() {
+  document.getElementById("heroView").style.display = "none";
+  document.getElementById("quickBar").style.display = "flex";
+}
+
+function scrollBottom() {
+  const st = document.getElementById("stage");
+  st.scrollTop = st.scrollHeight;
+}
+
 function appendUser(text) {
-  const box = document.getElementById("chatBox");
-  const div = document.createElement("div");
-  div.className = "msg user";
-  div.textContent = text;
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
+  enterChatMode();
+  const row = document.createElement("div");
+  row.className = "row user";
+  row.innerHTML = `<div class="bubble">${esc(text).replace(/\n/g, "<br/>")}</div>`;
+  document.getElementById("chatList").appendChild(row);
+  scrollBottom();
+}
+
+function appendTyping() {
+  const row = document.createElement("div");
+  row.className = "row bot";
+  row.id = "typingRow";
+  row.innerHTML = `
+    <div class="avatar"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#fff"/></svg></div>
+    <div class="bubble"><div class="typing"><i></i><i></i><i></i><span style="margin-left:6px;">正在调度 OS 工具与模型推理...</span></div></div>
+  `;
+  document.getElementById("chatList").appendChild(row);
+  scrollBottom();
 }
 
 function appendBot(reply, toolCalls = [], modelTag = "") {
-  const box = document.getElementById("chatBox");
-  const div = document.createElement("div");
-  div.className = "msg bot";
+  const old = document.getElementById("typingRow");
+  if (old) old.remove();
+  const row = document.createElement("div");
+  row.className = "row bot";
   let toolsHtml = "";
   for (const tc of toolCalls) {
+    const ok = tc.result && tc.result.ok !== false;
     toolsHtml += `
       <div class="tool-card" onclick="this.classList.toggle('open')">
         <div class="tool-hd">
-          <span>⚡ Tool Call: <code>${esc(tc.tool)}(${esc(JSON.stringify(tc.args))})</code></span>
-          <span style="font-size:10.5px;color:#6e7582;">点击展开返回 JSON</span>
+          <span class="tool-name">⚡ ${esc(tc.tool)}(${esc(JSON.stringify(tc.args))})</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;">
+            <span class="tool-ok">${ok ? "已执行" : "已返回"}</span>
+            <span style="color:#6c7382;font-size:10.5px;">展开 JSON</span>
+          </span>
         </div>
         <pre class="tool-pre">${esc(JSON.stringify(tc.result, null, 2))}</pre>
       </div>
     `;
   }
-  const foot = modelTag ? `<div style="margin-top:6px;font-size:10.5px;color:#6e7582;">Engine: ${esc(modelTag)}</div>` : "";
-  div.innerHTML = toolsHtml + `<div>${fmtMd(reply)}</div>` + foot;
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
+  const foot = modelTag ? `<div class="meta-foot"><span>Engine · ${esc(modelTag)}</span><span>${new Date().toLocaleTimeString("zh-CN",{hour12:false})}</span></div>` : "";
+  row.innerHTML = `
+    <div class="avatar"><svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#fff"/></svg></div>
+    <div class="bubble">${toolsHtml}<div>${fmtMd(reply)}</div>${foot}</div>
+  `;
+  document.getElementById("chatList").appendChild(row);
+  scrollBottom();
 }
 
 async function sendMsg() {
+  if (busy) return;
   const inp = document.getElementById("msgIn");
   const text = inp.value.trim();
   if (!text) return;
   inp.value = "";
+  autoGrow(inp);
   appendUser(text);
-  const btn = document.getElementById("sendBtn");
-  btn.disabled = true; btn.textContent = "思考中...";
+  appendTyping();
+  busy = true;
+  document.getElementById("sendBtn").disabled = true;
   try {
     const r = await fetch("/api/plugins/ai_agent/chat", {
       method: "POST",
@@ -264,13 +546,14 @@ async function sendMsg() {
       body: JSON.stringify({ message: text, history }),
     });
     const d = await r.json();
-    appendBot(d.reply || "完成", d.tool_calls || [], d.model || "");
+    appendBot(d.reply || "已完成", d.tool_calls || [], d.model || "");
     history.push({ role: "user", content: text }, { role: "assistant", content: d.reply || "" });
     if (history.length > 12) history = history.slice(-12);
   } catch (e) {
     appendBot("请求失败：" + e.message);
   } finally {
-    btn.disabled = false; btn.textContent = "发送";
+    busy = false;
+    document.getElementById("sendBtn").disabled = false;
   }
 }
 
@@ -281,12 +564,12 @@ function quickAsk(q) {
 
 function clearChat() {
   history = [];
-  document.getElementById("chatBox").innerHTML = "";
-  appendBot("你好！我是 **Muyok AI** —— 集成在 MuyokOS 中的系统级 AI Agent。\n\n你可以点击上方「答辩一键演示」芯片，让我通过 **Tool Calling** 直接巡检四台硬件、控制讲台 ESP32-S3 灯光、闪烁 TR1200 路由器 LED 或操控 OS-Sim 内核调度；也可以点击右上角 **⚙ AgentAPI 设置** 接入任意 OpenAI / DeepSeek / Ollama / AgentAPI 接口。", [], "Muyok-OS-Agent");
+  document.getElementById("chatList").innerHTML = "";
+  document.getElementById("heroView").style.display = "block";
+  document.getElementById("quickBar").style.display = "none";
 }
 
 loadCfg();
-clearChat();
 </script>
 </body>
 </html>

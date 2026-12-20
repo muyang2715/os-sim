@@ -1016,17 +1016,30 @@
           <button class="ui-btn" onclick="sendWol()">远程唤醒 (WOL)</button>
         </div>
         <div id="rtMsg" style="font-size:12px; color:var(--ok); margin-bottom:8px;"></div>
-        <table><thead><tr><th>主机名</th><th>IP 地址</th><th>MAC 地址</th><th>操作</th></tr></thead><tbody id="rtRows"></tbody></table>
+        <table><thead><tr><th>主机名</th><th>所属网段</th><th>IP 地址</th><th>MAC 地址</th><th>操作</th></tr></thead><tbody id="rtRows"></tbody></table>
       `;
       loadRouterDevices();
     }
     async function loadRouterDevices() {
-      const r = await fetch("/api/router/devices"); const d = await r.json();
-      const rows = document.getElementById("rtRows"); if (!rows) return;
-      rows.innerHTML = (d.devices || []).map(x => `
-        <tr><td>${x.host}</td><td><code>${x.ip}</code></td><td><code>${x.mac}</code></td>
-        <td><button class="ui-btn" style="padding:3px 9px;font-size:11.5px;" onclick="document.getElementById('wolMac').value='${x.mac}'; sendWol();">唤醒</button></td></tr>
-      `).join("") || `<tr><td colspan="4" style="color:var(--muted)">未发现设备</td></tr>`;
+      const msg = document.getElementById("rtMsg");
+      const rows = document.getElementById("rtRows");
+      if (rows) rows.innerHTML = `<tr><td colspan="5" style="color:var(--muted)">正在扫描 TR1200 子路由与局域网设备...</td></tr>`;
+      try {
+        const r = await fetch("/api/router/devices"); const d = await r.json();
+        const list = d.devices || [];
+        if (msg) msg.textContent = `已发现 ${list.length} 台在线设备（含 TR1200 子路由与工作室主网）`;
+        if (!rows) return;
+        rows.innerHTML = list.map(x => {
+          const isSub = (x.source || "").includes("子路由");
+          const badge = `<span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600;background:${isSub ? 'rgba(59,130,246,0.22);color:#93c5fd' : 'rgba(255,255,255,0.08);color:var(--text-2)'};">${x.source || "局域网"}</span>`;
+          return `
+            <tr><td>${x.host}</td><td>${badge}</td><td><code>${x.ip}</code></td><td><code>${x.mac}</code></td>
+            <td><button class="ui-btn" style="padding:3px 9px;font-size:11.5px;" onclick="document.getElementById('wolMac').value='${x.mac}'; sendWol();">唤醒</button></td></tr>
+          `;
+        }).join("") || `<tr><td colspan="5" style="color:var(--muted)">未发现设备</td></tr>`;
+      } catch (e) {
+        if (rows) rows.innerHTML = `<tr><td colspan="5" style="color:var(--danger)">扫描失败：${e.message}</td></tr>`;
+      }
     }
     async function sendWol() {
       const mac = document.getElementById("wolMac").value.trim(); if (!mac) return;

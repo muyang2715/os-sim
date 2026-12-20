@@ -259,18 +259,67 @@ def create_webos_app(
     @app.get("/api/router/devices")
     async def router_devices():
         devices: List[Dict[str, str]] = []
+        seen_ips: set[str] = set()
+        known_hosts = {
+            "192.168.1.1": "母路由器网关",
+            "192.168.1.124": "Mac mini (OS-Sim 主机)",
+            "192.168.1.150": "Cudy TR1200 (子路由)",
+            "192.168.1.158": "玩客云 WS1608 (128G NAS)",
+        }
+
+        # 1. Query TR1200 child router DHCP leases + br-lan ARP via passwordless RSA key
+        tr_key = Path.home() / ".ssh" / "id_rsa_tr1200"
+        if r_host and tr_key.is_file():
+            try:
+                cmd = [
+                    "ssh", "-i", str(tr_key),
+                    "-o", "BatchMode=yes",
+                    "-o", "ConnectTimeout=3",
+                    "-o", "StrictHostKeyChecking=no",
+                    f"root@{r_host}",
+                    "cat /tmp/dhcp.leases 2>/dev/null; echo '---ARP---'; cat /proc/net/arp 2>/dev/null",
+                ]
+                out = subprocess.check_output(cmd, text=True, timeout=5)
+                lease_part, _, arp_part = out.partition("---ARP---")
+                lease_names: Dict[str, str] = {}
+                for line in lease_part.splitlines():
+                    parts = line.split()
+                    if len(parts) >= 4:
+                        mac, ip, host = parts[1].lower(), parts[2], parts[3]
+                        if host and host != "*":
+                            lease_names[ip] = host
+                            lease_names[mac] = host
+                for line in arp_part.splitlines()[1:]:
+                    parts = line.split()
+                    if len(parts) >= 6:
+                        ip, flags, mac, dev = parts[0], parts[2], parts[3].lower(), parts[5]
+                        if flags == "0x0" or mac == "00:00:00:00:00:00":
+                            continue
+                        if dev == "br-lan" or ip.startswith("192.168.50."):
+                            if ip not in seen_ips:
+                                seen_ips.add(ip)
+                                host = lease_names.get(ip) or lease_names.get(mac) or "子路由终端"
+                                devices.append({"host": host, "ip": ip, "mac": mac, "source": "TR1200 子路由"})
+            except Exception:
+                pass
+
+        # 2. Fast local ARP scan (-an skips slow reverse DNS lookups!)
         try:
-            out = subprocess.check_output(["arp", "-a"], text=True, timeout=3)
+            arp_bin = "/usr/sbin/arp" if Path("/usr/sbin/arp").is_file() else "arp"
+            out = subprocess.check_output([arp_bin, "-an"], text=True, timeout=3)
             for line in out.splitlines():
                 if "(" in line and ")" in line and "incomplete" not in line:
-                    host = line.split("(")[0].strip() or "?"
                     ip = line.split("(")[1].split(")")[0]
                     parts = line.split(" at ")
-                    mac = parts[1].split()[0] if len(parts) > 1 else "?"
-                    if ip.startswith("192.168."):
-                        devices.append({"host": host, "ip": ip, "mac": mac})
+                    mac = parts[1].split()[0].lower() if len(parts) > 1 else "?"
+                    if ip.startswith("192.168.") and not ip.endswith(".255") and mac != "ff:ff:ff:ff:ff:ff":
+                        if ip not in seen_ips:
+                            seen_ips.add(ip)
+                            host = known_hosts.get(ip, "局域网设备")
+                            devices.append({"host": host, "ip": ip, "mac": mac, "source": "工作室主网"})
         except Exception:
             pass
+
         return {"devices": devices}
 
     @app.post("/api/router/wol")

@@ -26,9 +26,10 @@ def find_esp32_port() -> str | None:
     ports = list(serial.tools.list_ports.comports())
     for p in ports:
         desc = f"{p.device} {p.description} {p.hwid}".lower()
-        if any(k in desc for k in ("esp32", "usb", "jtag", "cp210", "ch340", "modem", "acm")):
-            return p.device
-    return ports[0].device if ports else None
+        if any(k in desc for k in ("esp32", "usbmodem", "usbserial", "ttyacm", "ttyusb", "jtag", "cp210", "ch340", "com")):
+            if "bluetooth" not in desc and "debug-console" not in desc:
+                return p.device
+    return None
 
 
 _DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -48,48 +49,64 @@ def get_json(url: str) -> dict:
 
 def main() -> None:
     base = (sys.argv[1] if len(sys.argv) > 1 else "http://10.44.95.85:8088").rstrip("/")
-    port = sys.argv[2] if len(sys.argv) > 2 else find_esp32_port()
-    if not port:
-        print("未检测到 ESP32-S3 串口，请确认 Type-C 数据线已插好。")
-        sys.exit(1)
-
-    print(f"[ESP32 Bridge] 串口: {port}  <-->  MuyokOS: {base}")
-    ser = serial.Serial(port, 115200, timeout=0.2)
-    stop_evt = threading.Event()
-
-    def poll_commands() -> None:
-        while not stop_evt.is_set():
-            try:
-                res = get_json(f"{base}/api/plugins/esp32_hub/poll")
-                for cmd in res.get("commands", []):
-                    line = json.dumps(cmd) + "\n"
-                    ser.write(line.encode("utf-8"))
-                    print(f"  -> 下发到 ESP32: {line.strip()}")
-            except Exception as exc:
-                print(f"  [poll 警告] {exc}")
-            time.sleep(0.35)
-
-    t = threading.Thread(target=poll_commands, daemon=True)
-    t.start()
+    explicit_port = sys.argv[2] if len(sys.argv) > 2 else None
+    print(f"[ESP32 Bridge] 自动热插拔监听已启动 -> MuyokOS: {base}")
 
     try:
         while True:
-            raw = ser.readline().decode("utf-8", errors="ignore").strip()
-            if not raw or not raw.startswith("{"):
+            port = explicit_port or find_esp32_port()
+            if not port:
+                time.sleep(2.0)
                 continue
+
             try:
-                ev = json.loads(raw)
-                ev["via"] = f"bridge:{port}"
-                post_json(f"{base}/api/plugins/esp32_hub/ingest", ev)
-                if ev.get("event") == "irq":
-                    print("  ★ 物理按键中断已上报至工作室 MuyokOS / OS-Sim！")
-            except Exception as exc:
-                print(f"  [上报警告] {exc}")
+                ser = serial.Serial(port, 115200, timeout=0.2)
+            except Exception:
+                time.sleep(2.0)
+                continue
+
+            print(f"[ESP32 Bridge] 串口已连接: {port}  <-->  MuyokOS: {base}")
+            stop_evt = threading.Event()
+
+            def poll_commands() -> None:
+                while not stop_evt.is_set():
+                    try:
+                        res = get_json(f"{base}/api/plugins/esp32_hub/poll")
+                        for cmd in res.get("commands", []):
+                            line = json.dumps(cmd) + "\n"
+                            ser.write(line.encode("utf-8"))
+                            print(f"  -> 下发到 ESP32: {line.strip()}")
+                    except Exception:
+                        pass
+                    time.sleep(0.35)
+
+            t = threading.Thread(target=poll_commands, daemon=True)
+            t.start()
+
+            try:
+                while True:
+                    raw = ser.readline().decode("utf-8", errors="ignore").strip()
+                    if not raw or not raw.startswith("{"):
+                        continue
+                    try:
+                        ev = json.loads(raw)
+                        ev["via"] = f"bridge:{port}"
+                        post_json(f"{base}/api/plugins/esp32_hub/ingest", ev)
+                        if ev.get("event") == "irq":
+                            print("  ★ 物理按键中断已上报至工作室 MuyokOS / OS-Sim！")
+                    except Exception:
+                        pass
+            except Exception:
+                print(f"[ESP32 Bridge] 串口已断开 ({port})，等待重新插入...")
+            finally:
+                stop_evt.set()
+                try:
+                    ser.close()
+                except Exception:
+                    pass
+                time.sleep(1.5)
     except KeyboardInterrupt:
         print("\n已停止 ESP32 桥接。")
-    finally:
-        stop_evt.set()
-        ser.close()
 
 
 if __name__ == "__main__":

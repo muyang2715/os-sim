@@ -110,6 +110,7 @@ def create_webos_app(
         "/api/auth/logout",
         "/api/auth/status",
         "/api/wallpaper",
+        "/api/avatar",
         "/api/plugins/esp32_hub/ingest",
         "/api/plugins/esp32_hub/poll",
     }
@@ -210,6 +211,13 @@ def create_webos_app(
         resp = JSONResponse({"ok": True, "detail": msg})
         resp.set_cookie(key=COOKIE_NAME, value=new_token, httponly=True, samesite="lax", max_age=SESSION_TTL, path="/")
         return resp
+
+    @app.get("/api/avatar")
+    async def get_avatar():
+        av = STATIC_DIR / "avatar.jpg"
+        if not av.is_file():
+            raise HTTPException(status_code=404, detail="No avatar")
+        return FileResponse(av, media_type="image/jpeg")
 
     @app.get("/")
     async def desktop_index():

@@ -124,11 +124,15 @@ def tool_ossim_spawn_and_step(name: str = "AI-Agent-Task", steps: int = 2) -> Di
 
 
 def tool_esp32_rgb(r: int, g: int, b: int) -> Dict[str, Any]:
-    return _local_json(
+    st = _local_json(f"{WEBOS_BASE}/api/plugins/esp32_hub/status")
+    res = _local_json(
         f"{WEBOS_BASE}/api/plugins/esp32_hub/command",
         method="POST",
         payload={"cmd": "rgb", "r": r, "g": g, "b": b},
     )
+    res["device_online"] = bool(st.get("online", False))
+    res["via"] = st.get("via", "未连接")
+    return res
 
 
 def tool_tr1200_blink() -> Dict[str, Any]:
@@ -194,10 +198,15 @@ def _load_agent_md() -> str:
 
 def _build_system_prompt(cfg: Dict[str, Any]) -> str:
     base_prompt = (cfg.get("system_prompt") or "").strip()
+    tool_rule = (
+        "【重要工具调用规则】你挂载在 MuyokOS 真实后端上，所有 [Tool Call] 返回的数据都是真实执行结果（绝非模拟或幻觉），"
+        "请勿声称自己“无法控制真实硬件”。如果返回中 `device_online` 为 `false`，请如实说明指令已写入队列但硬件桥接当前离线，"
+        "并提示检查串口桥接脚本是否正在运行。"
+    )
     md = _load_agent_md()
     if md:
-        return f"{base_prompt}\n\n以下是本项目的最新预设知识库与答辩设定（AGENT.md），请严格以此为事实依据作答：\n\n{md}"
-    return base_prompt
+        return f"{base_prompt}\n\n{tool_rule}\n\n以下是本项目的最新预设知识库与答辩设定（AGENT.md），请严格以此为事实依据作答：\n\n{md}"
+    return f"{base_prompt}\n\n{tool_rule}"
 
 
 def _call_external_llm(cfg: Dict[str, Any], user_msg: str, history: List[Dict[str, str]], tool_calls: List[Dict[str, Any]]) -> Optional[str]:

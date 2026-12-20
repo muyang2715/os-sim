@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root {
+    --bg: #16171a; --surface: #1e2025; --surface-2: #262930;
+    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.16);
+    --text: #eceef2; --text-2: #a1a7b3; --muted: #6e7582;
+    --accent: #3b82f6; --ok: #22c55e; --warn: #eab308; --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14px 16px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    font-size: 13px; font-variant-numeric: tabular-nums;
+  }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 9px; }
+  .tab {
+    background: transparent; color: var(--text-2); border: 1px solid transparent;
+    border-radius: 7px; padding: 6px 14px; cursor: pointer; font-weight: 500; font-size: 12.5px;
+  }
+  .tab.active { background: var(--surface); color: var(--text); border-color: var(--border-hi); font-weight: 600; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn, input {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 10px; font-size: 12px; outline: none;
+  }
+  .btn { cursor: pointer; font-weight: 500; }
+  .btn:hover { background: #2f333d; border-color: var(--border-hi); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.sm { padding: 3px 8px; font-size: 11px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; }
+  .t-in { width: 64px; padding: 4px 6px; font-family: monospace; }
+  .gantt-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .gantt-lbl { width: 88px; font-weight: 600; font-size: 12px; color: var(--text-2); flex-shrink: 0; }
+  .gantt-cells { display: flex; gap: 2px; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+  .g-cell {
+    width: 30px; height: 28px; border-radius: 5px; flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 10.5px; font-weight: 700; color: #0f172a; position: relative;
+  }
+  .g-cell.idle { background: #14161a; color: var(--muted); border: 1px dashed rgba(255,255,255,0.1); }
+  .g-cell.miss { outline: 2px solid #ef4444; outline-offset: -1px; }
+  .g-cell.pip-inh {
+    background: repeating-linear-gradient(45deg, #f59e0b, #f59e0b 5px, #fde047 5px, #fde047 10px) !important;
+    color: #111827 !important;
+    outline: 1.5px solid #fef08a;
+  }
+  .g-cell.blk {
+    background: rgba(239,68,68,0.16); color: #fca5a5;
+    border: 1px dashed rgba(239,68,68,0.55); font-weight: 600;
+  }
+  .g-tick { font-size: 9px; opacity: 0.72; font-weight: 500; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; }
+  .kpi { background: #141519; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .kpi-t { font-size: 11.5px; color: var(--muted); }
+  .kpi-v { font-size: 17px; font-weight: 700; margin-top: 3px; }
+  .pip-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 820px) { .pip-split { grid-template-columns: 1fr; } }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .b-bad { background: rgba(239,68,68,0.18); color: #fca5a5; }
+  .b-ok { background: rgba(34,197,94,0.18); color: #86efac; }
+  .b-gold { background: rgba(245,158,11,0.22); color: #fde047; }
+</style>
+</head>
+<body>
+  <div class="tabs">
+    <button class="tab active" id="tRt" onclick="switchTab('rt')">1. MLFQ / EDF / LLF 实时调度对比</button>
+    <button class="tab" id="tPip" onclick="switchTab('pip')">2. 优先级倒置与优先级继承 (PIP) 动画</button>
+  </div>
+
+  <!-- TAB 1: MLFQ / EDF / LLF -->
+  <div id="paneRt">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong>可编辑实时任务集（单位：Tick）</strong>
+        <div class="bar">
+          <button class="btn sm" onclick="addTaskRow()">+ 添加任务</button>
+          <button class="btn sm" onclick="resetTasks()">恢复实验 4 默认任务集</button>
+          <button class="btn pri sm" onclick="runAllSched()">▶ 一键生成三算法对比</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>任务名</th><th>到达时间 (Arrival)</th><th>运行时间 (Burst)</th><th>绝对截止期 (Deadline)</th><th>操作</th></tr>
+        </thead>
+        <tbody id="taskBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong>三算法调度甘特图（红框标示超出截止期执行块）</strong>
+        <span id="rtLegend" style="font-size:11.5px;color:var(--text-2);"></span>
+      </div>
+      <div id="ganttArea"></div>
+    </div>
+
+    <div class="card" style="margin-bottom:0;">
+      <strong style="display:block;margin-bottom:8px;">调度性能横向指标对比</strong>
+      <table>
+        <thead>
+          <tr><th>调度算法</th><th>平均周转时间</th><th>平均响应时间</th><th>截止期满足率</th><th>错过截止期任务</th></tr>
+        </thead>
+        <tbody id="metricsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 2: PRIORITY INVERSION & PIP -->
+  <div id="panePip" style="display:none;">
+    <div class="card">
+      <div class="bar" style="justify-content:space-between;">
+        <div>
+          <strong>经典三任务共享锁场景</strong>
+          <span style="color:var(--text-2);font-size:12px;margin-left:8px;">
+            L(低优, t=0 持锁4t+收尾1t) · H(高优, t=1 求锁+运行2t) · M(中优, t=2 纯计算5t)
+          </span>
+        </div>
+        <div class="bar">
+          <button class="btn pri" id="pipPlayBtn" onclick="togglePipAnim()">▶ 逐 Tick 播放对比动画</button>
+          <button class="btn" onclick="stepPip()">单步 +1 Tick</button>
+          <button class="btn" onclick="showPipFull()">一键全展开 (t=0..11)</button>
+          <button class="btn" onclick="resetPip()">重置</button>
+        </div>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:14px;font-size:11.5px;color:var(--text-2);flex-wrap:wrap;">
+        <span><span class="badge" style="background:#38bdf8;color:#0f172a;">H</span> 高优先级任务</span>
+        <span><span class="badge" style="background:#a78bfa;color:#0f172a;">M</span> 中优先级任务</span>
+        <span><span class="badge" style="background:#4ade80;color:#0f172a;">L</span> 低优先级任务</span>
+        <span><span class="badge b-gold">L↑H</span> <strong>L 临时继承 H 优先级区间</strong></span>
+        <span><span class="badge b-bad">BLK</span> H 等待互斥锁阻塞</span>
+      </div>
+    </div>
+
+    <div class="pip-split">
+      <!-- No Protection -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong>无保护（发生优先级倒置）</strong>
+          <span class="badge b-bad">H 累计阻塞 8 ticks</span>
+        </div>
+        <div id="pipNoProt"></div>
+        <div id="pipNoNote" style="margin-top:8px;font-size:12px;color:#fca5a5;min-height:34px;line-height:1.5;"></div>
+      </div>
+
+      <!-- With PIP -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong>开启优先级继承协议 (PIP)</strong>
+          <span class="badge b-ok">H 累计阻塞 3 ticks（↓62.5%）</span>
+        </div>
+        <div id="pipWithProt"></div>
+        <div id="pipWithNote" style="margin-top:8px;font-size:12px;color:#86efac;min-height:34px;line-height:1.5;"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:0;">
+      <strong style="display:block;margin-bottom:6px;">机制要点对比总结</strong>
+      <div style="font-size:12px;color:var(--text-2);line-height:1.7;">
+        • <strong>无保护</strong>：t=2 时中优先级 M 到达并抢占持有互斥锁 R 的低优先级 L，导致等待锁 R 的高优先级 H 被迫白白等待 M 跑完 5 个 Tick，最终 H 从 t=1 阻塞至 t=9（共 <strong>8 ticks</strong>），形成典型“无界优先级倒置”。<br/>
+        • <strong>开启 PIP</strong>：t=1 时 H 因锁 R 阻塞瞬间，内核将 L 的有效优先级临时提升至 H 级别（<span style="color:#fde047;">t=1~3 金色高亮区间</span>）；t=2 时 M 到达无法抢占 L↑H，L 在 t=3 结束立即释放锁并恢复低优，H 于 t=4 即刻获锁运行，阻塞缩短至 <strong>3 ticks</strong>。
+      </div>
+    </div>
+  </div>
+
+<script>
+const COLORS = ["#38bdf8", "#4ade80", "#fbbf24", "#c084fc", "#f472b6", "#fb923c"];
+let tasks = [];
+
+function switchTab(t) {
+  document.getElementById("tRt").classList.toggle("active", t === "rt");
+  document.getElementById("tPip").classList.toggle("active", t === "pip");
+  document.getElementById("paneRt").style.display = t === "rt" ? "block" : "none";
+  document.getElementById("panePip").style.display = t === "pip" ? "block" : "none";
+}
+
+function resetTasks() {
+  tasks = [
+    { name: "T1", arrival: 0, burst: 4, deadline: 7 },
+    { name: "T2", arrival: 1, burst: 3, deadline: 6 },
+    { name: "T3", arrival: 2, burst: 5, deadline: 14 },
+    { name: "T4", arrival: 4, burst: 2, deadline: 10 },
+  ];
+  renderTaskTable();
+  runAllSched();
+}
+
+function addTaskRow() {
+  const idx = tasks.length + 1;
+  tasks.push({ name: `T${idx}`, arrival: 2, burst: 3, deadline: 12 });
+  renderTaskTable();
+  runAllSched();
+}
+
+function removeTask(i) {
+  if (tasks.length <= 2) return;
+  tasks.splice(i, 1);
+  renderTaskTable();
+  runAllSched();
+}
+
+function updateTask(i, field, val) {
+  if (field === "name") tasks[i].name = val.trim() || `T${i+1}`;
+  else tasks[i][field] = Math.max(field === "burst" ? 1 : 0, parseInt(val, 10) || 0);
+}
+
+function renderTaskTable() {
+  document.getElementById("taskBody").innerHTML = tasks.map((t, i) => `
+    <tr>
+      <td><input class="t-in" style="width:74px;" value="${t.name}" onchange="updateTask(${i},'name',this.value)" /></td>
+      <td><input class="t-in" type="number" min="0" value="${t.arrival}" onchange="updateTask(${i},'arrival',this.value)" /></td>
+      <td><input class="t-in" type="number" min="1" value="${t.burst}" onchange="updateTask(${i},'burst',this.value)" /></td>
+      <td><input class="t-in" type="number" min="1" value="${t.deadline}" onchange="updateTask(${i},'deadline',this.value)" /></td>
+      <td><button class="btn sm" onclick="removeTask(${i})">删除</button></td>
+    </tr>
+  `).join("");
+}
+
+function simulate(policy) {
+  const list = tasks.map((t, i) => ({
+    ...t, id: i, rem: t.burst, start: null, finish: null,
+    level: 0, slice: 2,
+  }));
+  const maxTime = list.reduce((s, t) => s + t.burst, 0) + Math.max(...list.map(t => t.arrival)) + 2;
+  const timeline = [];
+  const qSlices = [2, 4, 8];
+  const mlfq = [[], [], []];
+  let cur = null;
+
+  for (let tick = 0; tick < maxTime; tick++) {
+    if (list.every(t => t.rem === 0)) break;
+    // Arrivals
+    for (const t of list) {
+      if (t.arrival === tick && policy === "MLFQ") {
+        t.level = 0; t.slice = qSlices[0];
+        mlfq[0].push(t);
+      }
+    }
+
+    let chosen = null;
+    if (policy === "MLFQ") {
+      if (cur && cur.rem > 0 && cur.slice > 0) {
+        // Preempt if higher queue has ready
+        const higher = mlfq.findIndex((q, lv) => lv < cur.level && q.length > 0);
+        if (higher !== -1) {
+          mlfq[cur.level].unshift(cur);
+          cur = mlfq[higher].shift();
+        }
+      } else {
+        if (cur && cur.rem > 0) {
+          cur.level = Math.min(2, cur.level + 1);
+          cur.slice = qSlices[cur.level];
+          mlfq[cur.level].push(cur);
+        }
+        const lv = mlfq.findIndex(q => q.length > 0);
+        cur = lv !== -1 ? mlfq[lv].shift() : null;
+      }
+      chosen = cur;
+      if (chosen) chosen.slice--;
+    } else if (policy === "EDF") {
+      const ready = list.filter(t => t.arrival <= tick && t.rem > 0);
+      ready.sort((a, b) => a.deadline - b.deadline || a.arrival - b.arrival || a.id - b.id);
+      chosen = ready[0] || null;
+    } else if (policy === "LLF") {
+      const ready = list.filter(t => t.arrival <= tick && t.rem > 0);
+      ready.sort((a, b) => ((a.deadline - tick - a.rem) - (b.deadline - tick - b.rem)) || a.id - b.id);
+      chosen = ready[0] || null;
+    }
+
+    if (chosen) {
+      if (chosen.start === null) chosen.start = tick;
+      chosen.rem--;
+      const missed = (tick + 1) > chosen.deadline;
+      timeline.push({ tick, id: chosen.id, name: chosen.name, missed });
+      if (chosen.rem === 0) {
+        chosen.finish = tick + 1;
+        if (policy === "MLFQ") cur = null;
+      }
+    } else {
+      timeline.push({ tick, id: -1, name: "-", missed: false });
+    }
+  }
+
+  const avgTurn = list.reduce((s, t) => s + ((t.finish ?? 0) - t.arrival), 0) / list.length;
+  const avgResp = list.reduce((s, t) => s + ((t.start ?? 0) - t.arrival), 0) / list.length;
+  const missedTasks = list.filter(t => (t.finish ?? 999) > t.deadline).map(t => t.name);
+  const meetRate = ((list.length - missedTasks.length) / list.length * 100).toFixed(1) + "%";
+  return { policy, timeline, avgTurn: avgTurn.toFixed(2), avgResp: avgResp.toFixed(2), meetRate, missedTasks };
+}
+
+function runAllSched() {
+  const res = ["MLFQ", "EDF", "LLF"].map(simulate);
+  document.getElementById("rtLegend").innerHTML = tasks.map((t, i) =>
+    `<span style="display:inline-flex;align-items:center;gap:4px;margin-left:8px;"><span style="width:10px;height:10px;border-radius:3px;background:${COLORS[i%COLORS.length]};display:inline-block;"></span>${t.name}(D=${t.deadline})</span>`
+  ).join("");
+
+  document.getElementById("ganttArea").innerHTML = res.map(r => `
+    <div class="gantt-row">
+      <div class="gantt-lbl">${r.policy}</div>
+      <div class="gantt-cells">
+        ${r.timeline.map(c => c.id < 0
+          ? `<div class="g-cell idle"><span>—</span><span class="g-tick">${c.tick}</span></div>`
+          : `<div class="g-cell ${c.missed ? 'miss' : ''}" style="background:${COLORS[c.id % COLORS.length]};" title="t=${c.tick} ${c.name}${c.missed ? ' (超时)' : ''}">
+               <span>${c.name}</span><span class="g-tick">${c.tick}</span>
+             </div>`
+        ).join("")}
+      </div>
+    </div>
+  `).join("");
+
+  document.getElementById("metricsBody").innerHTML = res.map(r => `
+    <tr>
+      <td><strong>${r.policy}</strong></td>
+      <td style="font-family:monospace;">${r.avgTurn} ticks</td>
+      <td style="font-family:monospace;">${r.avgResp} ticks</td>
+      <td><span class="badge ${r.missedTasks.length === 0 ? 'b-ok' : 'b-bad'}">${r.meetRate}</span></td>
+      <td style="color:${r.missedTasks.length ? '#fca5a5' : '#86efac'};">${r.missedTasks.length ? r.missedTasks.join(", ") : "全部满足"}</td>
+    </tr>
+  `).join("");
+}
+
+/* ==================== TAB 2: PIP ANIMATION ==================== */
+// 12 ticks: t=0..11
+const NO_PROT = [
+  { t: 0, run: "L", hBlk: false, note: "t=0：低优 L 运行并获取互斥锁 R（需持锁 4 ticks）。" },
+  { t: 1, run: "L", hBlk: true,  note: "t=1：高优 H 到达请求锁 R 失败进入阻塞；L 继续运行。" },
+  { t: 2, run: "M", hBlk: true,  note: "t=2：中优 M 到达直接抢占 L！H 被迫随 L 一起等待（倒置开始）。" },
+  { t: 3, run: "M", hBlk: true,  note: "t=3：M 持续占用 CPU，H 处于第 3 个阻塞周期。" },
+  { t: 4, run: "M", hBlk: true,  note: "t=4：M 持续占用 CPU，H 处于第 4 个阻塞周期。" },
+  { t: 5, run: "M", hBlk: true,  note: "t=5：M 持续占用 CPU，H 处于第 5 个阻塞周期。" },
+  { t: 6, run: "M", hBlk: true,  note: "t=6：M 执行完最后一个 Tick 退出，H 已阻塞 6 ticks。" },
+  { t: 7, run: "L", hBlk: true,  note: "t=7：L 恢复执行锁内剩余临界区（第 3 tick），H 继续阻塞。" },
+  { t: 8, run: "L", hBlk: true,  note: "t=8：L 跑完锁内第 4 tick 并释放锁 R（H 累计阻塞满 8 ticks！）。" },
+  { t: 9, run: "H", hBlk: false, note: "t=9：H 终于获得锁 R 抢占 L 上 CPU 运行（第 1 tick）。" },
+  { t: 10, run: "H", hBlk: false, note: "t=10：H 执行完毕释放锁 R 并退出。" },
+  { t: 11, run: "L", hBlk: false, note: "t=11：L 完成最后 1 tick 收尾工作。" },
+];
+
+const WITH_PIP = [
+  { t: 0, run: "L",   hBlk: false, inh: false, note: "t=0：低优 L 运行并获取互斥锁 R（需持锁 4 ticks）。" },
+  { t: 1, run: "L↑H", hBlk: true,  inh: true,  note: "t=1：H 请求锁 R 阻塞 → PIP 触发！L 临时继承 H 高优先级运行。" },
+  { t: 2, run: "L↑H", hBlk: true,  inh: true,  note: "t=2：中优 M 到达，但优先级低于 L↑H，无法抢占！L↑H 继续推进。" },
+  { t: 3, run: "L↑H", hBlk: true,  inh: true,  note: "t=3：L↑H 跑完临界区释放锁 R 并恢复低优（H 仅阻塞 3 ticks！）。" },
+  { t: 4, run: "H",   hBlk: false, inh: false, note: "t=4：H 立刻获锁抢占运行（比无保护提前 5 ticks！）。" },
+  { t: 5, run: "H",   hBlk: false, inh: false, note: "t=5：H 高速执行完毕释放锁并退出。" },
+  { t: 6, run: "M",   hBlk: false, inh: false, note: "t=6：高优任务已清空，中优 M 开始正常执行（1/5）。" },
+  { t: 7, run: "M",   hBlk: false, inh: false, note: "t=7：M 正常执行（2/5）。" },
+  { t: 8, run: "M",   hBlk: false, inh: false, note: "t=8：M 正常执行（3/5）。" },
+  { t: 9, run: "M",   hBlk: false, inh: false, note: "t=9：M 正常执行（4/5）。" },
+  { t: 10, run: "M",  hBlk: false, inh: false, note: "t=10：M 正常执行完毕（5/5）。" },
+  { t: 11, run: "L",  hBlk: false, inh: false, note: "t=11：L 完成最后 1 tick 收尾工作。" },
+];
+
+let pipStep = 12;
+let pipTimer = null;
+
+function renderPipPanel(elId, data, maxStep) {
+  const rows = [
+    { key: "H", lbl: "H (高优)", bg: "#38bdf8" },
+    { key: "M", lbl: "M (中优)", bg: "#a78bfa" },
+    { key: "L", lbl: "L (低优)", bg: "#4ade80" },
+  ];
+  document.getElementById(elId).innerHTML = rows.map(r => `
+    <div class="gantt-row">
+      <div class="gantt-lbl" style="width:66px;">${r.lbl}</div>
+      <div class="gantt-cells">
+        ${data.map((d, idx) => {
+          if (idx >= maxStep) return `<div class="g-cell idle"><span class="g-tick">${d.t}</span></div>`;
+          if (r.key === "H" && d.hBlk) {
+            return `<div class="g-cell blk" title="H 阻塞等待锁 R"><span>BLK</span><span class="g-tick">${d.t}</span></div>`;
+          }
+          if (r.key === "L" && d.inh) {
+            return `<div class="g-cell pip-inh" title="L 临时继承 H 优先级"><span>L↑H</span><span class="g-tick">${d.t}</span></div>`;
+          }
+          if (d.run === r.key) {
+            return `<div class="g-cell" style="background:${r.bg};"><span>${r.key}</span><span class="g-tick">${d.t}</span></div>`;
+          }
+          return `<div class="g-cell idle"><span class="g-tick">${d.t}</span></div>`;
+        }).join("")}
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderPip() {
+  renderPipPanel("pipNoProt", NO_PROT, pipStep);
+  renderPipPanel("pipWithProt", WITH_PIP, pipStep);
+  const idx = Math.max(0, Math.min(11, pipStep - 1));
+  document.getElementById("pipNoNote").textContent = pipStep > 0 ? NO_PROT[idx].note : "点击播放或单步观察优先级倒置过程。";
+  document.getElementById("pipWithNote").textContent = pipStep > 0 ? WITH_PIP[idx].note : "点击播放或单步观察优先级继承 (PIP) 保护效果。";
+}
+
+function stopPipTimer() {
+  if (pipTimer) { clearInterval(pipTimer); pipTimer = null; }
+  document.getElementById("pipPlayBtn").textContent = "▶ 逐 Tick 播放对比动画";
+}
+
+function togglePipAnim() {
+  if (pipTimer) return stopPipTimer();
+  if (pipStep >= 12) pipStep = 0;
+  document.getElementById("pipPlayBtn").textContent = "⏸ 暂停播放";
+  pipTimer = setInterval(() => {
+    pipStep++;
+    renderPip();
+    if (pipStep >= 12) stopPipTimer();
+  }, 550);
+}
+
+function stepPip() {
+  stopPipTimer();
+  if (pipStep >= 12) pipStep = 0;
+  pipStep++;
+  renderPip();
+}
+
+function showPipFull() {
+  stopPipTimer();
+  pipStep = 12;
+  renderPip();
+}
+
+function resetPip() {
+  stopPipTimer();
+  pipStep = 0;
+  renderPip();
+}
+
+resetTasks();
+renderPip();
+</script>
+</body>
+</html>

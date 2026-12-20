@@ -1,0 +1,11 @@
+{
+  "id": "os_proc_states",
+  "name": "进程七状态",
+  "icon": "🔄",
+  "description": "实验 1：进程七状态模型流转图、512MB 物理内存水位与挂起换出/激活换入模拟",
+  "entry": "index.html",
+  "width": 960,
+  "height": 660,
+  "folder": "os_labs",
+  "folder_name": "OS 实验室"
+}

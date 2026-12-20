@@ -66,6 +66,8 @@ def discover_plugins() -> List[Dict[str, Any]]:
                     "entry": f"/plugins/{pdir.name}/{meta.get('entry', 'index.html')}",
                     "width": int(meta.get("width", 760)),
                     "height": int(meta.get("height", 520)),
+                    "folder": str(meta.get("folder", "")),
+                    "folder_name": str(meta.get("folder_name", "")),
                 }
             )
         except Exception:

@@ -63,7 +63,8 @@
 <body>
   <div class="tabs">
     <button class="tab active" id="tPage" onclick="switchTab('page')">1. 虚拟地址位拆分与二级页表 (408 真题核心)</button>
-    <button class="tab" id="tPart" onclick="switchTab('part')">2. 动态分区分配 (FF / BF / WF 碎片可视化)</button>
+    <button class="tab" id="tPart" onclick="switchTab('part')">2. 动态分区分配 (FF / NF / BF / WF 碎片可视化)</button>
+    <button class="tab" id="tTlb" onclick="switchTab('tlb')">3. TLB 容量扫描与 EAT 曲线 (实验 7)</button>
   </div>
 
   <!-- TAB 1: TWO-LEVEL PAGING -->
@@ -108,6 +109,7 @@
     <div class="bar">
       <select id="partAlgo">
         <option value="FF">FF (首次适应 First Fit · 408 性能最好)</option>
+        <option value="NF">NF (循环首次适应 Next Fit · 环形指针续查)</option>
         <option value="BF">BF (最佳适应 Best Fit · 易产微小碎片)</option>
         <option value="WF">WF (最坏适应 Worst Fit · 专拆大空闲块)</option>
       </select>
@@ -131,13 +133,58 @@
     </div>
   </div>
 
+  <!-- TAB 3: TLB CAPACITY SCAN & EAT CURVE -->
+  <div id="paneTlb" style="display:none;">
+    <div class="card">
+      <div class="bar" style="margin-bottom:0;">
+        <label style="color:var(--text-2);">TLB 查找耗时
+          <input id="tlbNs" type="number" value="10" min="1" max="50" style="width:66px;margin-left:4px;font-family:monospace;" oninput="runTlbScan()" /> ns
+        </label>
+        <label style="color:var(--text-2);">主存访存耗时
+          <input id="memNs" type="number" value="100" min="20" max="500" style="width:74px;margin-left:4px;font-family:monospace;" oninput="runTlbScan()" /> ns
+        </label>
+        <label style="color:var(--text-2);">工作集模式
+          <select id="tlbMode" onchange="runTlbScan()" style="margin-left:4px;">
+            <option value="local" selected>局部性热点访存 (80/20 规律, 200 次)</option>
+            <option value="loop8">8 页循环工作集 (200 次)</option>
+            <option value="random">均匀随机 16 页 (200 次)</option>
+          </select>
+        </label>
+        <button class="btn pri" onclick="runTlbScan()">▶ 重新扫描 TLB=0/2/4/8/16</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong>TLB 容量 (0 / 2 / 4 / 8 / 16) 命中率与有效访问时间 (EAT) 双轴曲线</strong>
+        <div style="font-size:11.5px;display:flex;gap:12px;">
+          <span style="color:#38bdf8;">● 左轴：TLB 命中率 (%)</span>
+          <span style="color:#f59e0b;">● 右轴：有效访问时间 EAT (ns)</span>
+        </div>
+      </div>
+      <svg id="tlbSvg" viewBox="0 0 820 215" width="100%" height="215"></svg>
+    </div>
+
+    <div class="card" style="margin-bottom:0;">
+      <table>
+        <thead>
+          <tr><th>TLB 容量 (项)</th><th>总访存</th><th>TLB 命中</th><th>命中率 (%)</th><th>有效访问时间 EAT (ns)</th><th>相对无 TLB 加速比</th></tr>
+        </thead>
+        <tbody id="tlbRows"></tbody>
+      </table>
+    </div>
+  </div>
+
 <script>
 function switchTab(t) {
   document.getElementById("panePage").style.display = t === "page" ? "block" : "none";
   document.getElementById("panePart").style.display = t === "part" ? "block" : "none";
+  document.getElementById("paneTlb").style.display = t === "tlb" ? "block" : "none";
   document.getElementById("tPage").classList.toggle("active", t === "page");
   document.getElementById("tPart").classList.toggle("active", t === "part");
+  document.getElementById("tTlb").classList.toggle("active", t === "tlb");
   if (t === "part") renderPart();
+  if (t === "tlb") runTlbScan();
 }
 
 /* ===== 1. TWO-LEVEL PAGING ===== */
@@ -224,6 +271,7 @@ function calcPaging() {
 const TOTAL_MEM = 512;
 let blocks = [];
 let seqJob = 4;
+let nfCursorAddr = 0;
 
 function resetPart() {
   blocks = [
@@ -235,8 +283,9 @@ function resetPart() {
     { start: 352, size: 160, job: null }
   ];
   seqJob = 3;
+  nfCursorAddr = 0;
   document.getElementById("jobName").value = "J" + seqJob;
-  document.getElementById("partMsg").textContent = "已重置：当前有 96KB、48KB、160KB 三个空闲区，对比 FF/BF/WF 分配差异！";
+  document.getElementById("partMsg").textContent = "已重置：当前有 96KB、48KB、160KB 三个空闲区，对比 FF/NF/BF/WF 分配差异！";
   renderPart();
 }
 
@@ -251,13 +300,20 @@ function allocJob() {
     document.getElementById("partMsg").textContent = `✗ 分配失败：无 ≥ ${req}KB 的连续空闲区（存在外部碎片！）`;
     return;
   }
-  if (algo === "BF") cand.sort((a,b) => a.b.size - b.b.size);
-  else if (algo === "WF") cand.sort((a,b) => b.b.size - a.b.size);
-  // FF keeps address order
+  let pick = cand[0];
+  if (algo === "NF") {
+    pick = cand.find(x => x.b.start >= nfCursorAddr) || cand[0];
+  } else if (algo === "BF") {
+    cand.sort((a,b) => a.b.size - b.b.size);
+    pick = cand[0];
+  } else if (algo === "WF") {
+    cand.sort((a,b) => b.b.size - a.b.size);
+    pick = cand[0];
+  }
 
-  const pick = cand[0];
   const b = pick.b;
   const newBlk = { start: b.start, size: req, job: name, hi: true };
+  nfCursorAddr = (b.start + req) % TOTAL_MEM;
   blocks.forEach(x => delete x.hi);
   if (b.size === req) {
     blocks.splice(pick.idx, 1, newBlk);
@@ -267,7 +323,7 @@ function allocJob() {
   seqJob++;
   document.getElementById("jobName").value = "J" + seqJob;
   document.getElementById("partMsg").style.color = "#4ade80";
-  document.getElementById("partMsg").textContent = `✓ [${algo}] 为 ${name} (${req}KB) 分配起始地址 ${newBlk.start}KB`;
+  document.getElementById("partMsg").textContent = `✓ [${algo}] 为 ${name} (${req}KB) 分配起始地址 ${newBlk.start}KB` + (algo === "NF" ? `（NF 指针移至 ${nfCursorAddr}KB）` : "");
   renderPart();
 }
 
@@ -313,8 +369,100 @@ function renderPart() {
   `).join("");
 }
 
+/* ===== 3. TLB CAPACITY SCAN & EAT CURVE ===== */
+function buildTlbTrace(mode) {
+  const seq = [];
+  let seed = 42;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < 200; i++) {
+    if (mode === "loop8") seq.push(i % 8);
+    else if (mode === "random") seq.push(Math.floor(rand() * 16));
+    else seq.push(rand() < 0.80 ? Math.floor(rand() * 4) : 4 + Math.floor(rand() * 12));
+  }
+  return seq;
+}
+
+function runTlbScan() {
+  const tlbNs = Math.max(1, parseFloat(document.getElementById("tlbNs").value) || 10);
+  const memNs = Math.max(20, parseFloat(document.getElementById("memNs").value) || 100);
+  const mode = document.getElementById("tlbMode").value;
+  const seq = buildTlbTrace(mode);
+  const caps = [0, 2, 4, 8, 16];
+  const baseEat = 2 * memNs; // no TLB: 1 page table + 1 data
+
+  const results = caps.map(cap => {
+    let hits = 0;
+    const tlb = [];
+    for (const p of seq) {
+      if (cap === 0) continue;
+      const idx = tlb.indexOf(p);
+      if (idx !== -1) {
+        hits++;
+        tlb.splice(idx, 1);
+        tlb.push(p);
+      } else {
+        if (tlb.length >= cap) tlb.shift();
+        tlb.push(p);
+      }
+    }
+    const rate = hits / seq.length;
+    const eat = cap === 0 ? baseEat : (rate * (tlbNs + memNs) + (1 - rate) * (tlbNs + 2 * memNs));
+    return { cap, total: seq.length, hits, ratePct: rate * 100, eat, speedup: baseEat / eat };
+  });
+
+  document.getElementById("tlbRows").innerHTML = results.map(r => `
+    <tr>
+      <td><strong>${r.cap === 0 ? "0（关闭 TLB）" : r.cap + " 项"}</strong></td>
+      <td style="font-family:monospace;">${r.total}</td>
+      <td style="font-family:monospace;">${r.hits}</td>
+      <td style="font-family:monospace;color:#38bdf8;">${r.ratePct.toFixed(1)}%</td>
+      <td style="font-family:monospace;color:#f59e0b;font-weight:700;">${r.eat.toFixed(1)} ns</td>
+      <td style="font-family:monospace;color:#86efac;">${r.speedup.toFixed(2)}×</td>
+    </tr>
+  `).join("");
+
+  // Draw Dual-Axis SVG
+  const svg = document.getElementById("tlbSvg");
+  const W = 820, H = 215, padL = 56, padR = 62, padT = 18, padB = 32;
+  const maxEat = Math.ceil((baseEat + tlbNs) / 50) * 50;
+  const xPos = i => padL + (i / (caps.length - 1)) * (W - padL - padR);
+  const yRate = pct => padT + (1 - pct / 100) * (H - padT - padB);
+  const yEat = ns => padT + (1 - ns / maxEat) * (H - padT - padB);
+
+  let html = "";
+  for (let k = 0; k <= 4; k++) {
+    const pct = k * 25;
+    const y = yRate(pct);
+    const eatTick = (k / 4) * maxEat;
+    html += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 3"/>`;
+    html += `<text x="${padL-8}" y="${y+3}" text-anchor="end" fill="#38bdf8" font-size="10.5">${pct}%</text>`;
+    html += `<text x="${W-padR+8}" y="${y+3}" text-anchor="start" fill="#f59e0b" font-size="10.5">${eatTick.toFixed(0)}ns</text>`;
+  }
+  results.forEach((r, i) => {
+    const x = xPos(i);
+    html += `<text x="${x}" y="${H-10}" text-anchor="middle" fill="#a1a7b3" font-size="11">TLB=${r.cap}</text>`;
+  });
+
+  const dRate = results.map((r, i) => `${i===0?'M':'L'} ${xPos(i).toFixed(1)} ${yRate(r.ratePct).toFixed(1)}`).join(" ");
+  const dEat  = results.map((r, i) => `${i===0?'M':'L'} ${xPos(i).toFixed(1)} ${yEat(r.eat).toFixed(1)}`).join(" ");
+  html += `<path d="${dRate}" fill="none" stroke="#38bdf8" stroke-width="2.4"/>`;
+  html += `<path d="${dEat}" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-dasharray="6 3"/>`;
+
+  results.forEach((r, i) => {
+    const x = xPos(i);
+    const yr = yRate(r.ratePct);
+    const ye = yEat(r.eat);
+    html += `<circle cx="${x}" cy="${yr}" r="4.2" fill="#38bdf8"/>`;
+    html += `<text x="${x}" y="${yr-8}" text-anchor="middle" fill="#7dd3fc" font-size="10">${r.ratePct.toFixed(1)}%</text>`;
+    html += `<circle cx="${x}" cy="${ye}" r="4.2" fill="#f59e0b"/>`;
+    html += `<text x="${x}" y="${ye+15}" text-anchor="middle" fill="#fde047" font-size="10">${r.eat.toFixed(1)}ns</text>`;
+  });
+  svg.innerHTML = html;
+}
+
 calcPaging();
 resetPart();
+runTlbScan();
 </script>
 </body>
 </html>

@@ -5,5 +5,7 @@
   "description": "408 考研 PV 大题全家桶：生产消费、水果盘、读写者、前驱图、哲学家与真题自测",
   "entry": "index.html",
   "width": 940,
-  "height": 640
+  "height": 640,
+  "folder": "os_labs",
+  "folder_name": "OS 实验室"
 }

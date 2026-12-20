@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root {
+    --bg: #16171a; --surface: #1e2025; --surface-2: #262930;
+    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.16);
+    --text: #eceef2; --text-2: #a1a7b3; --muted: #6e7582;
+    --accent: #3b82f6; --ok: #22c55e; --warn: #eab308; --danger: #ef4444; --purple: #a855f7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14px 16px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    font-size: 13px; font-variant-numeric: tabular-nums;
+  }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn, input {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 10px; font-size: 12px; outline: none;
+  }
+  .btn { cursor: pointer; font-weight: 500; transition: all 0.14s; }
+  .btn:hover { background: #2f333d; border-color: var(--border-hi); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.warn { background: rgba(234,179,8,0.16); border-color: rgba(234,179,8,0.45); color: #fde047; }
+  .btn.ok { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.45); color: #86efac; }
+  .btn.sm { padding: 3px 7px; font-size: 11px; }
+  .mem-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 12.5px; }
+  .mem-track { height: 14px; background: #101216; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+  .mem-fill { height: 100%; width: 0%; transition: width 0.28s ease, background 0.28s ease; border-radius: 999px; }
+  .svg-wrap { width: 100%; overflow-x: auto; background: #121418; border: 1px solid var(--border); border-radius: 9px; padding: 6px; }
+  .split { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; }
+  @media (max-width: 820px) { .split { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; }
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .st-NEW { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+  .st-READY_ACT { background: rgba(59,130,246,0.22); color: #93c5fd; }
+  .st-READY_SUSP { background: rgba(168,85,247,0.22); color: #d8b4fe; }
+  .st-RUNNING { background: rgba(34,197,94,0.22); color: #86efac; }
+  .st-BLOCK_ACT { background: rgba(234,179,8,0.22); color: #fde047; }
+  .st-BLOCK_SUSP { background: rgba(249,115,22,0.22); color: #fdba74; }
+  .st-TERM { background: rgba(100,116,139,0.22); color: #94a3b8; }
+  .log-box {
+    height: 205px; overflow-y: auto; background: #111317; border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; line-height: 1.6;
+  }
+  .log-line { border-bottom: 1px dashed rgba(255,255,255,0.05); padding: 2px 0; }
+  .log-t { color: var(--muted); margin-right: 6px; }
+</style>
+</head>
+<body>
+  <!-- 512MB Physical Memory Bar -->
+  <div class="card">
+    <div class="mem-hd">
+      <strong>物理内存水位（总量 512 MB · 驻留内存上限控制）</strong>
+      <span id="memStats" style="color:var(--text-2);">已用 0 / 512 MB (0%) · 外存挂起 0 MB</span>
+    </div>
+    <div class="mem-track"><div id="memFill" class="mem-fill"></div></div>
+    <div class="bar" style="margin-top:11px;">
+      <input id="pName" value="Task" style="width:92px;" placeholder="进程名" />
+      <input id="pMem" type="number" value="128" min="32" max="256" step="16" style="width:78px;" title="内存需求(MB)" />
+      <span style="color:var(--muted);font-size:12px;">MB</span>
+      <button class="btn pri" onclick="createProc()">+ 新建进程</button>
+      <button class="btn" onclick="dispatchNext()">▶ 调度执行</button>
+      <button class="btn" onclick="blockRunning()">⏸ 运行转阻塞</button>
+      <button class="btn" onclick="wakeupBlocked()">⚡ I/O 完成唤醒</button>
+      <button class="btn warn" onclick="simulateMemPressure()">⬇ 模拟内存紧张（挂起换出）</button>
+      <button class="btn ok" onclick="simulateMemRecover()">⬆ 模拟内存恢复（激活换入）</button>
+      <button class="btn" onclick="resetLab()">重置</button>
+    </div>
+  </div>
+
+  <!-- Seven-State SVG Flow Diagram -->
+  <div class="card" style="padding:10px 12px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <strong>进程七状态模型实时流转图（含挂起外存态）</strong>
+      <span id="lastEdgeHint" style="font-size:12px;color:#93c5fd;">就绪 · 点击上方按钮观察状态跃迁</span>
+    </div>
+    <div class="svg-wrap">
+      <svg id="stateSvg" viewBox="0 0 900 228" width="100%" height="220"></svg>
+    </div>
+  </div>
+
+  <!-- Bottom Split: PCB Table + Transition Log -->
+  <div class="split">
+    <div class="card" style="margin-bottom:0;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <strong>进程控制块 (PCB) 状态表</strong>
+        <span id="pcbCount" style="font-size:12px;color:var(--text-2);">0 个进程</span>
+      </div>
+      <div style="max-height:205px;overflow-y:auto;">
+        <table>
+          <thead>
+            <tr><th>PID</th><th>名称</th><th>当前状态</th><th>内存</th><th>位置</th><th>快捷操作</th></tr>
+          </thead>
+          <tbody id="pcbBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:0;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <strong>状态转换审计日志</strong>
+        <button class="btn sm" onclick="clearLogs()">清空</button>
+      </div>
+      <div id="logBox" class="log-box"></div>
+    </div>
+  </div>
+
+<script>
+const MEM_LIMIT = 512;
+const STATE_META = {
+  NEW:        { label: "创建态",   x: 22,  y: 86,  w: 108, h: 52, color: "#94a3b8" },
+  READY_ACT:  { label: "活动就绪", x: 185, y: 26,  w: 136, h: 56, color: "#3b82f6" },
+  READY_SUSP: { label: "静止就绪", x: 185, y: 146, w: 136, h: 56, color: "#a855f7" },
+  RUNNING:    { label: "执行态",   x: 392, y: 26,  w: 136, h: 56, color: "#22c55e" },
+  BLOCK_ACT:  { label: "活动阻塞", x: 598, y: 26,  w: 136, h: 56, color: "#eab308" },
+  BLOCK_SUSP: { label: "静止阻塞", x: 598, y: 146, w: 136, h: 56, color: "#f97316" },
+  TERM:       { label: "终止态",   x: 774, y: 86,  w: 106, h: 52, color: "#64748b" },
+};
+
+const EDGES = [
+  { id: "NEW->READY_ACT",        x1: 130, y1: 100, x2: 185, y2: 56,  lbl: "内存足" },
+  { id: "NEW->READY_SUSP",       x1: 130, y1: 124, x2: 185, y2: 170, lbl: "超限挂起" },
+  { id: "READY_ACT->RUNNING",    x1: 321, y1: 44,  x2: 392, y2: 44,  lbl: "调度" },
+  { id: "RUNNING->READY_ACT",    x1: 392, y1: 64,  x2: 321, y2: 64,  lbl: "时间片完" },
+  { id: "RUNNING->BLOCK_ACT",    x1: 528, y1: 54,  x2: 598, y2: 54,  lbl: "请求I/O" },
+  { id: "BLOCK_ACT->READY_ACT",  x1: 666, y1: 26,  x2: 253, y2: 26,  lbl: "I/O完成唤醒", curve: -22 },
+  { id: "READY_ACT->READY_SUSP", x1: 235, y1: 82,  x2: 235, y2: 146, lbl: "挂起" },
+  { id: "READY_SUSP->READY_ACT", x1: 272, y1: 146, x2: 272, y2: 82,  lbl: "激活" },
+  { id: "BLOCK_ACT->BLOCK_SUSP", x1: 648, y1: 82,  x2: 648, y2: 146, lbl: "挂起" },
+  { id: "BLOCK_SUSP->BLOCK_ACT", x1: 685, y1: 146, x2: 685, y2: 82,  lbl: "激活" },
+  { id: "BLOCK_SUSP->READY_SUSP",x1: 598, y1: 174, x2: 321, y2: 174, lbl: "外存事件完成" },
+  { id: "RUNNING->TERM",         x1: 528, y1: 72,  x2: 774, y2: 108, lbl: "正常退出" },
+];
+
+let procs = [];
+let nextPid = 1;
+let stepNo = 0;
+let lastEdge = "";
+
+function inMemStates(st) {
+  return st === "READY_ACT" || st === "RUNNING" || st === "BLOCK_ACT";
+}
+function usedMem() {
+  return procs.filter(p => inMemStates(p.state)).reduce((s, p) => s + p.mem, 0);
+}
+function swapMem() {
+  return procs.filter(p => p.state === "READY_SUSP" || p.state === "BLOCK_SUSP").reduce((s, p) => s + p.mem, 0);
+}
+
+function log(msg, color = "#cbd5e1") {
+  stepNo++;
+  const box = document.getElementById("logBox");
+  const div = document.createElement("div");
+  div.className = "log-line";
+  div.innerHTML = `<span class="log-t">[#${String(stepNo).padStart(2,"0")}]</span><span style="color:${color}">${msg}</span>`;
+  box.prepend(div);
+}
+
+function clearLogs() {
+  document.getElementById("logBox").innerHTML = "";
+}
+
+function transition(p, nextState, reason) {
+  const prev = p.state;
+  p.state = nextState;
+  lastEdge = `${prev}->${nextState}`;
+  const hint = `P${p.pid} (${p.name})：${STATE_META[prev].label} → ${STATE_META[nextState].label}（${reason}）`;
+  document.getElementById("lastEdgeHint").textContent = hint;
+  log(hint, STATE_META[nextState].color);
+}
+
+function createProc(customName, customMem) {
+  const rawName = customName || document.getElementById("pName").value.trim() || "Task";
+  const mem = Math.max(32, Math.min(256, parseInt(customMem ?? document.getElementById("pMem").value, 10) || 128));
+  const pid = nextPid++;
+  const name = rawName === "Task" ? `Task-${pid}` : rawName;
+  const p = { pid, name, mem, state: "NEW" };
+  procs.push(p);
+  if (usedMem() + mem <= MEM_LIMIT) {
+    transition(p, "READY_ACT", `内存充足 ${usedMem() + mem}/${MEM_LIMIT}MB，载入内存`);
+  } else {
+    transition(p, "READY_SUSP", `内存超限(${usedMem()}+${mem}>${MEM_LIMIT}MB)，直接挂起至外存`);
+  }
+  render();
+}
+
+function dispatchNext() {
+  const cur = procs.find(p => p.state === "RUNNING");
+  if (cur) {
+    transition(cur, "READY_ACT", "时间片耗尽退回活动就绪队列");
+  }
+  const cand = procs.find(p => p.state === "READY_ACT" && p !== cur) || procs.find(p => p.state === "READY_ACT");
+  if (!cand) {
+    log("当前无活动就绪进程可供调度，可先新建进程或激活外存挂起进程", "#eab308");
+    render();
+    return;
+  }
+  transition(cand, "RUNNING", "调度器分配 CPU 执行");
+  render();
+}
+
+function blockRunning() {
+  const cur = procs.find(p => p.state === "RUNNING");
+  if (!cur) {
+    log("当前 CPU 空闲，请先点击「调度执行」让进程上 CPU", "#eab308");
+    return;
+  }
+  transition(cur, "BLOCK_ACT", "发起外部磁盘/网络 I/O 请求，进入活动阻塞");
+  render();
+}
+
+function wakeupBlocked() {
+  const actB = procs.find(p => p.state === "BLOCK_ACT");
+  if (actB) {
+    transition(actB, "READY_ACT", "收到外部中断，由活动阻塞唤醒至活动就绪");
+    render();
+    return;
+  }
+  const suspB = procs.find(p => p.state === "BLOCK_SUSP");
+  if (suspB) {
+    transition(suspB, "READY_SUSP", "外存等待事件完成，转为静止就绪（仍在 Swap）");
+    render();
+    return;
+  }
+  log("当前没有处于阻塞态的进程", "#94a3b8");
+}
+
+function simulateMemPressure() {
+  // Prefer suspending BLOCK_ACT first, then READY_ACT
+  const targets = [
+    ...procs.filter(p => p.state === "BLOCK_ACT"),
+    ...procs.filter(p => p.state === "READY_ACT"),
+  ];
+  if (!targets.length) {
+    log("内存中无可挂起的阻塞/就绪进程", "#94a3b8");
+    return;
+  }
+  let count = 0;
+  for (const p of targets) {
+    if (usedMem() <= 256 && count >= 1) break;
+    if (p.state === "BLOCK_ACT") {
+      transition(p, "BLOCK_SUSP", `内存紧张，换出 ${p.mem}MB 至外存 Swap`);
+      count++;
+    } else if (p.state === "READY_ACT") {
+      transition(p, "READY_SUSP", `内存紧张，换出 ${p.mem}MB 至外存 Swap`);
+      count++;
+    }
+    if (count >= 2) break;
+  }
+  render();
+}
+
+function simulateMemRecover() {
+  // Prefer activating READY_SUSP first, then BLOCK_SUSP
+  const cands = [
+    ...procs.filter(p => p.state === "READY_SUSP"),
+    ...procs.filter(p => p.state === "BLOCK_SUSP"),
+  ];
+  if (!cands.length) {
+    log("外存中无挂起进程需要激活换入", "#94a3b8");
+    return;
+  }
+  let activated = 0;
+  for (const p of cands) {
+    if (usedMem() + p.mem <= MEM_LIMIT) {
+      const target = p.state === "READY_SUSP" ? "READY_ACT" : "BLOCK_ACT";
+      transition(p, target, `内存充裕，从外存换入 ${p.mem}MB 激活`);
+      activated++;
+    }
+  }
+  if (!activated) {
+    log(`剩余内存 ${MEM_LIMIT - usedMem()}MB 不足以换入任何挂起进程，请先结束部分进程释放内存`, "#ef4444");
+  }
+  render();
+}
+
+function terminateProc(pid) {
+  const p = procs.find(x => x.pid === pid);
+  if (!p || p.state === "TERM") return;
+  transition(p, "TERM", `进程执行结束，释放 ${inMemStates(p.state) ? p.mem + "MB 物理内存" : "外存槽位"}`);
+  render();
+}
+
+function manualToggleSuspend(pid) {
+  const p = procs.find(x => x.pid === pid);
+  if (!p) return;
+  if (p.state === "READY_ACT") transition(p, "READY_SUSP", "手动挂起换出至外存");
+  else if (p.state === "BLOCK_ACT") transition(p, "BLOCK_SUSP", "手动挂起换出至外存");
+  else if (p.state === "READY_SUSP") {
+    if (usedMem() + p.mem > MEM_LIMIT) return log(`激活 P${p.pid} 失败：内存不足(${usedMem()}+${p.mem}>${MEM_LIMIT}MB)`, "#ef4444");
+    transition(p, "READY_ACT", "手动激活换入内存");
+  } else if (p.state === "BLOCK_SUSP") {
+    if (usedMem() + p.mem > MEM_LIMIT) return log(`激活 P${p.pid} 失败：内存不足`, "#ef4444");
+    transition(p, "BLOCK_ACT", "手动激活换入内存");
+  }
+  render();
+}
+
+function renderSvg() {
+  const svg = document.getElementById("stateSvg");
+  let html = `
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+      </marker>
+      <marker id="arrHi" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+      </marker>
+    </defs>
+    <!-- Memory vs Swap zone backdrop -->
+    <rect x="165" y="10" width="590" height="92" rx="10" fill="rgba(59,130,246,0.05)" stroke="rgba(59,130,246,0.22)" stroke-dasharray="4 3"/>
+    <text x="176" y="21" fill="#60a5fa" font-size="10.5" font-weight="600">主存驻留区（活动态 · 上限 512MB）</text>
+    <rect x="165" y="130" width="590" height="86" rx="10" fill="rgba(168,85,247,0.05)" stroke="rgba(168,85,247,0.24)" stroke-dasharray="4 3"/>
+    <text x="176" y="209" fill="#c084fc" font-size="10.5" font-weight="600">外存对换区 Swap（静止挂起态）</text>
+  `;
+
+  for (const e of EDGES) {
+    const hi = e.id === lastEdge;
+    const stroke = hi ? "#38bdf8" : "#4b5563";
+    const sw = hi ? 2.4 : 1.3;
+    const mk = hi ? "url(#arrHi)" : "url(#arr)";
+    if (e.curve) {
+      const mx = (e.x1 + e.x2) / 2;
+      const my = Math.min(e.y1, e.y2) + e.curve;
+      html += `<path d="M ${e.x1} ${e.y1} Q ${mx} ${my} ${e.x2} ${e.y2}" fill="none" stroke="${stroke}" stroke-width="${sw}" marker-end="${mk}"/>`;
+      html += `<text x="${mx}" y="${my + 8}" text-anchor="middle" fill="${hi ? '#7dd3fc' : '#94a3b8'}" font-size="10">${e.lbl}</text>`;
+    } else {
+      html += `<line x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}" stroke="${stroke}" stroke-width="${sw}" marker-end="${mk}"/>`;
+      const lx = (e.x1 + e.x2) / 2 + (e.x1 === e.x2 ? (e.lbl === "挂起" ? -16 : 16) : 0);
+      const ly = (e.y1 + e.y2) / 2 + (e.y1 === e.y2 ? -5 : 3);
+      html += `<text x="${lx}" y="${ly}" text-anchor="middle" fill="${hi ? '#7dd3fc' : '#94a3b8'}" font-size="10">${e.lbl}</text>`;
+    }
+  }
+
+  for (const [k, m] of Object.entries(STATE_META)) {
+    const list = procs.filter(p => p.state === k);
+    const activeGlow = list.length > 0 ? m.color : "rgba(255,255,255,0.16)";
+    const pids = list.map(p => `P${p.pid}`).join(" ") || "空";
+    html += `
+      <rect x="${m.x}" y="${m.y}" width="${m.w}" height="${m.h}" rx="9" fill="#1e2025" stroke="${activeGlow}" stroke-width="${list.length ? 2 : 1.1}"/>
+      <text x="${m.x + m.w/2}" y="${m.y + 21}" text-anchor="middle" fill="#f1f5f9" font-size="12" font-weight="600">${m.label}</text>
+      <text x="${m.x + m.w/2}" y="${m.y + 40}" text-anchor="middle" fill="${list.length ? m.color : '#64748b'}" font-size="11" font-family="monospace">${pids}</text>
+    `;
+  }
+  svg.innerHTML = html;
+}
+
+function render() {
+  const used = usedMem();
+  const swap = swapMem();
+  const pct = Math.min(100, Math.round(used / MEM_LIMIT * 100));
+  const fill = document.getElementById("memFill");
+  fill.style.width = `${pct}%`;
+  fill.style.background = pct >= 85 ? "#ef4444" : pct >= 65 ? "#eab308" : "#22c55e";
+  document.getElementById("memStats").textContent = `已用 ${used} / ${MEM_LIMIT} MB (${pct}%) · 外存挂起 ${swap} MB`;
+
+  renderSvg();
+
+  document.getElementById("pcbCount").textContent = `${procs.length} 个进程`;
+  document.getElementById("pcbBody").innerHTML = procs.map(p => {
+    const loc = inMemStates(p.state) ? "物理内存" : (p.state === "TERM" ? "已释放" : "外存 Swap");
+    const canSusp = p.state === "READY_ACT" || p.state === "BLOCK_ACT";
+    const canAct = p.state === "READY_SUSP" || p.state === "BLOCK_SUSP";
+    return `
+      <tr>
+        <td style="font-family:monospace;">P${p.pid}</td>
+        <td>${p.name}</td>
+        <td><span class="tag st-${p.state}">${STATE_META[p.state].label}</span></td>
+        <td style="font-family:monospace;">${p.mem} MB</td>
+        <td style="color:var(--text-2);">${loc}</td>
+        <td>
+          ${canSusp ? `<button class="btn sm warn" onclick="manualToggleSuspend(${p.pid})">挂起</button>` : ""}
+          ${canAct ? `<button class="btn sm ok" onclick="manualToggleSuspend(${p.pid})">激活</button>` : ""}
+          ${p.state !== "TERM" ? `<button class="btn sm" onclick="terminateProc(${p.pid})">终止</button>` : `<span style="color:var(--muted);">—</span>`}
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+function resetLab() {
+  procs = [];
+  nextPid = 1;
+  stepNo = 0;
+  lastEdge = "";
+  clearLogs();
+  createProc("Compiler", 160);
+  createProc("DB-Engine", 192);
+  createProc("VideoEnc", 128);
+  createProc("BackupJob", 128); // Exceeds 512MB -> READY_SUSP automatically!
+  dispatchNext();
+  blockRunning();
+  dispatchNext();
+}
+
+resetLab();
+</script>
+</body>
+</html>

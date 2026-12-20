@@ -5,5 +5,7 @@
   "description": "408 死锁避免：安全性序列动画、动态请求试探与资源分配图",
   "entry": "index.html",
   "width": 880,
-  "height": 600
+  "height": 600,
+  "folder": "os_labs",
+  "folder_name": "OS 实验室"
 }

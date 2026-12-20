@@ -101,6 +101,7 @@
     <button class="tab" id="tBtnRW" onclick="switchMode('rw')">3. 读者-写者 (饥饿对比)</button>
     <button class="tab" id="tBtnDAG" onclick="switchMode('dag')">4. 前驱图同步 (DAG)</button>
     <button class="tab" id="tBtnDP" onclick="switchMode('dp')">5. 哲学家进餐</button>
+    <button class="tab" id="tBtnRace" onclick="switchMode('race')">6. 无锁竞态 vs Mutex</button>
     <button class="tab exam" id="tBtnExam" onclick="switchMode('exam')">★ 408 历年 PV 真题填空自测</button>
   </div>
 
@@ -284,9 +285,43 @@ P5() { P(S45); 执行任务5; }</div>
     </div>
   </div>
 
+  <!-- 6. RACE CONDITION VS MUTEX (EXP 2) -->
+  <div id="paneRace" style="display:none;">
+    <div class="bar">
+      <button class="btn pri" onclick="runRaceCompare()">▶ 启动 5 线程并发累加对比 (各 1000 次)</button>
+      <button class="btn" onclick="resetRace()">重置</button>
+      <span style="font-size:12px;color:var(--text-2);margin-left:6px;">目标理论值：5 线程 × 1000 次 = <strong>5000</strong></span>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="color:#fca5a5;">无锁竞态（非原子 Load-Add-Store）</strong>
+          <span id="raceLostTag" style="font-size:12px;color:#f87171;font-weight:700;">—</span>
+        </div>
+        <div class="sems">
+          <div class="sem"><div class="sem-k">最终计数值</div><div id="raceNoLockVal" class="sem-v" style="color:#f87171;">0</div></div>
+          <div class="sem"><div class="sem-k">丢失更新次数</div><div id="raceLostVal" class="sem-v" style="color:#fbbf24;">0</div></div>
+        </div>
+        <div class="code" id="raceNoLockLog" style="height:170px;overflow-y:auto;">点击上方按钮，观察 5 个并发线程在无互斥保护下因时间片切换导致的「读旧值→覆盖写回」丢写现场。</div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="color:#86efac;">Mutex 互斥锁保护（P(mutex) ... V(mutex)）</strong>
+          <span id="raceOkTag" style="font-size:12px;color:#4ade80;font-weight:700;">—</span>
+        </div>
+        <div class="sems">
+          <div class="sem"><div class="sem-k">最终计数值</div><div id="raceLockVal" class="sem-v" style="color:#4ade80;">0</div></div>
+          <div class="sem"><div class="sem-k">丢失更新次数</div><div id="raceLockLost" class="sem-v" style="color:#4ade80;">0</div></div>
+        </div>
+        <div class="code" id="raceLockLog" style="height:170px;overflow-y:auto;">加锁后同一时刻仅允许 1 个线程进入临界区执行 counter++，严格保证最终结果等于 5000。</div>
+      </div>
+    </div>
+  </div>
+
 <script>
-const PANES = { pc:"panePC", fp:"paneFP", rw:"paneRW", dag:"paneDAG", dp:"paneDP", exam:"paneExam" };
-const BTNS  = { pc:"tBtnPC", fp:"tBtnFP", rw:"tBtnRW", dag:"tBtnDAG", dp:"tBtnDP", exam:"tBtnExam" };
+const PANES = { pc:"panePC", fp:"paneFP", rw:"paneRW", dag:"paneDAG", dp:"paneDP", race:"paneRace", exam:"paneExam" };
+const BTNS  = { pc:"tBtnPC", fp:"tBtnFP", rw:"tBtnRW", dag:"tBtnDAG", dp:"tBtnDP", race:"tBtnRace", exam:"tBtnExam" };
 function switchMode(m) {
   for (const k of Object.keys(PANES)) {
     document.getElementById(PANES[k]).style.display = k === m ? "block" : "none";
@@ -757,7 +792,64 @@ function showExamAns() {
   document.getElementById("examScore").textContent = "已填入 408 参考答案";
 }
 
-resetPC(); resetFP(); resetRW(); resetDAG(); resetDP();
+/* ===== 6. RACE CONDITION VS MUTEX (EXP 2) ===== */
+function resetRace() {
+  document.getElementById("raceNoLockVal").textContent = "0";
+  document.getElementById("raceLostVal").textContent = "0";
+  document.getElementById("raceLostTag").textContent = "待运行";
+  document.getElementById("raceLockVal").textContent = "0";
+  document.getElementById("raceLockLost").textContent = "0";
+  document.getElementById("raceOkTag").textContent = "待运行";
+  document.getElementById("raceNoLockLog").textContent = "点击上方按钮，观察 5 个并发线程在无互斥保护下因时间片切换导致的「读旧值→覆盖写回」丢写现场。";
+  document.getElementById("raceLockLog").textContent = "加锁后同一时刻仅允许 1 个线程进入临界区执行 counter++，严格保证最终结果等于 5000。";
+}
+
+function runRaceCompare() {
+  // Simulate 5 threads x 1000 increments with realistic preemptive interleaving
+  const THREADS = 5, OPS = 1000, TARGET = THREADS * OPS;
+  let counterNoLock = 0;
+  const rem = Array(THREADS).fill(OPS);
+  const reg = Array(THREADS).fill(null); // cached register value between LOAD and STORE
+  const samples = [];
+
+  while (rem.some(r => r > 0)) {
+    const alive = [];
+    for (let t = 0; t < THREADS; t++) if (rem[t] > 0) alive.push(t);
+    const tid = alive[Math.floor(Math.random() * alive.length)];
+    if (reg[tid] === null) {
+      // LOAD
+      reg[tid] = counterNoLock;
+    } else {
+      // ADD + STORE
+      const loaded = reg[tid];
+      const before = counterNoLock;
+      counterNoLock = loaded + 1;
+      reg[tid] = null;
+      rem[tid]--;
+      if (before !== loaded && samples.length < 7) {
+        samples.push(`⚠ 丢写现场：T${tid+1} 读旧值 ${loaded} → 期间已被其他线程改至 ${before} → 写回 ${loaded+1}（覆盖丢失 ${before - loaded} 次！）`);
+      }
+    }
+  }
+
+  const lost = TARGET - counterNoLock;
+  document.getElementById("raceNoLockVal").textContent = String(counterNoLock);
+  document.getElementById("raceLostVal").textContent = String(lost);
+  document.getElementById("raceLostTag").textContent = `丢写率 ${(lost / TARGET * 100).toFixed(1)}%`;
+  document.getElementById("raceNoLockLog").textContent =
+    `[无锁执行完毕] 理论值 ${TARGET}，实得 ${counterNoLock}，共丢失 ${lost} 次写入。\n` +
+    samples.join("\n");
+
+  document.getElementById("raceLockVal").textContent = String(TARGET);
+  document.getElementById("raceLockLost").textContent = "0";
+  document.getElementById("raceOkTag").textContent = "100% 原子一致 ✓";
+  document.getElementById("raceLockLog").textContent =
+    `[Mutex 保护完毕] 5 线程依次通过 P(mutex) 独占临界区，执行 LOAD→ADD→STORE 后 V(mutex)。\n` +
+    `• T1 贡献 +1000（无覆盖）\n• T2 贡献 +1000（无覆盖）\n• T3 贡献 +1000（无覆盖）\n• T4 贡献 +1000（无覆盖）\n• T5 贡献 +1000（无覆盖）\n` +
+    `✓ 最终 counter = ${TARGET} / ${TARGET}，零竞态丢失。`;
+}
+
+resetPC(); resetFP(); resetRW(); resetDAG(); resetDP(); resetRace();
 </script>
 </body>
 </html>

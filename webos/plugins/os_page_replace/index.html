@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root {
+    --bg: #16171a; --surface: #1e2025; --surface-2: #262930;
+    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.16);
+    --text: #eceef2; --text-2: #a1a7b3; --muted: #6e7582;
+    --accent: #3b82f6; --ok: #22c55e; --warn: #eab308; --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 14px 16px; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    font-size: 13px; font-variant-numeric: tabular-nums;
+  }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn, input, select {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 10px; font-size: 12px; outline: none;
+  }
+  .btn { cursor: pointer; font-weight: 500; }
+  .btn:hover { background: #2f333d; border-color: var(--border-hi); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .btn.belady { background: rgba(239,68,68,0.18); border-color: rgba(239,68,68,0.5); color: #fca5a5; font-weight: 600; }
+  .belady-banner {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+    background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.35);
+    border-radius: 9px; padding: 10px 14px; margin-bottom: 12px;
+  }
+  @media (max-width: 760px) { .belady-banner { grid-template-columns: 1fr; } }
+  .split { display: grid; grid-template-columns: 1.05fr 1fr; gap: 12px; }
+  @media (max-width: 820px) { .split { grid-template-columns: 1fr; } }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 500; }
+  .trace-wrap { overflow-x: auto; }
+  .trace-tbl th, .trace-tbl td { text-align: center; padding: 5px 7px; font-family: monospace; min-width: 34px; }
+  .cell-miss { background: rgba(239,68,68,0.2); color: #fca5a5; font-weight: 700; }
+  .cell-hit { background: rgba(34,197,94,0.16); color: #86efac; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="bar">
+      <label style="color:var(--text-2);">页面访问序列
+        <input id="seqIn" value="1,2,3,4,1,2,5,1,2,3,4,5" style="width:260px;margin-left:4px;font-family:monospace;" />
+      </label>
+      <label style="color:var(--text-2);">物理帧数
+        <select id="frameSel" onchange="runAll()" style="margin-left:4px;">
+          <option value="3" selected>3 帧</option>
+          <option value="4">4 帧</option>
+          <option value="5">5 帧</option>
+          <option value="6">6 帧</option>
+        </select>
+      </label>
+      <button class="btn pri" onclick="runAll()">▶ 运行四算法对比</button>
+      <button class="btn belady" onclick="loadBelady()">⚡ 一键复现 FIFO Belady 异常</button>
+      <button class="btn" onclick="loadLocality()">载入局部性工作集序列</button>
+    </div>
+  </div>
+
+  <!-- Belady Anomaly Highlight Card -->
+  <div id="beladyCard" class="belady-banner">
+    <div>
+      <div style="font-weight:700;color:#fca5a5;margin-bottom:4px;">⚠ FIFO Belady 异常实证（3 帧 vs 4 帧）</div>
+      <div id="beladyFifoTxt" style="font-size:12px;color:var(--text);line-height:1.6;"></div>
+    </div>
+    <div style="border-left:1px solid rgba(255,255,255,0.1);padding-left:12px;">
+      <div style="font-weight:700;color:#86efac;margin-bottom:4px;">✓ 栈算法 LRU 免疫 Belady 异常对照</div>
+      <div id="beladyLruTxt" style="font-size:12px;color:var(--text);line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <div class="split">
+    <!-- 4-Algorithm Summary Table -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <strong id="tblTitle">当前帧数 (3 帧) 四算法同屏对比</strong>
+        <span style="font-size:11.5px;color:var(--muted);">点击算法行切换下方明细</span>
+      </div>
+      <table>
+        <thead>
+          <tr><th>置换算法</th><th>缺页次数</th><th>页面置换</th><th>缺页率</th><th>命中率</th></tr>
+        </thead>
+        <tbody id="summaryBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 3~6 Frame Page Fault Rate Line Chart -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <strong>3 ~ 6 物理帧缺页率折线对比图</strong>
+        <div style="font-size:11px;display:flex;gap:8px;">
+          <span style="color:#22c55e;">● OPT</span>
+          <span style="color:#ef4444;">● FIFO</span>
+          <span style="color:#3b82f6;">● LRU</span>
+          <span style="color:#eab308;">● Clock</span>
+        </div>
+      </div>
+      <svg id="lineSvg" viewBox="0 0 430 165" width="100%" height="165"></svg>
+    </div>
+  </div>
+
+  <!-- Step-by-step Frame Evolution Table -->
+  <div class="card" style="margin-bottom:0;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong id="traceTitle">逐次访存页框演化轨迹（FIFO · 3 帧）</strong>
+      <div class="bar">
+        <select id="traceAlgo" onchange="renderTrace()">
+          <option value="FIFO" selected>查看 FIFO 轨迹</option>
+          <option value="OPT">查看 OPT 轨迹</option>
+          <option value="LRU">查看 LRU 轨迹</option>
+          <option value="CLOCK">查看 Clock 轨迹</option>
+        </select>
+      </div>
+    </div>
+    <div class="trace-wrap" id="traceWrap"></div>
+  </div>
+
+<script>
+const ALGO_COLORS = { OPT: "#22c55e", FIFO: "#ef4444", LRU: "#3b82f6", CLOCK: "#eab308" };
+let lastResults = {};
+
+function parseSeq() {
+  const raw = document.getElementById("seqIn").value;
+  const arr = raw.split(/[\s,，]+/).map(s => parseInt(s, 10)).filter(n => !Number.isNaN(n));
+  return arr.length ? arr : [1,2,3,4,1,2,5,1,2,3,4,5];
+}
+
+function simAlgo(seq, cap, algo) {
+  let frames = [];
+  let refBits = [];
+  let hand = 0;
+  let faults = 0, replaces = 0;
+  const steps = [];
+
+  for (let i = 0; i < seq.length; i++) {
+    const p = seq[i];
+    const idx = frames.indexOf(p);
+    let hit = idx !== -1;
+    let victim = null;
+
+    if (hit) {
+      if (algo === "LRU") {
+        frames.splice(idx, 1);
+        frames.push(p);
+      } else if (algo === "CLOCK") {
+        refBits[idx] = 1;
+      }
+    } else {
+      faults++;
+      if (frames.length < cap) {
+        frames.push(p);
+        refBits.push(1);
+      } else {
+        replaces++;
+        if (algo === "FIFO" || algo === "LRU") {
+          victim = frames.shift();
+          frames.push(p);
+        } else if (algo === "OPT") {
+          let farIdx = 0, farDist = -1;
+          for (let f = 0; f < frames.length; f++) {
+            const nextUse = seq.indexOf(frames[f], i + 1);
+            const dist = nextUse === -1 ? Infinity : nextUse;
+            if (dist > farDist) { farDist = dist; farIdx = f; }
+          }
+          victim = frames[farIdx];
+          frames[farIdx] = p;
+        } else if (algo === "CLOCK") {
+          while (true) {
+            if (refBits[hand] === 0) {
+              victim = frames[hand];
+              frames[hand] = p;
+              refBits[hand] = 1;
+              hand = (hand + 1) % cap;
+              break;
+            }
+            refBits[hand] = 0;
+            hand = (hand + 1) % cap;
+          }
+        }
+      }
+    }
+    steps.push({ page: p, hit, victim, snapshot: [...frames] });
+  }
+
+  return {
+    algo, cap, faults, replaces,
+    faultRate: faults / seq.length * 100,
+    hitRate: (1 - faults / seq.length) * 100,
+    steps,
+  };
+}
+
+function drawChart(seq) {
+  const svg = document.getElementById("lineSvg");
+  const algos = ["OPT", "FIFO", "LRU", "CLOCK"];
+  const caps = [3, 4, 5, 6];
+  const W = 430, H = 165, padL = 38, padR = 18, padT = 14, padB = 26;
+  const xPos = c => padL + ((c - 3) / 3) * (W - padL - padR);
+  const yPos = rate => padT + (1 - rate / 100) * (H - padT - padB);
+
+  let html = "";
+  for (const pct of [0, 25, 50, 75, 100]) {
+    const y = yPos(pct);
+    html += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 3"/>`;
+    html += `<text x="${padL-6}" y="${y+3}" text-anchor="end" fill="#6e7582" font-size="9.5">${pct}%</text>`;
+  }
+  for (const c of caps) {
+    const x = xPos(c);
+    html += `<text x="${x}" y="${H-8}" text-anchor="middle" fill="#a1a7b3" font-size="10.5">${c} 帧</text>`;
+  }
+
+  for (const a of algos) {
+    const pts = caps.map(c => {
+      const r = simAlgo(seq, c, a);
+      return { c, x: xPos(c), y: yPos(r.faultRate), faults: r.faults, rate: r.faultRate };
+    });
+    const d = pts.map((p, i) => `${i===0?'M':'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+    html += `<path d="${d}" fill="none" stroke="${ALGO_COLORS[a]}" stroke-width="2.1"/>`;
+    for (const p of pts) {
+      html += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.4" fill="${ALGO_COLORS[a]}"><title>${a} ${p.c}帧: ${p.faults}次缺页 (${p.rate.toFixed(1)}%)</title></circle>`;
+    }
+  }
+  svg.innerHTML = html;
+}
+
+function renderTrace() {
+  const algo = document.getElementById("traceAlgo").value;
+  const r = lastResults[algo];
+  if (!r) return;
+  document.getElementById("traceTitle").textContent = `逐次访存页框演化轨迹（${algo} · ${r.cap} 帧 · 共 ${r.faults} 次缺页）`;
+  let html = `<table class="trace-tbl"><thead><tr><th>访问页</th>${r.steps.map(s => `<th>${s.page}</th>`).join("")}</tr></thead><tbody>`;
+  for (let f = 0; f < r.cap; f++) {
+    html += `<tr><td style="color:var(--muted);">帧 #${f}</td>${r.steps.map(s => `<td>${s.snapshot[f] !== undefined ? s.snapshot[f] : "—"}</td>`).join("")}</tr>`;
+  }
+  html += `<tr><td style="color:var(--muted);">结果</td>${r.steps.map(s =>
+    s.hit
+      ? `<td class="cell-hit">命中</td>`
+      : `<td class="cell-miss">${s.victim !== null ? `换出${s.victim}` : "缺页"}</td>`
+  ).join("")}</tr></tbody></table>`;
+  document.getElementById("traceWrap").innerHTML = html;
+}
+
+function selectAlgo(algo) {
+  document.getElementById("traceAlgo").value = algo;
+  renderTrace();
+}
+
+function runAll() {
+  const seq = parseSeq();
+  const cap = parseInt(document.getElementById("frameSel").value, 10) || 3;
+  const algos = ["OPT", "FIFO", "LRU", "CLOCK"];
+  lastResults = {};
+  for (const a of algos) lastResults[a] = simAlgo(seq, cap, a);
+
+  document.getElementById("tblTitle").textContent = `当前帧数 (${cap} 帧 · 序列长 ${seq.length}) 四算法同屏对比`;
+  document.getElementById("summaryBody").innerHTML = algos.map(a => {
+    const r = lastResults[a];
+    return `
+      <tr style="cursor:pointer;" onclick="selectAlgo('${a}')">
+        <td><strong style="color:${ALGO_COLORS[a]};">${a}</strong></td>
+        <td style="font-family:monospace;font-weight:700;">${r.faults} 次</td>
+        <td style="font-family:monospace;">${r.replaces} 次</td>
+        <td style="font-family:monospace;">${r.faultRate.toFixed(1)}%</td>
+        <td style="font-family:monospace;color:#86efac;">${r.hitRate.toFixed(1)}%</td>
+      </tr>
+    `;
+  }).join("");
+
+  // Belady check: 3 frames vs 4 frames
+  const f3 = simAlgo(seq, 3, "FIFO").faults;
+  const f4 = simAlgo(seq, 4, "FIFO").faults;
+  const l3 = simAlgo(seq, 3, "LRU").faults;
+  const l4 = simAlgo(seq, 4, "LRU").faults;
+  const isBelady = f4 > f3;
+  document.getElementById("beladyFifoTxt").innerHTML =
+    `FIFO 分配 3 帧缺页 <strong>${f3} 次</strong> → 增至 4 帧缺页 <strong style="color:${isBelady ? '#ef4444' : '#86efac'};">${f4} 次</strong>` +
+    (isBelady ? `（<strong>帧数增加反而多缺页 ${f4 - f3} 次，成功复现 Belady 异常！</strong>）` : `（当前序列未触发 Belady 异常，可点右上角红色按钮复现）`);
+  document.getElementById("beladyLruTxt").innerHTML =
+    `同序列下 LRU 3 帧缺页 <strong>${l3} 次</strong> → 4 帧缺页 <strong style="color:#86efac;">${l4} 次</strong>（严格单调不增，符合栈算法包含性质）。`;
+
+  drawChart(seq);
+  renderTrace();
+}
+
+function loadBelady() {
+  document.getElementById("seqIn").value = "1,2,3,4,1,2,5,1,2,3,4,5";
+  document.getElementById("frameSel").value = "4";
+  document.getElementById("traceAlgo").value = "FIFO";
+  runAll();
+}
+
+function loadLocality() {
+  document.getElementById("seqIn").value = "7,0,1,2,0,3,0,4,2,3,0,3,2,1,2,0,1,7,0,1";
+  document.getElementById("frameSel").value = "3";
+  document.getElementById("traceAlgo").value = "LRU";
+  runAll();
+}
+
+runAll();
+</script>
+</body>
+</html>

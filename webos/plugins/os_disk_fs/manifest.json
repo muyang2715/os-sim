@@ -5,5 +5,7 @@
   "description": "408 磁盘调度 (FCFS/SSTF/SCAN/LOOK) 轨迹动画与 UNIX Inode 混合索引计算",
   "entry": "index.html",
   "width": 900,
-  "height": 610
+  "height": 610,
+  "folder": "os_labs",
+  "folder_name": "OS 实验室"
 }

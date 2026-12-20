@@ -5,5 +5,7 @@
   "description": "408 虚拟地址二级页表位拆分计算器 + 动态分区分配 (首次/最佳/最坏适应) 可视化",
   "entry": "index.html",
   "width": 900,
-  "height": 600
+  "height": 600,
+  "folder": "os_labs",
+  "folder_name": "OS 实验室"
 }

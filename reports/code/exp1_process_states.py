@@ -142,8 +142,52 @@ def run_auto_demo() -> None:
     print("\n" + mgr.display())
 
 
+def interactive_cli() -> None:
+    mgr = ProcessStateManager(mem_limit_mb=512)
+    states = list(ProcState)
+    while True:
+        print("\n========== 进程七状态转换模拟系统 ==========")
+        print("1. 创建新进程            2. 显示所有进程状态")
+        print("3. 手动触发状态转换      4. 模拟内存紧张(挂起)")
+        print("5. 模拟内存充足(激活)    6. 自动模拟状态转换序列")
+        print("0. 退出程序")
+        try:
+            choice = input("请选择操作 [0-6]: ").strip()
+        except EOFError:
+            break
+        if choice == "0":
+            print("已退出进程状态模拟系统。")
+            break
+        elif choice == "1":
+            name = input("输入进程名 (默认 Task): ").strip() or f"Task{mgr.next_pid}"
+            prio = int(input("输入优先级 1~10 (默认 5): ").strip() or "5")
+            mem = int(input("输入内存需求 MB (默认 128): ").strip() or "128")
+            mgr.create_process(name, prio, mem)
+        elif choice == "2":
+            print("\n" + mgr.display())
+        elif choice == "3":
+            if not mgr.procs:
+                print("当前无进程，请先创建进程。")
+                continue
+            print("\n" + mgr.display())
+            pid = int(input("输入目标进程 PID (数字): ").strip())
+            for idx, st in enumerate(states, 1):
+                print(f"  {idx}. {st.value}")
+            sel = int(input("选择目标状态编号 [1-7]: ").strip())
+            if 1 <= sel <= len(states):
+                mgr.transition(pid, states[sel - 1])
+        elif choice == "4":
+            mgr.simulate_memory_pressure()
+        elif choice == "5":
+            mgr.simulate_memory_recovery()
+        elif choice == "6":
+            run_auto_demo()
+        else:
+            print("无效选项，请输入 0~6。")
+
+
 if __name__ == "__main__":
-    if "--auto" in sys.argv or not sys.stdin.isatty():
+    if "--auto" in sys.argv:
         run_auto_demo()
     else:
-        run_auto_demo()
+        interactive_cli()

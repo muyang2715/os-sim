@@ -546,15 +546,15 @@ class AcademicLabDoc:
         for ci, htxt in enumerate(headers):
             cell = hdr_row.cells[ci]
             _set_cell_width_cm(cell, widths[ci])
-            _cell_margins(cell, 80, 80, 100, 100)
+            _cell_margins(cell, 50, 50, 72, 72)
             cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
             p = cell.paragraphs[0]
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(0)
-            p.paragraph_format.line_spacing = 1.15
+            p.paragraph_format.line_spacing = 1.05
             r = p.add_run(_clean_text(htxt))
-            _set_run_font(r, east_asia="宋体", size_pt=9.5, bold=True)
+            _set_run_font(r, east_asia="宋体", size_pt=9.0, bold=True)
 
         for ri, row_data in enumerate(rows):
             row = tbl.rows[ri + 1]
@@ -563,18 +563,18 @@ class AcademicLabDoc:
             for ci, val in enumerate(row_data):
                 cell = row.cells[ci]
                 _set_cell_width_cm(cell, widths[ci])
-                _cell_margins(cell, 80, 80, 100, 100)
+                _cell_margins(cell, 44, 44, 72, 72)
                 cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-                align = WD_ALIGN_PARAGRAPH.CENTER if widths[ci] <= 2.6 else WD_ALIGN_PARAGRAPH.LEFT
+                align = WD_ALIGN_PARAGRAPH.CENTER if widths[ci] <= 3.0 else WD_ALIGN_PARAGRAPH.LEFT
                 lines = _clean_text(val).split("\n")
                 for li, line_txt in enumerate(lines):
                     p = cell.paragraphs[0] if li == 0 else cell.add_paragraph()
                     p.alignment = align
                     p.paragraph_format.space_before = Pt(0)
                     p.paragraph_format.space_after = Pt(0)
-                    p.paragraph_format.line_spacing = 1.15
+                    p.paragraph_format.line_spacing = 1.05
                     r = p.add_run(line_txt)
-                    _set_run_font(r, east_asia="宋体", size_pt=9.0, bold=False)
+                    _set_run_font(r, east_asia="宋体", size_pt=8.5, bold=False)
 
         sp = self.doc.add_paragraph()
         sp.paragraph_format.space_before = Pt(0)

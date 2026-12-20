@@ -1,0 +1,9 @@
+{
+  "id": "ai_agent",
+  "name": "Muyok AI",
+  "icon": "✨",
+  "description": "系统级 OS AI Agent：兼容 OpenAI/DeepSeek/AgentAPI，支持自然语言巡检四机集群、操控 OS-Sim 内核与 ESP32 物理灯光",
+  "entry": "index.html",
+  "width": 860,
+  "height": 620
+}

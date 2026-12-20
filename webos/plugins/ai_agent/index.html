@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root {
+    --bg: #16171a; --surface: #1e2025; --surface-2: #262930;
+    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.16);
+    --text: #eceef2; --text-2: #a1a7b3; --muted: #6e7582;
+    --accent: #3b82f6; --ok: #22c55e; --warn: #eab308;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; font-size: 13px; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  .hd {
+    padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+  }
+  .hd-l { display: flex; align-items: center; gap: 9px; }
+  .pill {
+    font-size: 11px; padding: 3px 9px; border-radius: 999px; font-weight: 600;
+    background: rgba(34,197,94,0.16); color: #86efac; border: 1px solid rgba(34,197,94,0.35);
+  }
+  .pill.ext { background: rgba(59,130,246,0.18); color: #93c5fd; border-color: rgba(59,130,246,0.4); }
+  .btn, input {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 6px 11px; font-size: 12px; outline: none;
+  }
+  .btn { cursor: pointer; font-weight: 500; }
+  .btn:hover { background: #30343e; border-color: var(--border-hi); }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .cfg-drawer {
+    display: none; padding: 12px 16px; background: #1a1c21; border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .cfg-drawer.open { display: block; }
+  .cfg-grid { display: grid; grid-template-columns: 1.4fr 1.1fr 0.9fr auto; gap: 8px; align-items: end; }
+  @media (max-width: 720px) { .cfg-grid { grid-template-columns: 1fr; } }
+  .lbl { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .chips {
+    padding: 9px 16px; display: flex; flex-wrap: wrap; gap: 7px;
+    border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.015); flex-shrink: 0;
+  }
+  .chip {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+    border-radius: 999px; padding: 4px 11px; font-size: 11.5px; cursor: pointer; transition: all 0.14s;
+  }
+  .chip:hover { color: var(--text); border-color: var(--accent); background: rgba(59,130,246,0.12); }
+  .chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 86%; padding: 10px 14px; border-radius: 12px; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .tool-card {
+    margin-bottom: 8px; background: #121418; border: 1px solid rgba(59,130,246,0.32);
+    border-radius: 8px; padding: 7px 10px; font-size: 11.5px;
+  }
+  .tool-hd { color: #93c5fd; font-weight: 600; display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+  .tool-pre {
+    margin: 6px 0 0; padding: 6px 8px; background: #0d0f12; border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+    color: #94a3b8; overflow-x: auto; max-height: 130px; display: none;
+  }
+  .tool-card.open .tool-pre { display: block; }
+  .ft {
+    padding: 11px 16px; background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; gap: 8px; flex-shrink: 0;
+  }
+  .ft input { flex: 1; padding: 8px 12px; font-size: 13px; background: #121418; }
+</style>
+</head>
+<body>
+  <div class="hd">
+    <div class="hd-l">
+      <strong style="font-size:14px;">Muyok AI · 系统级 Agent</strong>
+      <span id="modePill" class="pill">本地 OS Agent（零 Key 实时控硬件）</span>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" onclick="toggleCfg()">⚙ AgentAPI 设置</button>
+      <button class="btn" onclick="clearChat()">清空对话</button>
+    </div>
+  </div>
+
+  <!-- External OpenAI / DeepSeek / AgentAPI Config Drawer -->
+  <div class="cfg-drawer" id="cfgDrawer">
+    <div class="cfg-grid">
+      <div>
+        <div class="lbl">AgentAPI / OpenAI 兼容 Base URL</div>
+        <input id="cfgBase" style="width:100%;" placeholder="https://api.deepseek.com/v1 或 http://127.0.0.1:11434/v1" />
+      </div>
+      <div>
+        <div class="lbl">API Key（留空使用本地 OS Agent 模式）</div>
+        <input id="cfgKey" type="password" style="width:100%;" placeholder="sk-... (支持 DeepSeek/OpenAI/Qwen)" />
+      </div>
+      <div>
+        <div class="lbl">模型名称 Model</div>
+        <input id="cfgModel" style="width:100%;" placeholder="deepseek-chat" />
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn pri" onclick="saveCfg()">保存</button>
+        <button class="btn" onclick="clearKey()">清除 Key</button>
+      </div>
+    </div>
+    <div id="cfgMsg" style="font-size:11.5px;color:#86efac;margin-top:6px;"></div>
+  </div>
+
+  <!-- One-click Demo Prompts -->
+  <div class="chips">
+    <span style="font-size:11.5px;color:var(--muted);align-self:center;">答辩一键演示：</span>
+    <button class="chip" onclick="quickAsk('帮我巡检一下四台设备的实时状态')">🔍 巡检四机集群</button>
+    <button class="chip" onclick="quickAsk('把 ESP32-S3 的物理灯改成红色告警色')">🔴 ESP32 变红灯</button>
+    <button class="chip" onclick="quickAsk('把 ESP32-S3 的灯恢复成科技蓝')">🔵 ESP32 恢复蓝灯</button>
+    <button class="chip" onclick="quickAsk('给 OS-Sim 注入一个新进程并推进 3 个 Tick')">⚡ 自然语言操控内核</button>
+    <button class="chip" onclick="quickAsk('帮我对比当前负载下 FIFO、LRU 和 Clock 哪个更优')">📊 实时跑分对比算法</button>
+    <button class="chip" onclick="quickAsk('闪烁一下 TR1200 路由器的指示灯')">📡 闪烁 TR1200 LED</button>
+  </div>
+
+  <div class="chat" id="chatBox"></div>
+
+  <div class="ft">
+    <input id="msgIn" placeholder="输入自然语言指令，例如：巡检四机状态 / 把 ESP32 灯改成绿色 / 注入新进程推进 3 个 Tick..." onkeydown="if(event.key==='Enter')sendMsg()" />
+    <button class="btn pri" id="sendBtn" onclick="sendMsg()">发送</button>
+  </div>
+
+<script>
+let history = [];
+
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function fmtMd(s) {
+  return esc(s)
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`]+)`/g, "<code style='background:rgba(255,255,255,0.08);padding:1px 5px;border-radius:4px;font-family:monospace;'>$1</code>");
+}
+
+function toggleCfg() {
+  document.getElementById("cfgDrawer").classList.toggle("open");
+}
+
+async function loadCfg() {
+  try {
+    const r = await fetch("/api/plugins/ai_agent/config");
+    const d = await r.json();
+    document.getElementById("cfgBase").value = d.api_base || "";
+    document.getElementById("cfgModel").value = d.model || "";
+    document.getElementById("cfgKey").placeholder = d.has_key ? `已保存 (${d.api_key_masked})，留空保持不变` : "sk-... (支持 DeepSeek/OpenAI/Qwen)";
+    const pill = document.getElementById("modePill");
+    if (d.has_key) {
+      pill.textContent = `外部 AgentAPI 已接入 · ${d.model}`;
+      pill.className = "pill ext";
+    } else {
+      pill.textContent = "本地 OS Agent（零 Key 实时控硬件）";
+      pill.className = "pill";
+    }
+  } catch (e) {}
+}
+
+async function saveCfg() {
+  const payload = {
+    api_base: document.getElementById("cfgBase").value.trim(),
+    api_key: document.getElementById("cfgKey").value.trim(),
+    model: document.getElementById("cfgModel").value.trim() || "deepseek-chat",
+  };
+  const r = await fetch("/api/plugins/ai_agent/config", {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)
+  });
+  const d = await r.json();
+  document.getElementById("cfgKey").value = "";
+  document.getElementById("cfgMsg").textContent = d.has_key ? `✓ 已接入外部 AgentAPI (${d.model})，并保留本地硬件 Tool Calling！` : "✓ 配置已保存（当前使用免 Key 本地 OS Agent 模式）";
+  loadCfg();
+}
+
+async function clearKey() {
+  await fetch("/api/plugins/ai_agent/config/key", { method: "DELETE" });
+  document.getElementById("cfgMsg").textContent = "已清除 API Key，切换回本地免 Key 演示模式。";
+  loadCfg();
+}
+
+function appendUser(text) {
+  const box = document.getElementById("chatBox");
+  const div = document.createElement("div");
+  div.className = "msg user";
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function appendBot(reply, toolCalls = [], modelTag = "") {
+  const box = document.getElementById("chatBox");
+  const div = document.createElement("div");
+  div.className = "msg bot";
+  let toolsHtml = "";
+  for (const tc of toolCalls) {
+    toolsHtml += `
+      <div class="tool-card" onclick="this.classList.toggle('open')">
+        <div class="tool-hd">
+          <span>⚡ Tool Call: <code>${esc(tc.tool)}(${esc(JSON.stringify(tc.args))})</code></span>
+          <span style="font-size:10.5px;color:#6e7582;">点击展开返回 JSON</span>
+        </div>
+        <pre class="tool-pre">${esc(JSON.stringify(tc.result, null, 2))}</pre>
+      </div>
+    `;
+  }
+  const foot = modelTag ? `<div style="margin-top:6px;font-size:10.5px;color:#6e7582;">Engine: ${esc(modelTag)}</div>` : "";
+  div.innerHTML = toolsHtml + `<div>${fmtMd(reply)}</div>` + foot;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendMsg() {
+  const inp = document.getElementById("msgIn");
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = "";
+  appendUser(text);
+  const btn = document.getElementById("sendBtn");
+  btn.disabled = true; btn.textContent = "思考中...";
+  try {
+    const r = await fetch("/api/plugins/ai_agent/chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ message: text, history }),
+    });
+    const d = await r.json();
+    appendBot(d.reply || "完成", d.tool_calls || [], d.model || "");
+    history.push({ role: "user", content: text }, { role: "assistant", content: d.reply || "" });
+    if (history.length > 12) history = history.slice(-12);
+  } catch (e) {
+    appendBot("请求失败：" + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "发送";
+  }
+}
+
+function quickAsk(q) {
+  document.getElementById("msgIn").value = q;
+  sendMsg();
+}
+
+function clearChat() {
+  history = [];
+  document.getElementById("chatBox").innerHTML = "";
+  appendBot("你好！我是 **Muyok AI** —— 集成在 MuyokOS 中的系统级 AI Agent。\n\n你可以点击上方「答辩一键演示」芯片，让我通过 **Tool Calling** 直接巡检四台硬件、控制讲台 ESP32-S3 灯光、闪烁 TR1200 路由器 LED 或操控 OS-Sim 内核调度；也可以点击右上角 **⚙ AgentAPI 设置** 接入任意 OpenAI / DeepSeek / Ollama / AgentAPI 接口。", [], "Muyok-OS-Agent");
+}
+
+loadCfg();
+clearChat();
+</script>
+</body>
+</html>

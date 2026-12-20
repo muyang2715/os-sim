@@ -422,13 +422,16 @@ class AcademicReport:
                 _set_cell_width_cm(cell, col_widths_cm[ci])
                 _cell_margins(cell, 80, 80, 100, 100)
                 cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
-                p = cell.paragraphs[0]
-                p.alignment = align_map.get(col_aligns[ci], WD_ALIGN_PARAGRAPH.LEFT)
-                p.paragraph_format.space_before = Pt(0)
-                p.paragraph_format.space_after = Pt(0)
-                p.paragraph_format.line_spacing = 1.18
-                r = p.add_run(str(val))
-                _set_run_font(r, east_asia="宋体", size_pt=9.0, bold=False)
+                lines = str(val).split("\n")
+                align = align_map.get(col_aligns[ci], WD_ALIGN_PARAGRAPH.LEFT)
+                for li, line_txt in enumerate(lines):
+                    p = cell.paragraphs[0] if li == 0 else cell.add_paragraph()
+                    p.alignment = align
+                    p.paragraph_format.space_before = Pt(0)
+                    p.paragraph_format.space_after = Pt(0)
+                    p.paragraph_format.line_spacing = 1.15
+                    r = p.add_run(line_txt)
+                    _set_run_font(r, east_asia="宋体", size_pt=9.0, bold=False)
 
         # Clean 6pt gap after table
         sp = self.doc.add_paragraph()
@@ -810,7 +813,7 @@ def build_refactored_capstone() -> Path:
     r.figure(
         SS_DIR / "ss_esp32.png",
         "图 4-1  MuyokOS「ESP32-S3 外设」实时硬件控制台实景截图",
-        "顶部四张 KPI 卡片实时显示设备在线状态、片内温度、空闲堆内存与累计物理按键中断次数；联动横幅实时同步 OS-Sim 当前 Tick、运行 PID、阻塞数与自动灯效映射；右侧滚动记录每一次硬件中断与指令确认日志。",
+        "顶部四张 KPI 卡片支持实时监测设备在线/待机状态，并在待机状态下保留最近一次联调遥测（片内温度、空闲堆内存与累计物理按键中断次数）；联动横幅实时同步 OS-Sim 当前 Tick、运行 PID、阻塞数与自动灯效映射；右侧滚动记录每一次硬件中断与指令确认日志。",
     )
     r.figure(
         SS_DIR / "ossim_8_esp32_spawn_pid6.png",
@@ -948,7 +951,7 @@ def build_refactored_capstone() -> Path:
     r.figure(
         SS_DIR / "term_pytest.png",
         "图 7-3  OS-Sim 与 MuyokOS 自动化单元测试套件 (pytest -v) 全部通过真实终端截图",
-        "全部 8 项端到端自动化测试在 0.30s 内全部通过，为持续迭代提供了可靠的工程回归保障。",
+        "全部 8 项端到端自动化测试在 0.40s 内全部通过，为持续迭代提供了可靠的工程回归保障。",
     )
 
     # ===================== 第 8 章 =====================

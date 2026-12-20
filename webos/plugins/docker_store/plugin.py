@@ -146,7 +146,7 @@ def _run_docker(remote_cmd: str, timeout: int = 25) -> Dict[str, Any]:
 
 @router.get("/catalog")
 async def get_catalog():
-    ps = _run_docker("docker ps -a --format '{{.Names}}|{{.Image}}|{{.Status}}|{{.Ports}}'", timeout=8)
+    ps = _run_docker("docker ps -a --format '{{.Names}}|{{.Image}}|{{.Status}}|{{.Ports}}'", timeout=18)
     containers: List[Dict[str, Any]] = []
     by_name: Dict[str, Dict[str, Any]] = {}
     if ps["ok"] and ps["stdout"]:

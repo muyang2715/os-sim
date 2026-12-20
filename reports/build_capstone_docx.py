@@ -813,7 +813,7 @@ def build_refactored_capstone() -> Path:
     r.figure(
         SS_DIR / "ss_esp32.png",
         "图 4-1  MuyokOS「ESP32-S3 外设」实时硬件控制台实景截图",
-        "顶部四张 KPI 卡片支持实时监测设备在线/待机状态，并在待机状态下保留最近一次联调遥测（片内温度、空闲堆内存与累计物理按键中断次数）；联动横幅实时同步 OS-Sim 当前 Tick、运行 PID、阻塞数与自动灯效映射；右侧滚动记录每一次硬件中断与指令确认日志。",
+        "顶部四张 KPI 卡片实时显示设备绿色在线状态、片内温度（30°C）、空闲堆内存（171.2 KB）与累计物理按键中断次数；联动横幅实时同步 OS-Sim 当前 Tick、运行 PID、阻塞数与自动灯效映射；右侧滚动记录每一次硬件中断与指令确认日志。",
     )
     r.figure(
         SS_DIR / "ossim_8_esp32_spawn_pid6.png",
@@ -828,15 +828,20 @@ def build_refactored_capstone() -> Path:
     r.p("在视觉美学上，经过多轮迭代去除了泛滥的蓝紫霓虹渐变模板风格：窗口内部统一为克制的原生中性石墨灰（主画布 #16171a、标题栏与表面 #1e2025），桌面与 Dock 图标全部手绘为借鉴 macOS 风格的彩色圆角矩形矢量 SVG，兼顾高辨识度与专业系统质感。后端 webos/app.py 实现了微内核式热插拔插件机制：自动扫描 webos/plugins/*/manifest.json 暴露前端入口，并通过 importlib 将可选的 plugin.py 注册到 sys.modules 与 FastAPI 路由树，实现免改主代码自由扩展新应用。")
     r.figure(
         SS_DIR / "ss_muyokos.png",
-        "图 5-1  MuyokOS 个人桌面全景截图（彩色矢量图标、128G 环形存储组件与 Dock）",
-        "顶部原生菜单栏集成 MuyokOS 标识、Spotlight 搜索、内置与自定义壁纸切换，以及玩客云和 TR1200 在线状态指示灯；左侧为 13 款应用的彩色圆角矩形图标阵列；右侧悬浮玻璃小组件实时绘制玩客云 128G 磁盘占用环形进度条与快捷入口。",
+        "图 5-1  MuyokOS 个人桌面全景截图（彩色矢量图标、OS 实验室文件夹、128G 环形组件与 Dock）",
+        "顶部原生菜单栏集成 MuyokOS 标识、Spotlight 搜索、壁纸切换、玩客云与 TR1200 在线指示灯以及一键改密与锁屏按钮；桌面精简呈现核心系统应用、Muyok AI 与「OS 实验室」磨砂聚合文件夹；右侧悬浮玻璃小组件实时绘制玩客云 128G 磁盘占用环形进度条。",
+    )
+    r.figure(
+        SS_DIR / "ss_folder_modal.png",
+        "图 5-2  MuyokOS 桌面「OS 实验室」macOS 风格磨砂文件夹聚合弹窗实景截图",
+        "在插件 manifest.json 中扩展 folder 与 folder_name 字段后，全部 7 款操作系统专题实验应用自动收拢进「OS 实验室」磨砂文件夹（3×3 缩略预览），点击后弹出居中毛玻璃网格，既保持桌面极简清爽，又支持一键启动任意实验窗口。",
     )
 
     r.h2("5.2 玩客云 Docker 应用市场、容器全生命周期管理与插件脚手架")
     r.p("将早期静态的插件开发指南全面进化为直连玩客云 WS1608 真实 Docker 引擎的应用市场（webos/plugins/docker_store/）。借助配置好的 Mac mini 至玩客云免密 SSH 通道，后端实时调用 docker ps -a 同步玩客云上与 CasaOS 共享的真实容器（已自动接管运行中的 openlist :5244 与 gopeed :9999），精选 7 款适配 ARMv7 与 128G 硬盘的轻量自托管应用（Memos 轻笔记、Navidrome 私人音乐库、OpenSpeedTest 测速、Uptime Kuma 监控、Nginx 静态站等）。支持一键挂载 /mnt/data 目录后台拉取部署、自定义任意 Docker 镜像部署、容器启动/停止/重启/实时查看 60 行日志与删除；同时在第三标签页完整保留了 MuyokOS 插件开发规范与一键生成插件脚手架功能。")
     r.figure(
         SS_DIR / "ss_docker.png",
-        "图 5-2  MuyokOS「应用市场」直连玩客云真实 Docker 引擎运行实景截图",
+        "图 5-3  MuyokOS「应用市场」直连玩客云真实 Docker 引擎运行实景截图",
         "右上角实时显示玩客云 Docker (192.168.1.158) 在线状态，卡片区已自动识别出玩客云上正在运行的 OpenList (:5244) 与 Gopeed (:9999) 并提供打开 Web 直达入口，其余应用支持一键部署，底部提供自定义镜像部署栏。",
     )
 
@@ -844,27 +849,45 @@ def build_refactored_capstone() -> Path:
     r.p("在 webos/plugins/web_terminal/ 中，利用 Python 标准库 pty.openpty() 创建真实伪终端，通过 asyncio loop.add_reader 非阻塞转发字节流至 WebSocket，并结合 fcntl.ioctl(TIOCSWINSZ) 实现浏览器窗口拖拽缩放时动态同步终端行列数。前端将 xterm.js 与 xterm-addon-fit 本地打包至 vendor/ 目录，实现局域网完全离线零延迟加载，完整支持 256 色 ANSI、Tab 补全、Ctrl+C、vim 与 top 交互。顶部提供三台真机一键免密切换：Mac mini 本机 zsh、玩客云 Armbian root（ed25519 免密）与 TR1200 OpenWrt root（专用 2048 位 RSA 免密）。")
     r.figure(
         SS_DIR / "ss_terminal.png",
-        "图 5-3  MuyokOS「运维终端」真实 PTY 与本地化 xterm.js 三机一键免密终端截图",
+        "图 5-4  MuyokOS「运维终端」真实 PTY 与本地化 xterm.js 三机一键免密终端截图",
         "顶部三段式主机切换器可在 Mac mini、玩客云与 TR1200 间秒级切换真实交互 Shell，中间提供 ls -la、df -h、docker ps、git status 与 pytest 一键输入芯片，右上角显示实时 WebSocket 连接状态与清屏、重连控制。",
     )
 
     r.h2("5.4 128G 无线云盘、手机扫码快传、跨设备剪贴板、服务导航与专注待办")
     r.p("围绕个人日常学习与宿舍多设备协同刚需，MuyokOS 还内置了一整套高实用度系统应用与插件：")
     r.bullets([
-        "128G 无线文件云盘与路由工具（内置应用）：文件云盘支持拖拽上传到玩客云 128G 盘，并支持图片、MP4 视频与 FLAC/MP3 音频直接在窗口内流式在线预览；路由工具实时扫描局域网 ARP 设备列表，支持点击任意主机 MAC 发送 102 字节 UDP Wake-on-LAN 魔术包远程唤醒电脑或闪烁 TR1200 物理 LED。",
+        "128G 无线文件云盘与双网段路由工具（内置应用）：文件云盘支持拖拽上传到玩客云 128G 盘，并支持图片、MP4 视频与 FLAC/MP3 音频直接在窗口内流式在线预览；路由工具一方面通过免密 RSA 密钥直连 TR1200 子路由读取 /tmp/dhcp.leases 与 /proc/net/arp 识别 192.168.50.x 子网终端，另一方面结合本机极速 arp -an 扫描工作室主网 192.168.1.x 设备，支持按所属网段徽章置顶展示、一键发送 102 字节 UDP Wake-on-LAN 魔术包或闪烁 TR1200 物理 LED。",
         "手机扫码快传（qr_airdrop）：自动识别本机局域网 IP 生成专属二维码，手机微信或浏览器一扫即进极简移动端上传页，免装 App 直接把照片与资料无线传至玩客云 128G 硬盘。",
         "跨设备剪贴板（clipboard_sync）：在 Mac mini、教室 Windows 与手机之间实时共享文字、命令与网页链接，历史记录自动落盘持久化。",
         "Homelab 服务导航（quick_bookmarks）：聚合玩客云 CasaOS、OpenList、Gopeed、TR1200 后台与 OS-Sim 入口，内置一键 HTTP 连通性与毫秒级延迟探测。",
         "专注与待办（pomodoro_focus）：集成 25 分钟番茄工作法倒计时与跨设备持久化待办清单，兼顾日常学习效率。",
     ])
-    r.figure(SS_DIR / "ss_airdrop.png", "图 5-4  手机快传局域网二维码直连玩客云 128G 硬盘上传界面截图")
-    r.figure(SS_DIR / "ss_clipboard.png", "图 5-5  跨设备剪贴板多终端即时文字与代码片段同步界面截图")
-    r.figure(SS_DIR / "ss_bookmarks.png", "图 5-6  服务导航多硬件服务入口与实时连通延迟探测界面截图")
-    r.figure(SS_DIR / "ss_pomodoro.png", "图 5-7  专注与待办番茄钟计时器与持久化学习清单界面截图")
+    r.figure(SS_DIR / "ss_airdrop.png", "图 5-5  手机快传局域网二维码直连玩客云 128G 硬盘上传界面截图")
+    r.figure(SS_DIR / "ss_clipboard.png", "图 5-6  跨设备剪贴板多终端即时文字与代码片段同步界面截图")
+    r.figure(SS_DIR / "ss_bookmarks.png", "图 5-7  服务导航多硬件服务入口与实时连通延迟探测界面截图")
+    r.figure(SS_DIR / "ss_pomodoro.png", "图 5-8  专注与待办番茄钟计时器与持久化学习清单界面截图")
+
+    r.h2("5.5 系统级 AI Agent 助手（Muyok AI）与 AGENT.md 知识库热加载")
+    r.p("为探索现代人工智能与操作系统深度融合的前沿范式，项目在 webos/plugins/ai_agent/ 中自主构建了系统级智能体应用「Muyok AI」。后端创新性地实现了「外部 AgentAPI 大模型 + 本地免 Key 真机 Tool Calling」双模式架构：一方面支持接入任意 OpenAI 兼容接口（如 DeepSeek、通义千问、Ollama 或 Agnes-3.0-Flash）并实时热读取项目根目录的 AGENT.md 知识库注入 System Prompt；另一方面内置四大真实底层工具——集群状态巡检（inspect_cluster）、OS-Sim 内核注入与推进（ossim_spawn_and_step）、同负载算法跑分（ossim_compare）、ESP32-S3 物理 RGB 控灯与 TR1200 路由器 LED 触发——实现用自然语言直接操控真实硬件与操作系统内核，并在断网或未配置 API Key 时自动降级到本地确定性执行模式，确保课堂答辩零风险。")
+    r.p("前端采用原生中性石墨灰与悬浮输入舱设计，顶部实时显示当前接入引擎与呼吸状态灯，支持一键展开「AGENT.md 知识库」在线编辑器实时修改人设与答辩设定（无需重启服务），每条回复上方以可折叠轨迹卡片透明呈现 Tool Call 函数名、参数及底层返回的真实 JSON 载荷。")
+    r.figure(
+        SS_DIR / "ss_ai_agent.png",
+        "图 5-9  Muyok AI 通过真实 Tool Calling 实时巡检四机异构集群与内核状态实景截图",
+        "对话上方可折叠的 Tool Call 卡片清晰展示了 inspect_cluster() 真实采集的玩客云 128G 磁盘余量、芯片温度、TR1200 在线状态、ESP32 遥测与 OS-Sim 内核 Tick，并结合 AGENT.md 知识库生成简洁专业的中文巡检摘要。",
+    )
+
+    r.h2("5.6 面向校园网暴露面的全栈安全认证与无框锁屏保护")
+    r.p("由于 MuyokOS 通过工作室母路由 DNAT 暴露于校园网（10.44.95.85:8088）且内置直连三台主机 root Shell 的运维终端与 Docker 管理接口，未鉴权暴露存在极高安全风险。为此，项目在 webos/auth.py 与 webos/app.py 中落地了纵深防御认证体系：用户密码采用 120,000 轮 PBKDF2-HMAC-SHA256 加盐哈希持久化于受限权限的 webos/data/auth.json（已加入 .gitignore）；登录签发 24 小时有效的 HMAC-SHA256 签名 HttpOnly/SameSite=Lax 会话 Cookie，并内置单 IP 连续 5 次错密自动锁定 60 秒的防暴力破解机制。")
+    r.p("在访问控制层面，全局 HTTP 中间件对所有未登录页面请求执行 302 重定向至 /login、对所有未登录 /api/* 接口返回 401 Unauthorized；更为关键的是，webos/plugins/web_terminal/plugin.py 在 WebSocket 握手阶段独立校验会话 Cookie，未授权连接直接以 4401 拒绝，彻底杜绝校园网未授权远程 Shell 隐患。同时，通过进程内随机令牌 X-Muyok-Internal 与放行 ESP32 串口桥接通道，确保内部 AI Tool Calling 与硬件联动零中断。前端登录页（webos/static/login.html）采用无框 macOS Sonoma 锁屏风格，复用自定义壁纸做柔和景深模糊，桌面顶栏提供一键锁屏与在线修改密码（自动轮换签名密钥作废旧会话）。")
+    r.figure(
+        SS_DIR / "ss_login.png",
+        "图 5-10  MuyokOS 无框 macOS 风格锁屏登录认证界面实景截图",
+        "未登录访问系统时自动跳转至无框锁屏页，展示实时时钟、自定义个人头像与半透明密码解锁框；验证通过后签发 HttpOnly 会话 Cookie 进入桌面，点击桌面右上角锁屏按钮可随时安全退出。",
+    )
 
     # ===================== 第 6 章 =====================
-    r.h1("第 6 章  408 操作系统考研高频大题可视化实验套件详解")
-    r.p("结合本学期大学操作系统课程与 408 考研全部核心大题考点，本人在 MuyokOS 中以热插拔插件形式开发了四套交互式可视化实验平台，将课本上较难理解的 PV 同步、银行家死锁避免、磁盘移臂与 UNIX 混合索引、二级页表二进制拆位与动态分区碎片全部转化为可动手推演的互动实验室。")
+    r.h1("第 6 章  「OS 实验室」全套操作系统与 408 考研可视化实验套件详解")
+    r.p("结合本学期大学操作系统全部 8 个课程实验与 408 考研高频大题考点，本人在 MuyokOS 桌面「OS 实验室」文件夹中以热插拔插件形式完整开发了 7 套交互式可视化实验平台（涵盖进程七状态挂起、PV 同步与无锁竞态、实时调度与优先级继承 PIP、银行家死锁避免、磁盘移臂与 UNIX 混合索引、二级页表与 TLB/EAT 扫描、动态分区 FF/NF/BF/WF 碎片以及页面置换与 FIFO Belady 异常复现），将课本上抽象的核心机制全部转化为可动手推演的互动实验室。")
 
     r.h2("6.1 PV 同步大题六合一实验室（含颠倒 P 死锁复现与 408 真题判卷）")
     r.p("webos/plugins/os_pv_sync/ 完整涵盖 408 考研 PV 大题全部高频题型：生产者-消费者 6 格循环缓冲区（内置一键复现颠倒 P(mutex) 与 P(empty) 导致死锁的反例按钮）；容量为 1 的苹果橘子水果盘（验证为何单容量天然互斥、无需额外 mutex）；读者-写者问题（一键切换读者优先复现写者饥饿与加公平锁 w=1 阻断新读者插队）；交互式前驱图（DAG）点击解锁实验；哲学家进餐圆桌 SVG 动画（对比朴素 5 人死锁与奇偶破环）；以及 2011、2014、2019、2020 四道 408 历年真题在线填空自动判卷与评分细则解析。")
@@ -895,8 +918,14 @@ def build_refactored_capstone() -> Path:
     r.figure(
         SS_DIR / "ss_mem408.png",
         "图 6-4  408「内存与页表」32 位二级页表二进制位拆分与三次访存推导实景截图",
-        "三段二进制字段条清晰标出 PDX（10 位）、PTX（10 位）与 Offset（12 位）的二进制、十进制与十六进制值，下方三张卡片逐步展示查页目录、查二级页表与拼接最终物理地址的精确公式。",
+        "三段二进制字段条清晰标出 PDX（10 位）、PTX（10 位）与 Offset（12 位）的二进制、十进制与十六进制值，下方三张卡片逐步展示查页目录、查二级页表与拼接最终物理地址的精确公式；同时扩展了 NF（循环首次适应）与 TLB=0/2/4/8/16 容量扫描及 EAT 双轴曲线。",
     )
+
+    r.h2("6.5 进程七状态挂起、实时调度 PIP 与页面置换 Belady 异常专题实验")
+    r.p("为实现对课程实验 1、4、8 的 100% 图形化覆盖，在「OS 实验室」中进一步补齐了三款高交互专题插件：os_proc_states 通过 512MB 物理内存水位条与七状态 SVG 流转图实时演示挂起换出与激活换入；os_rt_sched 支持 MLFQ/EDF/LLF 甘特图对比以及无保护（高优任务 H 阻塞 8 ticks）与开启优先级继承 PIP（金色高亮 L 临时继承 H 优先级，H 阻塞缩短至 3 ticks）的逐 Tick 动画；os_page_replace 支持 OPT/FIFO/LRU/Clock 四算法同屏对比与 3~6 帧缺页率折线图，内置一键复现 FIFO Belady 异常（3 帧缺页 9 次增至 4 帧 10 次，而 LRU 由 10 次降至 8 次）。")
+    r.figure(SS_DIR / "lab_exp1.png", "图 6-5  「进程七状态」512MB 物理内存水位与挂起/激活 SVG 流转图实景截图")
+    r.figure(SS_DIR / "lab_exp4.png", "图 6-6  「实时调度与 PIP」优先级倒置（8 ticks）与优先级继承（3 ticks）逐 Tick 对比截图")
+    r.figure(SS_DIR / "lab_exp8.png", "图 6-7  「页面置换与 Belady」OPT/FIFO/LRU/Clock 四算法与 Belady 异常一键复现实景截图")
 
     # ===================== 第 7 章 =====================
     r.h1("第 7 章  多算法性能基准实测与全链路自动化单元测试验证")

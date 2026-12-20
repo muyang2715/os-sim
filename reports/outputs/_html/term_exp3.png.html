@@ -1,0 +1,52 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+      body { margin:0; padding:18px; background:#0d0e11; font-family:-apple-system,"PingFang SC",sans-serif; }
+      .win { background:#16171a; border:1px solid rgba(255,255,255,0.14); border-radius:12px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
+      .hd { height:36px; background:#23252b; padding:0 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); }
+      .dots { display:flex; gap:8px; }
+      .d { width:12px; height:12px; border-radius:50%; }
+      .t { color:#cbd5e1; font-size:12.5px; font-weight:600; }
+      pre { margin:0; padding:16px 18px; color:#e2e8f0; font-family:"SF Mono",Menlo,Monaco,"PingFang SC",monospace; font-size:13px; line-height:1.52; white-space:pre-wrap; word-break:break-word; }
+      .ps { color:#4ade80; font-weight:600; }
+      .cmd { color:#93c5fd; }
+    </style></head><body>
+      <div class="win">
+        <div class="hd"><div class="dots"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span></div><div class="t">xmyang@Mac-mini — 实验3 经典同步问题运行实录</div><div style="width:48px"></div></div>
+        <pre><span class="ps">xmyang@Mac-mini 操作系统 %</span> <span class="cmd">python3 reports/code/exp3_classic_sync.py</span>
+
+=== 任务 1：生产者-消费者问题 (容量=4) ===
+  [生产] 生产者1 放入 P1-Item1 | 缓冲=1/4
+  [生产] 生产者2 放入 P2-Item1 | 缓冲=2/4
+  [消费] 消费者1 取出 P1-Item1 | 缓冲=1/4
+  [消费] 消费者2 取出 P2-Item1 | 缓冲=0/4
+  [生产] 生产者1 放入 P1-Item2 | 缓冲=1/4
+  [生产] 生产者2 放入 P2-Item2 | 缓冲=2/4
+  [消费] 消费者1 取出 P1-Item2 | 缓冲=1/4
+  [消费] 消费者2 取出 P2-Item2 | 缓冲=0/4
+  [生产] 生产者1 放入 P1-Item3 | 缓冲=1/4
+  [生产] 生产者2 放入 P2-Item3 | 缓冲=2/4
+  [消费] 消费者1 取出 P1-Item3 | 缓冲=1/4
+  [消费] 消费者2 取出 P2-Item3 | 缓冲=0/4
+生产者-消费者同步完成，无死锁、无缓冲溢出。
+
+=== 任务 2：哲学家就餐问题 (5位哲学家，奇偶破环防死锁) ===
+  [就餐] 哲学家 P0 持有筷子 C1, C0 (第 1 餐)
+  [就餐] 哲学家 P2 持有筷子 C3, C2 (第 1 餐)
+  [就餐] 哲学家 P2 持有筷子 C3, C2 (第 2 餐)
+  [就餐] 哲学家 P0 持有筷子 C1, C0 (第 2 餐)
+  [就餐] 哲学家 P4 持有筷子 C0, C4 (第 1 餐)
+  [就餐] 哲学家 P1 持有筷子 C1, C2 (第 1 餐)
+  [就餐] 哲学家 P1 持有筷子 C1, C2 (第 2 餐)
+  [就餐] 哲学家 P4 持有筷子 C0, C4 (第 2 餐)
+  [就餐] 哲学家 P3 持有筷子 C3, C4 (第 1 餐)
+  [就餐] 哲学家 P3 持有筷子 C3, C4 (第 2 餐)
+所有哲学家安全就餐完毕，各人进餐次数: [2, 2, 2, 2, 2]
+
+=== 任务 3：读者-写者问题 (读写公平策略 w=1，消除写者饥饿) ===
+  [读] 读者 R1 读取文档 v0 (当前并发读者=1)
+  [读] 读者 R2 读取文档 v0 (当前并发读者=2)
+  [写] 写者 W1 独占写入文档 -&gt; 更新为 v1
+  [读] 读者 R3 读取文档 v1 (当前并发读者=1)
+  [写] 写者 W2 独占写入文档 -&gt; 更新为 v2
+读者-写者全部完成，最终文档版本 v2，写者无饥饿。</pre>
+      </div>
+    </body></html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+      body { margin:0; padding:18px; background:#0d0e11; font-family:-apple-system,"PingFang SC",sans-serif; }
+      .win { background:#16171a; border:1px solid rgba(255,255,255,0.14); border-radius:12px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
+      .hd { height:36px; background:#23252b; padding:0 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); }
+      .dots { display:flex; gap:8px; }
+      .d { width:12px; height:12px; border-radius:50%; }
+      .t { color:#cbd5e1; font-size:12.5px; font-weight:600; }
+      pre { margin:0; padding:16px 18px; color:#e2e8f0; font-family:"SF Mono",Menlo,Monaco,"PingFang SC",monospace; font-size:13px; line-height:1.52; white-space:pre-wrap; word-break:break-word; }
+      .ps { color:#4ade80; font-weight:600; }
+      .cmd { color:#93c5fd; }
+    </style></head><body>
+      <div class="win">
+        <div class="hd"><div class="dots"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span></div><div class="t">xmyang@Mac-mini — pytest -v (OS-Sim &amp; MuyokOS 自动化测试)</div><div style="width:48px"></div></div>
+        <pre><span class="ps">xmyang@Mac-mini 操作系统 %</span> <span class="cmd">.venv/bin/python -m pytest -v</span>
+
+============================= test session starts ==============================
+platform darwin -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0 -- /Users/xmyang/Documents/操作系统/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /Users/xmyang/Documents/操作系统
+configfile: pyproject.toml
+plugins: platformdirs-4.16.0, anyio-4.16.0
+collecting ... collected 8 items
+
+tests/test_os_sim.py::test_kernel_core_and_paging_requirements[FIFO] PASSED [ 12%]
+tests/test_os_sim.py::test_kernel_core_and_paging_requirements[LRU] PASSED [ 25%]
+tests/test_os_sim.py::test_kernel_core_and_paging_requirements[CLOCK] PASSED [ 37%]
+tests/test_os_sim.py::test_dynamic_priority_scheduler PASSED             [ 50%]
+tests/test_os_sim.py::test_real_tcp_io_interrupt_roundtrip PASSED        [ 62%]
+tests/test_os_sim.py::test_fastapi_endpoints_and_websocket PASSED        [ 75%]
+tests/test_os_sim.py::test_remote_swap_block_server_roundtrip PASSED     [ 87%]
+tests/test_webos.py::test_webos_desktop_plugins_drive_and_wol PASSED     [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /Users/xmyang/Documents/操作系统/.venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+========================= 8 passed, 1 warning in 0.40s =========================</pre>
+      </div>
+    </body></html>

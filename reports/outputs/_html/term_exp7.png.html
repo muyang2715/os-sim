@@ -1,0 +1,33 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+      body { margin:0; padding:18px; background:#0d0e11; font-family:-apple-system,"PingFang SC",sans-serif; }
+      .win { background:#16171a; border:1px solid rgba(255,255,255,0.14); border-radius:12px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
+      .hd { height:36px; background:#23252b; padding:0 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); }
+      .dots { display:flex; gap:8px; }
+      .d { width:12px; height:12px; border-radius:50%; }
+      .t { color:#cbd5e1; font-size:12.5px; font-weight:600; }
+      pre { margin:0; padding:16px 18px; color:#e2e8f0; font-family:"SF Mono",Menlo,Monaco,"PingFang SC",monospace; font-size:13px; line-height:1.52; white-space:pre-wrap; word-break:break-word; }
+      .ps { color:#4ade80; font-weight:600; }
+      .cmd { color:#93c5fd; }
+    </style></head><body>
+      <div class="win">
+        <div class="hd"><div class="dots"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span></div><div class="t">xmyang@Mac-mini — 实验7 离散分页地址转换与TLB快表分析</div><div style="width:48px"></div></div>
+        <pre><span class="ps">xmyang@Mac-mini 操作系统 %</span> <span class="cmd">python3 reports/code/exp7_paging_tlb.py</span>
+
+=== 地址转换示例 (TLB=4, 页大小=4KB) ===
+  VA=0x00000 (VPN=0, Off=0x000) -&gt; PA=0x05000 | TLB=未命中
+  VA=0x01025 (VPN=1, Off=0x025) -&gt; PA=0x08025 | TLB=未命中
+  VA=0x0204A (VPN=2, Off=0x04A) -&gt; PA=0x0B04A | TLB=未命中
+  VA=0x0006F (VPN=0, Off=0x06F) -&gt; PA=0x0506F | TLB=命中
+  VA=0x01094 (VPN=1, Off=0x094) -&gt; PA=0x08094 | TLB=命中
+  VA=0x030B9 (VPN=3, Off=0x0B9) -&gt; PA=0x0E0B9 | TLB=未命中
+
+=== 快表长度与命中率 / 有效访问时间 (EAT) 对比 ===
+TLB容量     TLB命中率(%)       有效访问时间 EAT(ns)        相对无TLB加速比
+----------------------------------------------------------------
+0         0.00            200.00                1.00x
+2         21.88           188.12                1.06x
+4         46.88           163.12                1.23x
+8         68.75           141.25                1.42x
+16        68.75           141.25                1.42x</pre>
+      </div>
+    </body></html>

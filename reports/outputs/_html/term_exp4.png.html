@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+      body { margin:0; padding:18px; background:#0d0e11; font-family:-apple-system,"PingFang SC",sans-serif; }
+      .win { background:#16171a; border:1px solid rgba(255,255,255,0.14); border-radius:12px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
+      .hd { height:36px; background:#23252b; padding:0 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); }
+      .dots { display:flex; gap:8px; }
+      .d { width:12px; height:12px; border-radius:50%; }
+      .t { color:#cbd5e1; font-size:12.5px; font-weight:600; }
+      pre { margin:0; padding:16px 18px; color:#e2e8f0; font-family:"SF Mono",Menlo,Monaco,"PingFang SC",monospace; font-size:13px; line-height:1.52; white-space:pre-wrap; word-break:break-word; }
+      .ps { color:#4ade80; font-weight:600; }
+      .cmd { color:#93c5fd; }
+    </style></head><body>
+      <div class="win">
+        <div class="hd"><div class="dots"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span></div><div class="t">xmyang@Mac-mini — 实验4 MLFQ/EDF/LLF与优先级继承</div><div style="width:48px"></div></div>
+        <pre><span class="ps">xmyang@Mac-mini 操作系统 %</span> <span class="cmd">python3 reports/code/exp4_scheduling.py</span>
+
+=== 任务 1：MLFQ / EDF / LLF 调度算法对比 ===
+[MLFQ] 平均周转=11.40 | 平均响应=2.00 | 截止期满足率=40.0%
+[EDF ] 平均周转=8.20 | 平均响应=3.60 | 截止期满足率=100.0%
+[LLF ] 平均周转=8.40 | 平均响应=3.60 | 截止期满足率=100.0%
+
+=== 任务 2：优先级倒置模拟与优先级继承解决 ===
+[无保护(优先级倒置)] 调度甘特图: LLMMMMMLLHH | 高优先级 H 总阻塞时长 = 8 ticks
+[优先级继承(PIP)] 调度甘特图: LLLLHHMMMMM | 高优先级 H 总阻塞时长 = 3 ticks
+结论：启用优先级继承后，H 的阻塞时间从 8 ticks 降至 3 ticks，彻底消除中优先级 M 的插队倒置！</pre>
+      </div>
+    </body></html>

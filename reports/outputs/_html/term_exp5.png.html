@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+      body { margin:0; padding:18px; background:#0d0e11; font-family:-apple-system,"PingFang SC",sans-serif; }
+      .win { background:#16171a; border:1px solid rgba(255,255,255,0.14); border-radius:12px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
+      .hd { height:36px; background:#23252b; padding:0 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); }
+      .dots { display:flex; gap:8px; }
+      .d { width:12px; height:12px; border-radius:50%; }
+      .t { color:#cbd5e1; font-size:12.5px; font-weight:600; }
+      pre { margin:0; padding:16px 18px; color:#e2e8f0; font-family:"SF Mono",Menlo,Monaco,"PingFang SC",monospace; font-size:13px; line-height:1.52; white-space:pre-wrap; word-break:break-word; }
+      .ps { color:#4ade80; font-weight:600; }
+      .cmd { color:#93c5fd; }
+    </style></head><body>
+      <div class="win">
+        <div class="hd"><div class="dots"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span></div><div class="t">xmyang@Mac-mini — 实验5 银行家算法安全性检验与回滚</div><div style="width:48px"></div></div>
+        <pre><span class="ps">xmyang@Mac-mini 操作系统 %</span> <span class="cmd">python3 reports/code/exp5_banker.py</span>
+
+初始安全性检查: safe=True, 安全序列=&lt;P1, P3, P0, P2, P4&gt;
+
+-&gt; 进程 P1 发起请求 Request=[1, 0, 2] (Need=[1, 2, 2], Available=[3, 3, 2])
+   [允许] 存在安全序列 &lt;P1, P3, P0, P2, P4&gt;，正式分配！新 Available=[2, 3, 0]
+
+-&gt; 进程 P0 发起请求 Request=[0, 2, 0] (Need=[7, 4, 3], Available=[2, 3, 0])
+   [拒绝并回滚] 试探分配后进入不安全状态！已撤销分配，恢复 Available=[2, 3, 0]
+
+-&gt; 进程 P1 执行完毕并回收资源 [3, 0, 2] -&gt; 新 Available=[5, 3, 2]
+   当前系统安全=True, 安全序列=&lt;P1, P3, P0, P2, P4&gt;
+
+-&gt; 进程 P0 发起请求 Request=[0, 2, 0] (Need=[7, 4, 3], Available=[5, 3, 2])
+   [允许] 存在安全序列 &lt;P1, P3, P0, P2, P4&gt;，正式分配！新 Available=[5, 1, 2]</pre>
+      </div>
+    </body></html>

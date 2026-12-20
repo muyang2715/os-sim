@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+      body { margin:0; padding:18px; background:#0d0e11; font-family:-apple-system,"PingFang SC",sans-serif; }
+      .win { background:#16171a; border:1px solid rgba(255,255,255,0.14); border-radius:12px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
+      .hd { height:36px; background:#23252b; padding:0 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); }
+      .dots { display:flex; gap:8px; }
+      .d { width:12px; height:12px; border-radius:50%; }
+      .t { color:#cbd5e1; font-size:12.5px; font-weight:600; }
+      pre { margin:0; padding:16px 18px; color:#e2e8f0; font-family:"SF Mono",Menlo,Monaco,"PingFang SC",monospace; font-size:13px; line-height:1.52; white-space:pre-wrap; word-break:break-word; }
+      .ps { color:#4ade80; font-weight:600; }
+      .cmd { color:#93c5fd; }
+    </style></head><body>
+      <div class="win">
+        <div class="hd"><div class="dots"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span></div><div class="t">xmyang@Mac-mini — 实验2 多进程互斥与9节点前趋图同步</div><div style="width:48px"></div></div>
+        <pre><span class="ps">xmyang@Mac-mini 操作系统 %</span> <span class="cmd">python3 reports/code/exp2_sync_dag.py</span>
+
+=== 任务 1：信号量实现多进程互斥 ===
+预期结果: 1000
+无互斥保护结果: 200 (发生严重竞态丢写)
+信号量 mutex=1 保护结果: 1000 (严格一致)
+
+=== 任务 2：9 节点前趋图信号量同步 ===
+[执行完成] P1 (已满足前驱: 无 -&gt; 释放后继: P2,P3,P4)
+[执行完成] P4 (已满足前驱: P1 -&gt; 释放后继: P6,P7)
+[执行完成] P2 (已满足前驱: P1 -&gt; 释放后继: P5)
+[执行完成] P3 (已满足前驱: P1 -&gt; 释放后继: P5)
+[执行完成] P6 (已满足前驱: P4 -&gt; 释放后继: P8)
+[执行完成] P7 (已满足前驱: P4 -&gt; 释放后继: P9)
+[执行完成] P5 (已满足前驱: P2,P3 -&gt; 释放后继: P8)
+[执行完成] P8 (已满足前驱: P5,P6 -&gt; 释放后继: P9)
+[执行完成] P9 (已满足前驱: P8,P7 -&gt; 释放后继: 无)
+实际执行序列: P1 -&gt; P4 -&gt; P2 -&gt; P3 -&gt; P6 -&gt; P7 -&gt; P5 -&gt; P8 -&gt; P9
+前趋约束校验 (共 11 条有向边): 全部满足 ✓</pre>
+      </div>
+    </body></html>

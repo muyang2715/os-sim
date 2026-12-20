@@ -1,0 +1,33 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+      body { margin:0; padding:18px; background:#0d0e11; font-family:-apple-system,"PingFang SC",sans-serif; }
+      .win { background:#16171a; border:1px solid rgba(255,255,255,0.14); border-radius:12px; overflow:hidden; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
+      .hd { height:36px; background:#23252b; padding:0 14px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.08); }
+      .dots { display:flex; gap:8px; }
+      .d { width:12px; height:12px; border-radius:50%; }
+      .t { color:#cbd5e1; font-size:12.5px; font-weight:600; }
+      pre { margin:0; padding:16px 18px; color:#e2e8f0; font-family:"SF Mono",Menlo,Monaco,"PingFang SC",monospace; font-size:13px; line-height:1.52; white-space:pre-wrap; word-break:break-word; }
+      .ps { color:#4ade80; font-weight:600; }
+      .cmd { color:#93c5fd; }
+    </style></head><body>
+      <div class="win">
+        <div class="hd"><div class="dots"><span class="d" style="background:#ff5f57"></span><span class="d" style="background:#febc2e"></span><span class="d" style="background:#28c840"></span></div><div class="t">xmyang@Mac-mini — 实验8 虚拟内存页面置换与Belady异常</div><div style="width:48px"></div></div>
+        <pre><span class="ps">xmyang@Mac-mini 操作系统 %</span> <span class="cmd">python3 reports/code/exp8_virtual_mem.py</span>
+
+=== 1. 四大页面置换算法缺页率对比 (物理帧数=3, 序列长度=20) ===
+  OPT   : 缺页= 9 次 | 置换= 6 次 | 缺页率= 45.0%
+  FIFO  : 缺页=15 次 | 置换=12 次 | 缺页率= 75.0%
+  LRU   : 缺页=12 次 | 置换= 9 次 | 缺页率= 60.0%
+  Clock : 缺页=14 次 | 置换=11 次 | 缺页率= 70.0%
+
+=== 2. 物理帧数 (3~6) 对各算法缺页次数的影响 ===
+帧数    OPT     FIFO    LRU     Clock   
+3     9       15      12      14      
+4     8       10      8       9       
+5     7       9       7       9       
+6     6       6       6       6       
+
+=== 3. FIFO Belady 异常验证 (序列 1,2,3,4,1,2,5,1,2,3,4,5) ===
+  FIFO 3 帧缺页: 9 次 | FIFO 4 帧缺页: 10 次 (帧数增加反而缺页增多！)
+  LRU  3 帧缺页: 10 次 | LRU  4 帧缺页: 8 次 (堆栈算法无 Belady 异常)</pre>
+      </div>
+    </body></html>

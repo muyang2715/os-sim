@@ -76,9 +76,22 @@
       <span id="modePill" class="pill">本地 OS Agent（零 Key 实时控硬件）</span>
     </div>
     <div style="display:flex;gap:8px;">
+      <button class="btn" onclick="toggleMd()">📄 AGENT.md 知识库</button>
       <button class="btn" onclick="toggleCfg()">⚙ AgentAPI 设置</button>
       <button class="btn" onclick="clearChat()">清空对话</button>
     </div>
+  </div>
+
+  <!-- AGENT.md Preset System Prompt Editor Drawer -->
+  <div class="cfg-drawer" id="mdDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span style="font-size:12px;color:var(--text-2);">直接编辑项目根目录 <code>AGENT.md</code>（保存后实时注入大模型 System Prompt 与本地知识检索，无需重启）</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <span id="mdMsg" style="font-size:11.5px;color:#86efac;"></span>
+        <button class="btn pri" onclick="saveAgentMd()">保存 AGENT.md</button>
+      </div>
+    </div>
+    <textarea id="mdEditor" style="width:100%;height:170px;background:#121418;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.55;outline:none;resize:vertical;"></textarea>
   </div>
 
   <!-- External OpenAI / DeepSeek / AgentAPI Config Drawer -->
@@ -107,6 +120,7 @@
   <!-- One-click Demo Prompts -->
   <div class="chips">
     <span style="font-size:11.5px;color:var(--muted);align-self:center;">答辩一键演示：</span>
+    <button class="chip" onclick="quickAsk('请向答辩老师简要介绍本项目的四机架构和核心亮点')">🎓 答辩开场介绍</button>
     <button class="chip" onclick="quickAsk('帮我巡检一下四台设备的实时状态')">🔍 巡检四机集群</button>
     <button class="chip" onclick="quickAsk('把 ESP32-S3 的物理灯改成红色告警色')">🔴 ESP32 变红灯</button>
     <button class="chip" onclick="quickAsk('把 ESP32-S3 的灯恢复成科技蓝')">🔵 ESP32 恢复蓝灯</button>
@@ -135,7 +149,34 @@ function fmtMd(s) {
 }
 
 function toggleCfg() {
+  document.getElementById("mdDrawer").classList.remove("open");
   document.getElementById("cfgDrawer").classList.toggle("open");
+}
+
+async function toggleMd() {
+  document.getElementById("cfgDrawer").classList.remove("open");
+  const d = document.getElementById("mdDrawer");
+  const willOpen = !d.classList.contains("open");
+  d.classList.toggle("open");
+  if (willOpen) {
+    try {
+      const r = await fetch("/api/plugins/ai_agent/agent-md");
+      const data = await r.json();
+      document.getElementById("mdEditor").value = data.content || "";
+      document.getElementById("mdMsg").textContent = `已加载 (${data.chars || 0} 字)`;
+    } catch (e) {}
+  }
+}
+
+async function saveAgentMd() {
+  const content = document.getElementById("mdEditor").value;
+  const r = await fetch("/api/plugins/ai_agent/agent-md", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ content }),
+  });
+  const d = await r.json();
+  document.getElementById("mdMsg").textContent = d.ok ? `✓ 已保存 (${d.chars} 字)，下次对话立即生效` : "保存失败";
 }
 
 async function loadCfg() {

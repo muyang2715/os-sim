@@ -14,6 +14,7 @@ from pydantic import BaseModel
 router = APIRouter()
 
 CFG_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "ai_agent_config.json"
+AGENT_MD_FILE = Path(__file__).resolve().parent.parent.parent.parent / "AGENT.md"
 WEBOS_BASE = "http://127.0.0.1:8088"
 OSSIM_BASE = "http://127.0.0.1:8000"
 _LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -178,6 +179,27 @@ def _dispatch_tools(text: str) -> List[Dict[str, Any]]:
     return calls
 
 
+class AgentMdPayload(BaseModel):
+    content: str
+
+
+def _load_agent_md() -> str:
+    if AGENT_MD_FILE.is_file():
+        try:
+            return AGENT_MD_FILE.read_text(encoding="utf-8").strip()
+        except Exception:
+            pass
+    return ""
+
+
+def _build_system_prompt(cfg: Dict[str, Any]) -> str:
+    base_prompt = (cfg.get("system_prompt") or "").strip()
+    md = _load_agent_md()
+    if md:
+        return f"{base_prompt}\n\n以下是本项目的最新预设知识库与答辩设定（AGENT.md），请严格以此为事实依据作答：\n\n{md}"
+    return base_prompt
+
+
 def _call_external_llm(cfg: Dict[str, Any], user_msg: str, history: List[Dict[str, str]], tool_calls: List[Dict[str, Any]]) -> Optional[str]:
     base = (cfg.get("api_base") or "").strip().rstrip("/")
     key = (cfg.get("api_key") or "").strip()
@@ -188,7 +210,7 @@ def _call_external_llm(cfg: Dict[str, Any], user_msg: str, history: List[Dict[st
         return None
 
     url = base if base.endswith("/chat/completions") else f"{base}/chat/completions"
-    messages: List[Dict[str, str]] = [{"role": "system", "content": cfg.get("system_prompt", "")}]
+    messages: List[Dict[str, str]] = [{"role": "system", "content": _build_system_prompt(cfg)}]
     for h in history[-6:]:
         if h.get("role") in ("user", "assistant") and h.get("content"):
             messages.append({"role": h["role"], "content": h["content"]})
@@ -212,15 +234,39 @@ def _call_external_llm(cfg: Dict[str, Any], user_msg: str, history: List[Dict[st
         return f"（外部 AgentAPI 调用失败：{exc}，已自动回退至本地 OS Agent 摘要）\n\n" + _local_summary(user_msg, tool_calls)
 
 
+def _match_agent_md_section(user_msg: str) -> Optional[str]:
+    md = _load_agent_md()
+    if not md:
+        return None
+    t = user_msg.lower()
+    sections = re.split(r"(?m)^##\s+", md)
+    rules = [
+        (("亮点", "介绍", "开场", "是什么", "项目", "定位", "总结"), "2."),
+        (("四台", "架构", "硬件", "玩客云", "tr1200", "路由器", "esp32", "为什么"), "2."),
+        (("内核", "mlfq", "clock", "tlb", "swap", "测试", "数据", "缺页"), "3."),
+        (("实验室", "实验", "belady", "倒置", "pip", "银行家", "桌面", "插件"), "4."),
+        (("答辩", "老师", "教室", "端口转发", "dnat", "校园网"), "5."),
+    ]
+    for keys, prefix in rules:
+        if any(k in t for k in keys):
+            for sec in sections:
+                if sec.strip().startswith(prefix):
+                    return f"**（已检索项目知识库 AGENT.md）**\n\n## {sec.strip()}"
+    return None
+
+
 def _local_summary(user_msg: str, tool_calls: List[Dict[str, Any]]) -> str:
     if not tool_calls:
+        matched = _match_agent_md_section(user_msg)
+        if matched:
+            return matched
         return (
-            "你好！我是 **MuyokOS 内置 AI Agent**。当前运行在「本地免 Key 演示模式」，可直接通过自然语言操控底层内核与真实硬件：\n\n"
+            "你好！我是 **MuyokOS 内置 AI Agent**（已加载根目录 `AGENT.md` 项目知识库）。当前运行在「本地免 Key 演示模式」，可直接通过自然语言操控底层内核与真实硬件：\n\n"
+            "• 输入 **「介绍本项目亮点」** —— 直接按 `AGENT.md` 汇报四机架构、实测数据与答辩要点\n"
             "• 输入 **「巡检四台设备状态」** —— 实时读取玩客云 128G 磁盘/温度、TR1200、ESP32 与 OS-Sim 内核指标\n"
             "• 输入 **「把 ESP32 灯改成红色」** 或 **「闪烁 TR1200 路由指示灯」** —— 现场驱动真实物理硬件\n"
-            "• 输入 **「注入一个新进程并推进 3 个 Tick」** —— 自然语言操控 OS-Sim 调度器与 MMU\n"
-            "• 输入 **「对比 FIFO、LRU 和 Clock 算法」** —— 实时跑分并汇报缺页率与脏页写回\n\n"
-            "如需接入外部大模型进行开放问答，点击右上角 **「API 设置」** 填入任意 OpenAI / DeepSeek / Ollama / AgentAPI 地址与 Key 即可秒切大模型模式。"
+            "• 输入 **「注入一个新进程并推进 3 个 Tick」** —— 自然语言操控 OS-Sim 调度器与 MMU\n\n"
+            "点击右上角 **「📄 AGENT.md」** 可随时在线修改我的预设人设与答辩知识库，保存即生效！"
         )
 
     lines: List[str] = []
@@ -293,6 +339,18 @@ async def clear_key():
     cur["api_key"] = ""
     _save_cfg(cur)
     return {"ok": True}
+
+
+@router.get("/agent-md")
+async def get_agent_md():
+    content = _load_agent_md()
+    return {"ok": True, "path": str(AGENT_MD_FILE), "chars": len(content), "content": content}
+
+
+@router.post("/agent-md")
+async def save_agent_md(req: AgentMdPayload):
+    AGENT_MD_FILE.write_text(req.content, encoding="utf-8")
+    return {"ok": True, "chars": len(req.content)}
 
 
 @router.post("/chat")

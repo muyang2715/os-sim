@@ -554,15 +554,13 @@ def build_refactored_capstone() -> Path:
     r = AcademicReport()
     r.nuist_header_block()
 
-    # ===================== 第 1 章 =====================
-    r.h1("第 1 章  实践题目、设计目标与核心亮点", new_page=False)
-    r.h2("1.1 实践背景与设计目标")
+    # ===================== 1. 实验目的与总体设计 =====================
+    r.h1("1. 实验目的与总体设计", new_page=False)
+    r.h2("1.1 实验目的与设计目标")
     r.p("本次课程实践设计并实现了一套名为 OS-Sim & MuyokOS 的分布式微型操作系统原型。系统以 OS-Sim 内核为核心，完整覆盖多进程并发调度（MLFQ 与抢占式动态优先级双策略）、四类内存/外设指令、三态转换、进程私有页表、4 项 LRU 快表（TLB）以及 FIFO/LRU/改进型 Clock 页面置换，并在标准负载下实测覆盖 18 个独立虚拟页号、触发 24 次缺页、18 次置换与 7~8 次脏页落盘。")
     r.p("在满足课程实践全部基础指标之上，系统用四台真实异构硬件替代纯软件空转：Mac mini 运行内核与桌面，玩客云 128G 充当远程 Swap 块设备与 NAS，Cudy TR1200 OpenWrt 路由器承担真实网络 I/O 异步中断，教室手持 ESP32-S3 提供物理按键中断与 RGB 状态映射；桌面侧则集成全栈锁屏安全认证、三机免密运维终端、Docker 应用市场、系统级 AI Agent（Muyok AI）与覆盖实验 1~8 的「OS 实验室」交互套件。")
 
-    # ===================== 第 2 章 =====================
-    r.h1("第 2 章  四设备异构分布式系统总体架构与跨校园网部署方案")
-    r.h2("2.1 三层架构与四设备不可替代分工")
+    r.h2("1.2 异构分布式总体架构与跨校园网部署")
     r.p("系统从上至下划分为教室现场演示层、核心内核与桌面层、异构外设与存储执行层三大层次。每一台物理设备均承担不可替代的系统职能，共同构成一套真实的微型分布式操作系统实验集群。")
     r.figure(
         CHART_DIR / "capstone_arch.png",
@@ -582,14 +580,14 @@ def build_refactored_capstone() -> Path:
         col_aligns=["c", "c", "l", "c"],
     )
 
-    r.h2("2.2 跨校园网 DNAT 端口转发与后台持久化托管")
+    r.h3("跨校园网 DNAT 端口转发与后台持久化托管")
     r.p("工作室三台设备通过千兆有线接入 OpenWrt 母路由器（LAN 192.168.1.0/24，校园网 WAN IP 10.44.95.85），防火墙配置两条 DNAT 规则将 WAN:8088 与 WAN:8000 转发至 Mac mini（192.168.1.124）。教室 Windows 终端连入校园网即可直连访问，同时通过 esp32/win_bridge.py（内置热插拔自动重连与 ProxyHandler({}) 绕过系统代理）将手持 ESP32-S3 串口桥接回工作室，彻底绕开单片机无法通过校园网认证的问题。")
     r.p("全集群服务均实现持久化托管：Mac mini 常驻 uvicorn kernel.main:app（:8000 / IRQ :9001）与 uvicorn webos.app:app（:8088，--no-access-log 降噪）；玩客云通过 systemd 托管 os-sim-swap.service（:9002）直挂 128G 外接盘；Cudy TR1200 通过 OpenWrt start-stop-daemon 托管 100KB 极简 socat 守护 router_io_daemon.sh（:9000）。")
 
-    # ===================== 第 3 章（核心重点！） =====================
-    r.h1("第 3 章  OS-Sim 核心内核深度解析与全模块运行实景")
+    # ===================== 2. 核心原理与 OS-Sim 内核设计 =====================
+    r.h1("2. 核心原理与 OS-Sim 内核设计")
 
-    r.h2("3.1 PCB 数据结构、四类指令微语义与四套内置负载画像")
+    r.h2("2.1 PCB 数据结构、四类指令与单 Tick 执行流水线")
     r.p("OS-Sim 内核（kernel/）严格遵循现代操作系统分层微内核思想，将进程模型（models.py）、处理器调度（scheduler.py）、内存管理单元（memory.py）、外存块设备（disk.py）、异步中断控制（interrupt.py）与主时钟执行引擎（engine.py）清晰解耦。每个并发进程在内核中均由唯一的进程控制块（PCB）实例描述，完整维护静态标识、动态调度上下文、私有虚拟地址映射与性能统计指标。")
     r.three_line_table(
         "表 3-1  OS-Sim 进程控制块 (PCB) 核心数据结构字段定义",
@@ -625,7 +623,7 @@ def build_refactored_capstone() -> Path:
         col_aligns=["l", "c", "c", "c", "c", "l"],
     )
 
-    r.h2("3.2 主时钟引擎单 Tick 七步执行流水线与前 10 Tick 实测追踪")
+    r.h3("主时钟引擎单 Tick 七步执行流水线与前 10 Tick 实测追踪")
     r.p("OS-Sim 的主时钟循环位于 kernel/engine.py 的 step() 协程中。为了确保并发调度、老化防饥饿、内存翻译与统计指标严格确定且无竞态，每一个系统时钟滴答（Tick）严格按以下 7 个原子阶段顺序推进：")
     r.bullets([
         "阶段一（时钟递增与新进程检入）：全局时钟 tick 加 1，扫描所有 arrival_tick 等于当前 tick 的进程，调用 scheduler.enqueue_ready() 置入就绪队列。",
@@ -656,10 +654,10 @@ def build_refactored_capstone() -> Path:
         col_aligns=["c", "l", "c", "c", "l", "l"],
     )
 
-    r.h2("3.3 双模式处理器调度器：MLFQ 与抢占式动态优先级")
+    r.h2("2.2 双模式处理器调度器：MLFQ 与抢占式动态优先级")
     r.p("kernel/scheduler.py 通过策略模式封装了两种可在线热切换的调度算法：多级反馈队列（MLFQ）维护 L0(q=2)、L1(q=4)、L2(q=8) 三级队列，新进程入 L0，时间片耗尽逐级下沉，I/O 唤醒保留原高优层级，等待满 8 Tick 自动晋升回 L0 防饥饿；抢占式动态优先级（DYNAMIC_PRIORITY）按 1~10 优先级降序抢占，时间片耗尽降 1 级，就绪等待满 4 Tick 自动提权 +1，兼顾交互响应与长作业公平性。")
 
-    r.h2("3.4 请求分页 MMU、4 项 LRU 快表一致性与三大页面置换算法剖析")
+    r.h2("2.3 请求分页 MMU、4 项 LRU 快表与三大页面置换算法")
     r.p("内存管理单元（kernel/memory.py）是操作系统虚拟内存实验的核心载体。系统固定页大小 PAGE_SIZE = 256 字节（8 位页内偏移），16 位虚拟地址按 vpn = vaddr >> 8、offset = vaddr & 0xFF 拆解。MMU 内部维护三层紧密联动的数据结构：")
     r.bullets([
         "物理页框表（List[Frame]）：共 num_frames 项（默认 6 帧，抖动负载 8 帧），每帧精确记录 frame_num、当前归属 pid、vpn、valid、dirty、referenced、loaded_tick（FIFO 依据）、last_access_tick（LRU 依据）以及 256 字节真实字节数组 data（支持 preview() 提取可读 UTF-8 业务标签）。",
@@ -675,10 +673,10 @@ def build_refactored_capstone() -> Path:
     r.p("在工程实现中，MMU 特别处理了容易被忽略的 TLB 一致性（Coherency）问题：当物理帧 Frame #k 中的旧页面 (evict_pid, evict_vpn) 被置换淘汰时，内核不仅将原进程页表项 PTE.valid 置为 False，还必须立刻调用 _invalidate_tlb_entry(evict_pid, evict_vpn) 清除快表中对应的陈旧映射；当某进程终止退出时，调用 flush_tlb(pid) 彻底清理其残留快表项，从根源杜绝跨进程地址误译。")
     r.p("物理帧满时的牺牲帧选择支持三种策略：FIFO 按装入队列顺序 O(1) 淘汰，可能误删热页；LRU 淘汰 last_access_tick 最小帧，契合局部性且永无 Belady 异常；改进型 Clock 通过环形指针执行四轮扫描（依次寻找 (R=0,D=0) 净页与 (R=0,D=1) 脏页），优先淘汰干净页，实测将远程玩客云 Swap 脏页写回次数降低 33.3%。")
 
-    r.h2("3.5 玩客云 128G 远程 Swap 块设备协议与容错降级")
+    r.h2("2.4 玩客云 128G 远程 Swap 与 TR1200 网络 I/O 中断闭环")
     r.p("玩客云 WS1608（192.168.1.158）通过 systemd 托管 io_device/swap_daemon.py（TCP :9002），对外提供四组简洁协议：WRITE_PAGE/READ_PAGE 按公式 byte_offset = (pid × 32 + vpn) × 256 对 /mnt/data/virtual_disk.img 定长 256B 偏移读写并 fsync 落盘；SYS_INFO 实时采集 128G 磁盘余量、内存与芯片温度；FILE_* 命令支撑 MuyokOS 无线云盘。若远程玩客云离线，驱动自动透明降级至本地 ./virtual_disk.img 保证内核零崩溃。")
 
-    r.h2("3.6 Cudy TR1200 OpenWrt 真实网络 I/O 中断闭环与时序剖析")
+    r.h3("Cudy TR1200 OpenWrt 真实网络 I/O 中断闭环与时序剖析")
     r.p("在真实计算机体系结构中，CPU 与外部设备（磁盘、网卡、打印机）通过异步中断线解耦，避免处理器在慢速 I/O 期间空转。OS-Sim 通过 kernel/interrupt.py 构建了完整的跨机异步 TCP 中断闭环：")
     r.bullets([
         "内核侧双工通道：一方面作为异步 TCP 客户端向 Cudy TR1200（192.168.1.150:9000）发送 JSON 格式 IO_REQ（含 pid、device、data、callback_host、callback_port=9001）；另一方面在本地 0.0.0.0:9001 启动 AsyncIO TCP 服务端持续监听外部 IRQ_DONE 回调。",
@@ -691,7 +689,7 @@ def build_refactored_capstone() -> Path:
         "时序图完整刻画了 6 条真实跨设备交互链路：步骤一至二为 TR1200 路由器真实 I/O 阻塞与 IRQ_DONE 唤醒闭环；步骤三至四为玩客云 128G 远程脏页 fsync 落盘闭环；步骤五至六为教室手持 ESP32-S3 物理按键注入进程与内核驱动 RGB 状态灯闭环。",
     )
 
-    r.h2("3.7 OS-Sim 五大视图与多运行态实景截图逐图精解")
+    r.h2("2.5 OS-Sim 内核运行实景与接口设计")
     r.p("OS-Sim 监控台（monitor_ui/index.html）通过 WebSocket（/ws/monitor）毫秒级同步内核状态，采用五大独立功能标签页清晰分层展示复杂内核数据，避免一屏堆砌。以下 7 张全屏高清实景截图逐一验证了内核全部关键机制。")
 
     r.figure(
@@ -730,15 +728,16 @@ def build_refactored_capstone() -> Path:
         "将操作系统存储与设备管理延伸至真实硬件操作：左侧实时读取玩客云 128G 硬盘容量、可用内存与芯片温度，支持文件直传与下载；右侧支持一键闪烁 TR1200 路由器物理 LED 并回显路由器实时负载、流量与在线终端数。",
     )
 
-    r.h2("3.8 内核 REST API 与 WebSocket 实时广播接口")
+    r.h3("内核 REST API 与 WebSocket 实时广播接口")
     r.p("OS-Sim 通过解耦的 FastAPI 接口同时驱动 Web 监控台、字符终端 TUI（monitor_ui/tui_app.py）、Muyok AI 与 ESP32-S3 联动控制器：核心端点包括状态快照 GET /api/state、时钟控制 POST /api/control/{step,start,pause,reset,speed}、动态注入 POST /api/process/spawn、离线对比 GET /api/compare、中断注入 POST /api/irq 以及全双工推送总线 WebSocket /ws/monitor（每 Tick 10ms 内同步全部客户端）。")
 
-    # ===================== 第 4 章 =====================
-    r.h1("第 4 章  ESP32-S3-WROOM-1 物理硬件中断源与双向状态灯联动")
-    r.h2("4.1 N16R8 硬件选型与零重型 IDE 极简 MicroPython 烧录")
+    # ===================== 3. 实验步骤与系统集成 =====================
+    r.h1("3. 实验步骤与系统集成")
+    r.h2("3.1 ESP32-S3 物理硬件中断源与双向状态灯联动")
+    r.h3("N16R8 硬件选型与极简 MicroPython 烧录")
     r.p("为让教室答辩现场拥有触手可及的真实硬件中断体验，本系统接入了一块 ESP32-S3-WROOM-1（N16R8：双核 Xtensa LX7 240MHz、16MB Flash、8MB PSRAM、板载 WS2812 RGB 灯与 GPIO0 物理 BOOT 按键）。项目摒弃了动辄数 GB 的 Arduino IDE 或 ESP-IDF 工具链，直接利用 Mac mini 现有 Python 虚拟环境安装 esptool 与 mpremote，25 秒内擦除并刷入官方 MicroPython v1.24.1 固件，再拷贝自研 100 行精简固件 esp32/main.py。刷写一次后即可永久固化在 Flash 中，拔下来带去教室插上任意电脑即插即用。")
 
-    r.h2("4.2 USB 串口双向 JSON 协议、三种 BOOT 按键模式与 RGB 状态映射")
+    r.h3("USB 串口双向 JSON 协议、三种 BOOT 按键模式与 RGB 状态映射")
     r.p("固件在 115200 波特率 USB-CDC 串口上采用非阻塞轮询（uselect.poll），兼顾 280ms 物理按键消抖、每 2 秒片内 MCU 温度与堆内存遥测上报，以及实时 RGB 控灯指令解析；同时为兼容不同版本开发板，固件同时驱动 GPIO48（DevKitC-1 v1.0）与 GPIO38（v1.1 / YD-ESP32-S3）两个 NeoPixel 引脚。")
     r.three_line_table(
         "表 4-1  ESP32-S3 与 OS-Sim / MuyokOS 双向串口 JSON 通信协议",
@@ -753,7 +752,7 @@ def build_refactored_capstone() -> Path:
         col_aligns=["c", "l", "l"],
     )
 
-    r.h2("4.3 教室 Windows 串口桥接与实机双向联动实景截图")
+    r.h3("教室 Windows 串口桥接与实机双向联动实景")
     r.p("针对教室 Windows 笔记本，我们编写了仅依赖 pyserial 的单文件桥接脚本 esp32/win_bridge.py，自动扫描识别 ESP32-S3 串口并通过 ProxyHandler({}) 强制绕过系统代理直连工作室母路由器转发地址 http://10.44.95.85:8088。实机联调中，按一下板载 BOOT 键后，OS-Sim 立即注入 PID #6（ESP32-IRQ-1）、推进至 Tick #40 并同步将板载 RGB 灯点亮为运行蓝，完整跑通软硬件双向闭环。")
     r.figure(
         SS_DIR / "ss_esp32.png",
@@ -766,9 +765,8 @@ def build_refactored_capstone() -> Path:
         "从图中可见，OS-Sim 进程表在原有 5 个标准进程之外，实时新增了名为 ESP32-IRQ-1 的 PID #6 高优先级进程（含 READ/WRITE/OUTPUT 指令），并立刻被调度器选中进入执行流水线，证明物理按键已深度介入内核生命周期。",
     )
 
-    # ===================== 第 5 章 =====================
-    r.h1("第 5 章  MuyokOS 个人桌面架构与全套原生实用系统应用详解")
-    r.h2("5.1 窗口管理器、原生石墨灰/macOS 视觉体系与热插拔插件机制")
+    r.h2("3.2 MuyokOS 微内核插件桌面、安全认证与实用工具集")
+    r.h3("窗口管理器、热插拔插件机制与桌面交互")
     r.p("为让 OS-Sim 融入一套真正可日常使用的个人操作系统，本人独立构建了 MuyokOS WebOS（webos/）。前端零框架原生编写了完整的桌面窗口管理器：支持多窗口同时开启、标题栏拖拽、点击置顶（动态递增 z-index）、最小化到 Dock、双击标题栏最大化、右下角自由拖拽缩放、全局快捷键 Spotlight 搜索（/ 或 Cmd+K）以及自定义高清壁纸持久化上传。")
     r.p("在视觉美学上，经过多轮迭代去除了泛滥的蓝紫霓虹渐变模板风格：窗口内部统一为克制的原生中性石墨灰（主画布 #16171a、标题栏与表面 #1e2025），桌面与 Dock 图标全部手绘为借鉴 macOS 风格的彩色圆角矩形矢量 SVG，兼顾高辨识度与专业系统质感。后端 webos/app.py 实现了微内核式热插拔插件机制：自动扫描 webos/plugins/*/manifest.json 暴露前端入口，并通过 importlib 将可选的 plugin.py 注册到 sys.modules 与 FastAPI 路由树，实现免改主代码自由扩展新应用。")
     r.figure(
@@ -782,7 +780,7 @@ def build_refactored_capstone() -> Path:
         "在插件 manifest.json 中扩展 folder 与 folder_name 字段后，全部 7 款操作系统专题实验应用自动收拢进「OS 实验室」磨砂文件夹（3×3 缩略预览），点击后弹出居中毛玻璃网格，既保持桌面极简清爽，又支持一键启动任意实验窗口。",
     )
 
-    r.h2("5.2 玩客云 Docker 应用市场、容器全生命周期管理与插件脚手架")
+    r.h3("玩客云 Docker 应用市场与容器生命周期管理")
     r.p("将早期静态的插件开发指南全面进化为直连玩客云 WS1608 真实 Docker 引擎的应用市场（webos/plugins/docker_store/）。借助配置好的 Mac mini 至玩客云免密 SSH 通道，后端实时调用 docker ps -a 同步玩客云上与 CasaOS 共享的真实容器（已自动接管运行中的 openlist :5244 与 gopeed :9999），精选 7 款适配 ARMv7 与 128G 硬盘的轻量自托管应用（Memos 轻笔记、Navidrome 私人音乐库、OpenSpeedTest 测速、Uptime Kuma 监控、Nginx 静态站等）。支持一键挂载 /mnt/data 目录后台拉取部署、自定义任意 Docker 镜像部署、容器启动/停止/重启/实时查看 60 行日志与删除；同时在第三标签页完整保留了 MuyokOS 插件开发规范与一键生成插件脚手架功能。")
     r.figure(
         SS_DIR / "ss_docker.png",
@@ -790,7 +788,7 @@ def build_refactored_capstone() -> Path:
         "右上角实时显示玩客云 Docker (192.168.1.158) 在线状态，卡片区已自动识别出玩客云上正在运行的 OpenList (:5244) 与 Gopeed (:9999) 并提供打开 Web 直达入口，其余应用支持一键部署，底部提供自定义镜像部署栏。",
     )
 
-    r.h2("5.3 基于真实 PTY 与本地化 xterm.js 的三机一键免密运维终端")
+    r.h3("基于真实 PTY 与 xterm.js 的三机免密运维终端")
     r.p("在 webos/plugins/web_terminal/ 中，利用 Python 标准库 pty.openpty() 创建真实伪终端，通过 asyncio loop.add_reader 非阻塞转发字节流至 WebSocket，并结合 fcntl.ioctl(TIOCSWINSZ) 实现浏览器窗口拖拽缩放时动态同步终端行列数。前端将 xterm.js 与 xterm-addon-fit 本地打包至 vendor/ 目录，实现局域网完全离线零延迟加载，完整支持 256 色 ANSI、Tab 补全、Ctrl+C、vim 与 top 交互。顶部提供三台真机一键免密切换：Mac mini 本机 zsh、玩客云 Armbian root（ed25519 免密）与 TR1200 OpenWrt root（专用 2048 位 RSA 免密）。")
     r.figure(
         SS_DIR / "ss_terminal.png",
@@ -798,7 +796,7 @@ def build_refactored_capstone() -> Path:
         "顶部三段式主机切换器可在 Mac mini、玩客云与 TR1200 间秒级切换真实交互 Shell，中间提供 ls -la、df -h、docker ps、git status 与 pytest 一键输入芯片，右上角显示实时 WebSocket 连接状态与清屏、重连控制。",
     )
 
-    r.h2("5.4 128G 无线云盘、手机扫码快传、跨设备剪贴板、服务导航与专注待办")
+    r.h3("128G 无线云盘、手机快传、剪贴板、服务导航与专注待办")
     r.p("围绕个人日常学习与宿舍多设备协同刚需，MuyokOS 还内置了一整套高实用度系统应用与插件：")
     r.bullets([
         "128G 无线文件云盘与双网段路由工具（内置应用）：文件云盘支持拖拽上传到玩客云 128G 盘，并支持图片、MP4 视频与 FLAC/MP3 音频直接在窗口内流式在线预览；路由工具一方面通过免密 RSA 密钥直连 TR1200 子路由读取 /tmp/dhcp.leases 与 /proc/net/arp 识别 192.168.50.x 子网终端，另一方面结合本机极速 arp -an 扫描工作室主网 192.168.1.x 设备，支持按所属网段徽章置顶展示、一键发送 102 字节 UDP Wake-on-LAN 魔术包或闪烁 TR1200 物理 LED。",
@@ -812,7 +810,7 @@ def build_refactored_capstone() -> Path:
     r.figure(SS_DIR / "ss_bookmarks.png", "图 5-7  服务导航多硬件服务入口与实时连通延迟探测界面截图")
     r.figure(SS_DIR / "ss_pomodoro.png", "图 5-8  专注与待办番茄钟计时器与持久化学习清单界面截图")
 
-    r.h2("5.5 系统级 AI Agent 助手（Muyok AI）与 AGENT.md 知识库热加载")
+    r.h3("系统级 AI Agent 助手（Muyok AI）与 AGENT.md 知识库")
     r.p("为探索现代人工智能与操作系统深度融合的前沿范式，项目在 webos/plugins/ai_agent/ 中自主构建了系统级智能体应用「Muyok AI」。后端创新性地实现了「外部 AgentAPI 大模型 + 本地免 Key 真机 Tool Calling」双模式架构：一方面支持接入任意 OpenAI 兼容接口（如 DeepSeek、通义千问、Ollama 或 Agnes-3.0-Flash）并实时热读取项目根目录的 AGENT.md 知识库注入 System Prompt；另一方面内置四大真实底层工具——集群状态巡检（inspect_cluster）、OS-Sim 内核注入与推进（ossim_spawn_and_step）、同负载算法跑分（ossim_compare）、ESP32-S3 物理 RGB 控灯与 TR1200 路由器 LED 触发——实现用自然语言直接操控真实硬件与操作系统内核，并在断网或未配置 API Key 时自动降级到本地确定性执行模式，确保课堂答辩零风险。")
     r.p("前端采用原生中性石墨灰与悬浮输入舱设计，顶部实时显示当前接入引擎与呼吸状态灯，支持一键展开「AGENT.md 知识库」在线编辑器实时修改人设与答辩设定（无需重启服务），每条回复上方以可折叠轨迹卡片透明呈现 Tool Call 函数名、参数及底层返回的真实 JSON 载荷。")
     r.figure(
@@ -821,7 +819,7 @@ def build_refactored_capstone() -> Path:
         "对话上方可折叠的 Tool Call 卡片清晰展示了 inspect_cluster() 真实采集的玩客云 128G 磁盘余量、芯片温度、TR1200 在线状态、ESP32 遥测与 OS-Sim 内核 Tick，并结合 AGENT.md 知识库生成简洁专业的中文巡检摘要。",
     )
 
-    r.h2("5.6 面向校园网暴露面的全栈安全认证与无框锁屏保护")
+    r.h3("面向校园网暴露面的全栈安全认证与无框锁屏保护")
     r.p("由于 MuyokOS 通过工作室母路由 DNAT 暴露于校园网（10.44.95.85:8088）且内置直连三台主机 root Shell 的运维终端与 Docker 管理接口，未鉴权暴露存在极高安全风险。为此，项目在 webos/auth.py 与 webos/app.py 中落地了纵深防御认证体系：用户密码采用 120,000 轮 PBKDF2-HMAC-SHA256 加盐哈希持久化于受限权限的 webos/data/auth.json（已加入 .gitignore）；登录签发 24 小时有效的 HMAC-SHA256 签名 HttpOnly/SameSite=Lax 会话 Cookie，并内置单 IP 连续 5 次错密自动锁定 60 秒的防暴力破解机制。")
     r.p("在访问控制层面，全局 HTTP 中间件对所有未登录页面请求执行 302 重定向至 /login、对所有未登录 /api/* 接口返回 401 Unauthorized；更为关键的是，webos/plugins/web_terminal/plugin.py 在 WebSocket 握手阶段独立校验会话 Cookie，未授权连接直接以 4401 拒绝，彻底杜绝校园网未授权远程 Shell 隐患。同时，通过进程内随机令牌 X-Muyok-Internal 与放行 ESP32 串口桥接通道，确保内部 AI Tool Calling 与硬件联动零中断。前端登录页（webos/static/login.html）采用无框 macOS Sonoma 锁屏风格，复用自定义壁纸做柔和景深模糊，桌面顶栏提供一键锁屏与在线修改密码（自动轮换签名密钥作废旧会话）。")
     r.figure(
@@ -830,11 +828,10 @@ def build_refactored_capstone() -> Path:
         "未登录访问系统时自动跳转至无框锁屏页，展示实时时钟、自定义个人头像与半透明密码解锁框；验证通过后签发 HttpOnly 会话 Cookie 进入桌面，点击桌面右上角锁屏按钮可随时安全退出。",
     )
 
-    # ===================== 第 6 章 =====================
-    r.h1("第 6 章  「OS 实验室」全套操作系统与 408 考研可视化实验套件详解")
+    r.h2("3.3 「OS 实验室」专题实验套件集成（覆盖实验 1~8）")
     r.p("结合本学期大学操作系统全部 8 个课程实验与 408 考研高频大题考点，本人在 MuyokOS 桌面「OS 实验室」文件夹中以热插拔插件形式完整开发了 7 套交互式可视化实验平台（涵盖进程七状态挂起、PV 同步与无锁竞态、实时调度与优先级继承 PIP、银行家死锁避免、磁盘移臂与 UNIX 混合索引、二级页表与 TLB/EAT 扫描、动态分区 FF/NF/BF/WF 碎片以及页面置换与 FIFO Belady 异常复现），将课本上抽象的核心机制全部转化为可动手推演的互动实验室。")
 
-    r.h2("6.1 PV 同步大题六合一实验室（含颠倒 P 死锁复现与 408 真题判卷）")
+    r.h3("PV 同步大题六合一实验室")
     r.p("webos/plugins/os_pv_sync/ 完整涵盖 408 考研 PV 大题全部高频题型：生产者-消费者 6 格循环缓冲区（内置一键复现颠倒 P(mutex) 与 P(empty) 导致死锁的反例按钮）；容量为 1 的苹果橘子水果盘（验证为何单容量天然互斥、无需额外 mutex）；读者-写者问题（一键切换读者优先复现写者饥饿与加公平锁 w=1 阻断新读者插队）；交互式前驱图（DAG）点击解锁实验；哲学家进餐圆桌 SVG 动画（对比朴素 5 人死锁与奇偶破环）；以及 2011、2014、2019、2020 四道 408 历年真题在线填空自动判卷与评分细则解析。")
     r.figure(
         SS_DIR / "ss_pv.png",
@@ -842,7 +839,7 @@ def build_refactored_capstone() -> Path:
         "顶部 6 个标签页无缝切换五大经典模型与真题自测；左侧实时更新 mutex、empty、full 数值、循环缓冲槽位与执行日志，右侧同步高亮当前命中的标准 PV 伪代码行。",
     )
 
-    r.h2("6.2 银行家算法 4 步检验与资源分配图实验室")
+    r.h3("银行家算法 4 步检验与资源分配图实验室")
     r.p("webos/plugins/os_banker/ 内置 408 经典安全态、不安全态与紧平衡态三套预设，支持直接在线编辑 Max、Allocation 与 Available 单元格并即时重算 Need；支持单步安全性检查（Step）逐轮高亮选中进程、Work 向量吸收与安全序列生成；支持 4 步动态请求试探（Request ≤ Need、Request ≤ Available、试探分配与安全性检验，不安全自动撤销回滚），右侧同步绘制资源分配与尚需状态图。")
     r.figure(
         SS_DIR / "ss_banker.png",
@@ -850,7 +847,7 @@ def build_refactored_capstone() -> Path:
         "左侧矩阵支持直接编辑数值与发起任意进程动态请求试探；右侧上方追踪安全序列与每步判定日志，下方实时绘制已分配与尚需资源状态图。",
     )
 
-    r.h2("6.3 六大磁盘移臂调度动画与 UNIX 混合索引 Inode 访盘计算器")
+    r.h3("磁盘移臂调度与 UNIX 混合索引 Inode 计算器")
     r.p("webos/plugins/os_disk_fs/ 聚焦文件系统与磁盘 I/O 两大必考计算题：磁盘移臂调度支持 FCFS、SSTF、SCAN（电梯）、C-SCAN、LOOK、C-LOOK 六大算法，自由设置初始磁头、扫描方向与柱面序列（内置 408 真题序列），以动画逐段绘制 0~199 柱面移臂折线图并横向柱状图对比六算法总寻道与平均寻道长度；UNIX 混合索引 Inode 计算器支持配置块大小（1/2/4KB）、地址项大小（4/8B）与直接地址项数，输入任意逻辑块号即高亮命中层级并精确计算各级索引下标与访盘次数。")
     r.figure(
         SS_DIR / "ss_disk.png",
@@ -858,7 +855,7 @@ def build_refactored_capstone() -> Path:
         "左侧 SVG 清晰绘制磁头在 0~199 柱面上的移动轨迹与折返点，右侧实时汇总总寻道长度、平均寻道长度及六大算法柱状对比，点击任意算法柱即可一键切换对比。",
     )
 
-    r.h2("6.4 32 位虚拟地址二级页表二进制拆位与动态分区碎片实验室")
+    r.h3("32 位虚拟地址二级页表拆位与动态分区碎片实验室")
     r.p("webos/plugins/os_mem_408/ 聚焦内存管理高频计算题：32 位虚拟地址位拆分器支持输入任意十六进制虚拟地址（如 0x00401234 或内置 2020 408 真题地址）、自定义页面大小与 PTE 大小，以字段条直观拆出页目录号 PDX、二级页表号 PTX 与页内偏移 Offset，并逐步列出三次访存的物理地址推导公式；512KB 动态分区模拟器对比首次适应（FF）、最佳适应（BF）与最坏适应（WF）的外部碎片差异，支持点击内存条块释放并自动合并相邻空闲分区。")
     r.figure(
         SS_DIR / "ss_mem408.png",
@@ -866,15 +863,15 @@ def build_refactored_capstone() -> Path:
         "三段二进制字段条清晰标出 PDX（10 位）、PTX（10 位）与 Offset（12 位）的二进制、十进制与十六进制值，下方三张卡片逐步展示查页目录、查二级页表与拼接最终物理地址的精确公式；同时扩展了 NF（循环首次适应）与 TLB=0/2/4/8/16 容量扫描及 EAT 双轴曲线。",
     )
 
-    r.h2("6.5 进程七状态挂起、实时调度 PIP 与页面置换 Belady 异常专题实验")
+    r.h3("进程七状态挂起、实时调度 PIP 与页面置换 Belady 异常")
     r.p("为实现对课程实验 1、4、8 的 100% 图形化覆盖，在「OS 实验室」中进一步补齐了三款高交互专题插件：os_proc_states 通过 512MB 物理内存水位条与七状态 SVG 流转图实时演示挂起换出与激活换入；os_rt_sched 支持 MLFQ/EDF/LLF 甘特图对比以及无保护（高优任务 H 阻塞 8 ticks）与开启优先级继承 PIP（金色高亮 L 临时继承 H 优先级，H 阻塞缩短至 3 ticks）的逐 Tick 动画；os_page_replace 支持 OPT/FIFO/LRU/Clock 四算法同屏对比与 3~6 帧缺页率折线图，内置一键复现 FIFO Belady 异常（3 帧缺页 9 次增至 4 帧 10 次，而 LRU 由 10 次降至 8 次）。")
     r.figure(SS_DIR / "lab_exp1.png", "图 6-5  「进程七状态」512MB 物理内存水位与挂起/激活 SVG 流转图实景截图")
     r.figure(SS_DIR / "lab_exp4.png", "图 6-6  「实时调度与 PIP」优先级倒置（8 ticks）与优先级继承（3 ticks）逐 Tick 对比截图")
     r.figure(SS_DIR / "lab_exp8.png", "图 6-7  「页面置换与 Belady」OPT/FIFO/LRU/Clock 四算法与 Belady 异常一键复现实景截图")
 
-    # ===================== 第 7 章 =====================
-    r.h1("第 7 章  多算法性能基准实测与自动化测试验证")
-    r.h2("7.1 标准 6 帧与抖动 8 帧双基准多算法实测对比")
+    # ===================== 4. 实验结果与性能分析 =====================
+    r.h1("4. 实验结果与性能分析")
+    r.h2("4.1 多算法性能基准实测对比（标准 6 帧与抖动 8 帧）")
     r.p("通过离线对比引擎（/api/compare）在相同进程负载与 MLFQ 调度策略下对 FIFO、LRU 与改进型 Clock 进行双基准实测，结果汇总见表 7-1。")
     rows_merged = (
         [["标准 6 帧", x["algorithm"], str(x["total_ticks"]), f"{x['tlb_hit_rate']:.2f}%", str(x["page_faults"]),
@@ -896,7 +893,7 @@ def build_refactored_capstone() -> Path:
         "左图以整数刻度展示三种算法在缺页次数、置换次数与脏页写回磁盘上的直接差距，右图对比同负载下的 TLB 命中率。改进型 Clock 凭借对修改位 D 的保护，在降低缺页的同时将远程玩客云 Swap 写回次数降低了 33.3%（由 3 次降至 2 次）。",
     )
 
-    r.h2("7.2 甘特图与算法对比面板实景及自动化测试验证")
+    r.h2("4.2 甘特图对比实景与自动化测试验证")
     r.figure(
         SS_DIR / "ossim_3_compare_gantt.png",
         "图 7-2  OS-Sim「甘特图与算法对比」实景截图（CPU 甘特图与 FIFO/LRU/Clock 对比表）",
@@ -924,9 +921,9 @@ def build_refactored_capstone() -> Path:
         "全部 8 项端到端自动化测试在 0.40s 内全部通过，为持续迭代提供了可靠的工程回归保障。",
     )
 
-    # ===================== 第 8 章 =====================
-    r.h1("第 8 章  关键工程排障实录与实践总结")
-    r.h2("8.1 跨设备联调中的典型排障实录")
+    # ===================== 5. 个人感悟与思考 =====================
+    r.h1("5. 个人感悟与思考")
+    r.h2("5.1 跨设备联调中的排障与架构权衡")
     r.bullets([
         "TR1200 16MB 闪存极简适配与 RSA 免密：路由器 /overlay 剩余仅 6.5MB 无法安装 Python，最终改用 100KB socat + 纯 Ash 配合 SYSTEM 模式稳定跑通 TCP 异步中断；经 ssh -v 排查 Dropbear 仅支持 RSA，为其单独生成 2048 位 RSA 密钥实现三机免密终端。",
         "MuyokOS 动态插件与代理穿透修复：在 importlib 加载 plugin.py 前写入 sys.modules 根治 Pydantic v2 注解解析 500 报错；在 esp32/win_bridge.py 中构造 ProxyHandler({}) 绕过系统代理并加入自动热插拔重连，固件同时驱动 GPIO48/GPIO38 兼容不同板本 RGB 引脚。",
@@ -934,7 +931,7 @@ def build_refactored_capstone() -> Path:
         "单进程事件循环防自锁与校园网安全加固：将 Muyok AI 对话路由设为同步线程池执行避免回调自身阻塞，并落地 PBKDF2-SHA256 + HttpOnly Cookie 全局拦截与终端 WebSocket 4401 鉴权。",
     ])
 
-    r.h2("8.2 项目代码组织与实践总结")
+    r.h2("5.2 课程实践总结与个人体会")
     r.p("仓库结构清晰分层：kernel/ 实现 PCB、调度器、MMU、远程 Swap 驱动与异步中断引擎；monitor_ui/ 提供 Web 监控台与 TUI；io_device/ 与 esp32/ 分别部署于玩客云、TR1200 与 ESP32-S3；webos/ 实现个人桌面、锁屏认证、Muyok AI 及「OS 实验室」7 款专题插件；tests/ 维护 8 项端到端 pytest 回归套件。")
     r.p("通过本次跨四种硬件架构的操作系统工程实践，本人将课堂上的调度、分页、同步与中断原理真正落到了可触碰、可测量、可长期使用的系统底座上。后续计划在内核侧进一步扩展多核 SMP 调度与多级目录树 VFS，持续完善 OS-Sim 与 MuyokOS 生态。")
 

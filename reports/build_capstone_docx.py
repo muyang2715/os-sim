@@ -130,10 +130,31 @@ class AcademicReport:
         self.table_count = 0
         self.fig_count = 0
 
-        # Section 1: Cover & TOC (no header/footer page numbers)
+        # Single-section A4 layout strictly matching Lab Reports 1–8 (no separate cover page)
         sec1 = self.doc.sections[0]
         self._setup_a4(sec1)
-        sec1.different_first_page_header_footer = False
+        sec1.different_first_page_header_footer = True
+
+        # Centered Header (from page 2): 宋体小五 (9pt) + 0.75pt black bottom border
+        hp = sec1.header.paragraphs[0]
+        hp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        hp.paragraph_format.space_before = Pt(0)
+        hp.paragraph_format.space_after = Pt(2)
+        hr = hp.add_run("南京信息工程大学操作系统课程实践报告")
+        _set_run_font(hr, east_asia="宋体", ascii_font="Times New Roman", size_pt=9.0, bold=False)
+        _set_para_bottom_border(hp, sz="6", color="000000")
+
+        # Centered Footer (from page 2): 第 X 页 (宋体小五 9pt)
+        fp = sec1.footer.paragraphs[0]
+        fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        fp.paragraph_format.space_before = Pt(0)
+        fp.paragraph_format.space_after = Pt(0)
+        r1 = fp.add_run("第 ")
+        _set_run_font(r1, east_asia="宋体", ascii_font="Times New Roman", size_pt=9.0)
+        fld = parse_xml(r'<w:fldSimple %s w:instr="PAGE"/>' % nsdecls("w"))
+        fp._p.append(fld)
+        r2 = fp.add_run(" 页")
+        _set_run_font(r2, east_asia="宋体", ascii_font="Times New Roman", size_pt=9.0)
 
         # Base Normal style: 宋体小四 (12pt) + Times New Roman, pure black
         normal = self.doc.styles["Normal"]
@@ -149,10 +170,10 @@ class AcademicReport:
         rFonts.set(qn("w:hAnsi"), "Times New Roman")
         rFonts.set(qn("w:eastAsia"), "宋体")
 
-        # Configure built-in Heading 1/2/3 so native Word TOC field works automatically
+        # Configure built-in Heading 1/2/3 matching Lab Reports 1–8
         for style_name, size_pt, sb, sa in [
-            ("Heading 1", 16.0, 12.0, 6.0),
-            ("Heading 2", 14.0, 8.0, 4.0),
+            ("Heading 1", 15.0, 12.0, 6.0),
+            ("Heading 2", 13.0, 8.0, 4.0),
             ("Heading 3", 12.0, 6.0, 3.0),
         ]:
             st = self.doc.styles[style_name]
@@ -177,10 +198,64 @@ class AcademicReport:
     def _setup_a4(sec) -> None:
         sec.page_width = Cm(21.0)
         sec.page_height = Cm(29.7)
-        sec.top_margin = Cm(2.54)
-        sec.bottom_margin = Cm(2.54)
-        sec.left_margin = Cm(3.2)   # 21.0 - 6.4 = 14.6 cm printable width!
+        sec.top_margin = Cm(2.5)
+        sec.bottom_margin = Cm(2.5)
+        sec.left_margin = Cm(3.2)   # 21.0 - 6.4 = 14.6 cm printable width (identical to Labs 1–8)
         sec.right_margin = Cm(3.2)
+
+    def nuist_header_block(self) -> None:
+        """Standard NUIST 2-line report header matching Lab Reports 1–8 (no separate cover page)."""
+        p = self.doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p.paragraph_format.space_before = Pt(0)
+        p.paragraph_format.space_after = Pt(10)
+        r = p.add_run("南京信息工程大学  实验（实习）报告")
+        _set_run_font(r, east_asia="黑体", size_pt=18.0, bold=True)
+
+        p1 = self.doc.add_paragraph()
+        p1.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p1.paragraph_format.space_before = Pt(0)
+        p1.paragraph_format.space_after = Pt(4)
+        p1.paragraph_format.line_spacing = 1.25
+        for txt, bold in [
+            ("实验(实习)名称 ", True),
+            (" 模拟设计一个简单的操作系统 ", False),
+            ("   日期 ", True),
+            (" 2026年12月 ", False),
+            ("   得分 ", True),
+            ("      ", False),
+            ("   指导教师 ", True),
+            ("          ", False),
+        ]:
+            rr = p1.add_run(txt)
+            _set_run_font(rr, east_asia="宋体", size_pt=10.5, bold=bold)
+            if not bold:
+                rr.underline = True
+
+        p2 = self.doc.add_paragraph()
+        p2.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p2.paragraph_format.space_before = Pt(0)
+        p2.paragraph_format.space_after = Pt(8)
+        p2.paragraph_format.line_spacing = 1.25
+        for txt, bold in [
+            ("学院 ", True), ("              ", False),
+            ("  专业 ", True), ("            ", False),
+            ("  年级 ", True), ("      ", False),
+            ("  班次 ", True), ("      ", False),
+            ("  姓名 ", True), ("        ", False),
+            ("  学号 ", True), ("            ", False),
+        ]:
+            rr = p2.add_run(txt)
+            _set_run_font(rr, east_asia="宋体", size_pt=10.5, bold=bold)
+            if not bold:
+                rr.underline = True
+        _set_para_bottom_border(p2, sz="12", color="000000")
+
+        self.p(
+            "本课程实践围绕操作系统核心机理，自主设计并实现了分布式模拟操作系统内核 OS-Sim 与个人 WebOS 桌面平台 MuyokOS（开源仓库：github.com/muyang2715/os-sim）。"
+            "系统在满足课程全部基础要求的基础上，融合 Mac mini、玩客云 WS1608（128G 远程 Swap 块设备与 Docker 宿主机）、Cudy TR1200（OpenWrt 网络 I/O 中断控制器）、ESP32-S3-WROOM-1（物理按键硬件中断源与 RGB 状态灯）及 CUPS 激光打印机，实现了真实异构硬件闭环与微内核插件化扩展。",
+            bold_prefix="摘要：",
+        )
 
     def start_body_section(self) -> None:
         """Start Section 2 for main body: add centered header (0.75pt bottom border) & page numbers from 1."""
@@ -322,7 +397,7 @@ class AcademicReport:
         p = self.doc.add_paragraph(style="Heading 1")
         p.paragraph_format.first_line_indent = Pt(0)
         r = p.add_run(text)
-        _set_run_font(r, east_asia="黑体", size_pt=16.0, bold=True)
+        _set_run_font(r, east_asia="黑体", size_pt=15.0, bold=True)
 
     def h2(self, text: str) -> None:
         p = self.doc.add_paragraph(style="Heading 2")
@@ -477,9 +552,7 @@ class AcademicReport:
 def build_refactored_capstone() -> Path:
     cmp_data = json.loads((OUT_DIR / "ossim_compare.json").read_text(encoding="utf-8"))
     r = AcademicReport()
-    r.cover()
-    r.toc_page()
-    r.start_body_section()
+    r.nuist_header_block()
 
     # ===================== 第 1 章 =====================
     r.h1("第 1 章  实践题目、设计目标与核心亮点", new_page=False)

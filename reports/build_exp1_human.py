@@ -42,6 +42,11 @@ def build_exp1_human() -> Path:
     r.p("程序写完后，我在自己搭的 MuyokOS 运维终端里直接跑了自动演示（菜单选 6）。实验里连续建了三个各占 192MB 的进程 p1、p2、p3，由于 192×3 = 576MB 超过了 512MB 上限，p3 创建时直接进了静止就绪。完整的终端输出如图 2 所示。")
     r.figure(SS_DIR / "webterm_exp1.png", "在运维终端中运行 exp1_process_states.py 的实测输出", width_cm=13.8)
 
+    r.p("为了让状态转换和内存水位变化在纯终端里也能直观动起来，我还用零第三方依赖的 ANSI 终端控制码写了动态演示脚本 os_cli_demo.py（同时同步到了玩客云 ARMv7 节点上）。运行 python3 os_cli_demo.py --exp 1 后，终端会原地无闪烁刷新 512MB 物理内存水位条、七状态框图与 PCB 所在介质。下面截取三个典型关键帧，完整展现“调度上 CPU → 内存紧张挂起换出释放 160MB → 内存恢复激活换入”的动态过程。")
+    r.figure(SS_DIR / "cli_anim_exp1_f1.png", "命令行动态演示（帧 1/3）：调度 P1 上 CPU，主存占用 340/512 MB", width_cm=13.2)
+    r.figure(SS_DIR / "cli_anim_exp1_f2.png", "命令行动态演示（帧 2/3）：触发内存紧张，P1 由活动阻塞挂起换出至外存 Swap", width_cm=13.2)
+    r.figure(SS_DIR / "cli_anim_exp1_f3.png", "命令行动态演示（帧 3/3）：P2 终止释放空间后，外存中的 P1 重新激活换入主存", width_cm=13.2)
+
     r.p("把这次自动演示里每一步的变化整理成表 1，可以清楚看到主存从 384MB 降到 0MB 再回升的过程。")
     r.three_line_table(
         "自动演示状态流转记录",

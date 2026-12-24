@@ -52,6 +52,11 @@ class ManualIRQRequest(BaseModel):
     pid: int
     device: str = "manual"
     status: str = "OK"
+    payload: Optional[str] = None
+
+
+class KeyboardIORequest(BaseModel):
+    text: str
 
 
 class FileUploadRequest(BaseModel):
@@ -197,8 +202,43 @@ def create_app(
 
     @app.post("/api/irq")
     async def manual_irq(req: ManualIRQRequest) -> Dict[str, Any]:
-        await engine.handle_irq(IRQEvent(pid=req.pid, device=req.device, status=req.status))
+        await engine.handle_irq(IRQEvent(pid=req.pid, device=req.device, status=req.status, payload=req.payload))
         return engine.snapshot()
+
+    @app.post("/api/io/keyboard")
+    async def keyboard_io(req: KeyboardIORequest) -> Dict[str, Any]:
+        txt = req.text.strip()
+        if not txt:
+            raise HTTPException(status_code=400, detail="输入内容不能为空")
+        # Prefer waking a process blocked on keyboard; else any blocked process; else spawn KBD-IO process
+        target = None
+        for p in engine.processes.values():
+            if p.state.value == "BLOCKED" and "keyboard" in str(p.blocked_reason or "").lower():
+                target = p
+                break
+        if target is None:
+            for p in engine.processes.values():
+                if p.state.value == "BLOCKED":
+                    target = p
+                    break
+        if target is not None:
+            await engine.handle_irq(
+                IRQEvent(pid=target.pid, device="keyboard", status="OK", payload=f"KBD_INPUT: {txt}")
+            )
+            return {"mode": "wake", "pid": target.pid, "text": txt, "snapshot": engine.snapshot()}
+
+        pcb = engine.spawn_process(
+            name=f"KBD-{txt[:10]}",
+            priority=9,
+            instructions=[
+                {"op": "INPUT", "arg": "keyboard", "data": txt},
+                {"op": "WRITE", "arg": "0x1A00", "data": txt},
+                {"op": "OUTPUT", "arg": "console", "data": f"ECHO: {txt}"},
+            ],
+        )
+        engine.last_io_payload = f"KBD_INPUT: {txt}"
+        await engine.broadcast()
+        return {"mode": "spawn", "pid": pcb.pid, "text": txt, "snapshot": engine.snapshot()}
 
     @app.get("/api/compare")
     async def compare_algorithms(policy: Optional[SchedulerPolicy] = None):

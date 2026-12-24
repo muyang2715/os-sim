@@ -3,44 +3,123 @@
 <head>
   <meta charset="UTF-8" />
   <style>
-    body { margin:0; padding:18px; background:#16171a; color:#eceef2; font-family:-apple-system,"PingFang SC",sans-serif; }
-    .top { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
-    input { background:#1e2025; color:#eceef2; border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:7px 10px; font-size:12.5px; outline:none; }
-    input:focus { border-color:#3b82f6; }
-    button { background:#3b82f6; color:#fff; border:none; border-radius:7px; padding:7px 13px; font-weight:500; cursor:pointer; font-size:12.5px; }
-    button:hover { background:#2563eb; }
-    .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(195px, 1fr)); gap:10px; }
-    .card { background:#1e2025; border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:14px; display:flex; flex-direction:column; gap:6px; position:relative; transition:border-color 0.14s, background 0.14s; text-decoration:none; color:inherit; }
-    .card:hover { background:#252830; border-color:rgba(255,255,255,0.16); }
-    .hd { display:flex; align-items:center; justify-content:space-between; }
-    .dot { width:7px; height:7px; border-radius:50%; display:inline-block; }
-    .del { position:absolute; right:8px; bottom:8px; background:transparent; color:#6e7582; padding:2px 6px; font-size:11px; }
-    .del:hover { color:#f87171; background:transparent; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      padding: 16px; background: #16171a; color: #eceef2;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    }
+    .bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 12px;
+    }
+    .bar-title { font-size: 13px; color: #9ca3af; }
+    .bar-acts { display: flex; gap: 6px; }
+    .add-box {
+      display: none; gap: 8px; margin-bottom: 14px;
+      background: #1c1e24; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px; padding: 10px;
+    }
+    .add-box.open { display: flex; }
+    input {
+      background: #121418; color: #eceef2; border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 7px; padding: 6px 10px; font-size: 12.5px; outline: none;
+    }
+    input:focus { border-color: #3b82f6; }
+    button {
+      background: #252830; color: #e5e7eb; border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 7px; padding: 6px 12px; font-weight: 500; cursor: pointer; font-size: 12px;
+      transition: background 0.14s, border-color 0.14s;
+    }
+    button:hover { background: #2e323d; border-color: rgba(255,255,255,0.18); }
+    button.pri { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+    button.pri:hover { background: #2563eb; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); gap: 10px; }
+    .card {
+      background: #1c1e24; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 13px 14px;
+      display: flex; flex-direction: column; gap: 8px;
+      position: relative; transition: background 0.14s, border-color 0.14s, transform 0.14s;
+    }
+    .card:hover { background: #22252d; border-color: rgba(255,255,255,0.16); transform: translateY(-1px); }
+    .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .name-link {
+      display: flex; align-items: center; gap: 8px; min-width: 0;
+      color: #f3f4f6; text-decoration: none; font-weight: 600; font-size: 13.5px;
+    }
+    .name-link span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ico-box {
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      background: rgba(255,255,255,0.06); display: grid; place-items: center; font-size: 14px;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; padding: 2px 7px; border-radius: 999px; flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .pill.on { background: rgba(34,197,94,0.14); color: #86efac; }
+    .pill.off { background: rgba(248,113,113,0.14); color: #fca5a5; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; }
+    .desc { font-size: 12px; color: #9ca3af; line-height: 1.45; min-height: 18px; }
+    .ft {
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; color: #6e7582; margin-top: 2px;
+    }
+    .del {
+      opacity: 0; background: transparent; border: none; color: #9ca3af;
+      padding: 2px 6px; font-size: 11px; transition: opacity 0.14s, color 0.14s;
+    }
+    .card:hover .del { opacity: 1; }
+    .del:hover { color: #f87171; background: rgba(248,113,113,0.12); }
   </style>
 </head>
 <body>
-  <div class="top">
+  <div class="bar">
+    <span class="bar-title" id="bmStat">Homelab 服务入口</span>
+    <div class="bar-acts">
+      <button onclick="load(true)">检测连通性</button>
+      <button class="pri" onclick="toggleAdd()">+ 添加服务</button>
+    </div>
+  </div>
+  <div class="add-box" id="addBox">
     <input id="bName" placeholder="服务名称" style="width:130px;" />
-    <input id="bUrl" placeholder="http://..." style="flex:1;" />
-    <button onclick="addBm()">+ 添加</button>
-    <button style="background:#1e293b;" onclick="load(true)">⚡ 检测延迟</button>
+    <input id="bUrl" placeholder="http://192.168.1.x:port" style="flex:1;" onkeydown="if(event.key==='Enter')addBm()" />
+    <button class="pri" onclick="addBm()">保存</button>
   </div>
   <div id="grid" class="grid"></div>
   <script>
     const API = "/api/plugins/quick_bookmarks";
+    function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+    function toggleAdd() {
+      const box = document.getElementById("addBox");
+      box.classList.toggle("open");
+      if (box.classList.contains("open")) document.getElementById("bName").focus();
+    }
     async function load(probe = false) {
       const r = await fetch(`${API}/list?probe=${probe}`);
       const d = await r.json();
-      document.getElementById("grid").innerHTML = d.bookmarks.map(b => `
-        <div class="card">
-          <div class="hd">
-            <a href="${b.url}" target="_blank" style="color:#f8fafc;text-decoration:none;font-weight:700;font-size:14px;">${b.icon} ${b.name}</a>
-            ${b.online !== undefined ? `<span style="font-size:11px;color:${b.online?'#34d399':'#f87171'}"><span class="dot" style="background:${b.online?'#34d399':'#f87171'}"></span> ${b.online ? b.ms+'ms' : '离线'}</span>` : ''}
+      const list = d.bookmarks || [];
+      const onCnt = list.filter(b => b.online).length;
+      document.getElementById("bmStat").textContent = probe ? `${onCnt} / ${list.length} 个服务在线` : `共 ${list.length} 个服务`;
+      document.getElementById("grid").innerHTML = list.map(b => {
+        const host = b.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+        return `
+          <div class="card">
+            <div class="hd">
+              <a class="name-link" href="${esc(b.url)}" target="_blank" rel="noopener">
+                <span class="ico-box">${b.icon || "🔗"}</span>
+                <span>${esc(b.name)}</span>
+              </a>
+              ${b.online !== undefined ? `<span class="pill ${b.online ? 'on' : 'off'}"><span class="dot" style="background:${b.online ? '#34d399' : '#f87171'}"></span>${b.online ? b.ms + 'ms' : '离线'}</span>` : ''}
+            </div>
+            <div class="desc">${esc(b.desc || "点击打开服务")}</div>
+            <div class="ft">
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(host)}</span>
+              <button class="del" onclick="delBm(${b.id})">删除</button>
+            </div>
           </div>
-          <div style="font-size:12px;color:#94a3b8;">${b.desc || b.url}</div>
-          <button class="del" onclick="delBm(${b.id})">删除</button>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
     async function addBm() {
       const name = document.getElementById("bName").value.trim();
@@ -48,7 +127,8 @@
       if (!name || !url) return;
       await fetch(`${API}/add`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({name, url}) });
       document.getElementById("bName").value = ""; document.getElementById("bUrl").value = "";
-      load(false);
+      document.getElementById("addBox").classList.remove("open");
+      load(true);
     }
     async function delBm(id) { await fetch(`${API}/${id}`, { method:"DELETE" }); load(false); }
     load(true);

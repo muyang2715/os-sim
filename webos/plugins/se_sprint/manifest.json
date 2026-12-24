@@ -1,0 +1,9 @@
+{
+  "id": "se_sprint",
+  "name": "软工冲刺",
+  "icon": "📘",
+  "description": "软件工程期末复习与交互式刷题（418 题 · 玩客云 Nginx 托管）",
+  "entry": "index.html",
+  "width": 1100,
+  "height": 720
+}

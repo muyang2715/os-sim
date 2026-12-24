@@ -1,0 +1,9 @@
+{
+  "id": "personal_site",
+  "name": "个人主页",
+  "icon": "🌐",
+  "description": "玩客云 Nginx 本地托管的个人主页（支持一键同步 GitHub）",
+  "entry": "index.html",
+  "width": 1020,
+  "height": 680
+}

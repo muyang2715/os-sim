@@ -6,8 +6,8 @@
 <link rel="stylesheet" href="vendor/xterm.min.css" />
 <style>
   :root {
-    --bg: #111216; --bar: #1e2025; --surface: #262930;
-    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.16);
+    --bg: #111216; --bar: #1e2025; --bar2: #17191e; --surface: #262930;
+    --border: rgba(255,255,255,0.09); --border-hi: rgba(255,255,255,0.18);
     --text: #eceef2; --text-2: #a1a7b3; --accent: #3b82f6; --ok: #22c55e; --danger: #ef4444;
   }
   * { box-sizing: border-box; }
@@ -22,6 +22,14 @@
     border-bottom: 1px solid var(--border);
     display: flex; align-items: center; gap: 6px; flex-shrink: 0; overflow-x: auto;
   }
+  .preset-bar {
+    height: 36px; padding: 0 10px; background: var(--bar2);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0; overflow-x: auto;
+  }
+  .preset-lbl {
+    font-size: 11px; color: #6e7582; white-space: nowrap; flex-shrink: 0; margin-right: 2px;
+  }
   .seg {
     display: inline-flex; background: #141519; border: 1px solid var(--border);
     border-radius: 7px; padding: 2px; gap: 2px;
@@ -33,14 +41,17 @@
   }
   .seg-btn:hover { color: var(--text); }
   .seg-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
-  .sep { width: 1px; height: 16px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
   .chip {
     background: rgba(255,255,255,0.05); border: 1px solid var(--border);
-    color: var(--text-2); border-radius: 6px; padding: 3px 8px;
-    font-size: 11px; font-family: ui-monospace, Menlo, monospace;
-    cursor: pointer; white-space: nowrap;
+    color: var(--text-2); border-radius: 6px; padding: 3px 9px;
+    font-size: 11.5px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
   }
   .chip:hover { background: var(--surface); color: var(--text); border-color: var(--border-hi); }
+  .chip.hi {
+    background: rgba(59,130,246,0.16); border-color: rgba(59,130,246,0.38); color: #93c5fd; font-weight: 500;
+  }
+  .chip.hi:hover { background: rgba(59,130,246,0.28); color: #fff; }
   .right { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .status { font-size: 11.5px; color: var(--text-2); display: inline-flex; align-items: center; gap: 5px; }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
@@ -58,23 +69,47 @@
       <button class="seg-btn" id="btn-onecloud" onclick="connect('onecloud')">玩客云 (.158)</button>
       <button class="seg-btn" id="btn-router" onclick="connect('router')">TR1200 (.150)</button>
     </div>
-    <span class="sep"></span>
-    <button class="chip" onclick="sendCmd('ls -la')">ls -la</button>
-    <button class="chip" onclick="sendCmd('df -h')">df -h</button>
-    <button class="chip" onclick="sendCmd('docker ps')">docker ps</button>
-    <button class="chip" onclick="sendCmd('git status -sb')">git status</button>
-    <button class="chip" onclick="sendCmd('.venv/bin/python -m pytest -q')">pytest</button>
     <div class="right">
       <span class="status"><span id="sDot" class="dot"></span><span id="sTxt">未连接</span></span>
+      <button class="chip" onclick="sendRaw('\x03')" title="发送 Ctrl+C 中断当前命令">Ctrl+C</button>
       <button class="chip" onclick="term.clear()">清屏</button>
       <button class="chip" onclick="connect(currentTarget)">重连</button>
     </div>
   </div>
+  <div class="preset-bar" id="presetBar"></div>
   <div class="term-wrap"><div id="term"></div></div>
 
   <script src="vendor/xterm.min.js"></script>
   <script src="vendor/xterm-addon-fit.min.js"></script>
   <script>
+    const PRESETS = {
+      local: [
+        { label: "OS 动画菜单", cmd: "python3 os_cli_demo.py", hi: true },
+        { label: "七状态挂起动画", cmd: "python3 os_cli_demo.py --exp 1" },
+        { label: "PIP 优先级倒置", cmd: "python3 os_cli_demo.py --exp 4" },
+        { label: "Belady 异常动画", cmd: "python3 os_cli_demo.py --exp 8" },
+        { label: "虚拟内存页统计", cmd: "vm_stat | head -n 16" },
+        { label: "进程/优先级/状态", cmd: "ps -axo pid,ppid,pri,stat,%cpu,%mem,comm | head -n 16" },
+        { label: "pytest 验收", cmd: "PYTHONPATH=. .venv/bin/pytest -q" }
+      ],
+      onecloud: [
+        { label: "OS 动画菜单", cmd: "python3 /root/os_cli_demo.py", hi: true },
+        { label: "远程 Swap 与页缓存", cmd: "free -h && ls -lh /mnt/data/os_sim_swap.img 2>/dev/null; swapon --show" },
+        { label: "内核中断与上下文切换", cmd: "grep -E '^(ctxt|intr|processes|procs_running)' /proc/stat && head -n 10 /proc/interrupts" },
+        { label: "Linux PCB (VSZ/RSS)", cmd: "ps -eo pid,ppid,stat,pri,ni,vsz,rss,comm --sort=-rss | head -n 15" },
+        { label: "VFS 挂载与 128G", cmd: "df -h / /mnt/data && head -n 12 /proc/filesystems" },
+        { label: "Docker 与命名空间", cmd: "docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'" }
+      ],
+      router: [
+        { label: "路由内核实时动画", cmd: "sh /root/os_cli_demo.sh", hi: true },
+        { label: "MIPS 硬件中断表", cmd: "cat /proc/interrupts" },
+        { label: "嵌入式内存/Slab", cmd: "head -n 16 /proc/meminfo" },
+        { label: "内核线程/进程表", cmd: "ps w | head -n 18" },
+        { label: "内核 ARP / DHCP", cmd: "cat /proc/net/arp && echo '--- DHCP ---' && cat /tmp/dhcp.leases" },
+        { label: "sysfs 驱动闪灯", cmd: "echo timer > /sys/class/leds/white:status/trigger && sleep 4 && echo default-on > /sys/class/leds/white:status/trigger && echo 'LED 驱动测试完成'" }
+      ]
+    };
+
     const term = new Terminal({
       cursorBlink: true,
       cursorStyle: "bar",
@@ -100,6 +135,20 @@
     let ws = null;
     let currentTarget = "local";
 
+    function renderPresets(target) {
+      const bar = document.getElementById("presetBar");
+      const items = PRESETS[target] || [];
+      const titles = { local: "Mac 底层预设：", onecloud: "玩客云 Linux 底层：", router: "TR1200 嵌入式内核：" };
+      bar.innerHTML = `<span class="preset-lbl">${titles[target] || "预设："}</span>` + items.map((it, idx) =>
+        `<button class="chip ${it.hi ? 'hi' : ''}" title="${it.cmd.replace(/"/g, '&quot;')}" onclick="runPreset(${idx})">${it.label}</button>`
+      ).join("");
+    }
+
+    function runPreset(idx) {
+      const items = PRESETS[currentTarget] || [];
+      if (items[idx]) sendCmd(items[idx].cmd);
+    }
+
     function fitAndNotify() {
       try {
         fitAddon.fit();
@@ -123,15 +172,20 @@
       document.getElementById("sTxt").textContent = txt;
     }
 
-    function sendCmd(cmd) {
+    function sendRaw(data) {
       if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: "input", data: cmd + "\n" }));
+        ws.send(JSON.stringify({ type: "input", data }));
         term.focus();
       }
     }
 
+    function sendCmd(cmd) {
+      sendRaw(cmd + "\n");
+    }
+
     function connect(target) {
       currentTarget = target;
+      renderPresets(target);
       ["local", "onecloud", "router"].forEach(k => {
         document.getElementById("btn-" + k).classList.toggle("active", k === target);
       });

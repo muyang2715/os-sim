@@ -3,77 +3,163 @@
 <head>
   <meta charset="UTF-8" />
   <style>
-    body { margin:0; padding:18px; background:#16171a; color:#eceef2; font-family:-apple-system,"PingFang SC",sans-serif; display:grid; grid-template-columns:210px 1fr; gap:16px; height:100vh; box-sizing:border-box; }
-    .pomo { background:#1e2025; border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; }
-    .ring-wrap { position:relative; width:136px; height:136px; display:grid; place-items:center; }
-    .time-txt { position:absolute; font-size:28px; font-weight:700; font-variant-numeric:tabular-nums; }
-    button { background:#3b82f6; color:#fff; border:none; border-radius:7px; padding:6px 12px; font-weight:500; cursor:pointer; font-size:12px; }
-    button.alt { background:#262930; color:#cbd5e1; border:1px solid rgba(255,255,255,0.08); }
-    .todo-col { display:flex; flex-direction:column; gap:10px; overflow:hidden; }
-    .add-row { display:flex; gap:6px; }
-    input { flex:1; background:#1e2025; color:#eceef2; border:1px solid rgba(255,255,255,0.09); border-radius:7px; padding:7px 10px; font-size:13px; outline:none; }
-    input:focus { border-color:#3b82f6; }
-    .list { flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; }
-    .item { background:#1e2025; border:1px solid rgba(255,255,255,0.07); border-radius:8px; padding:8px 11px; display:flex; align-items:center; justify-content:space-between; font-size:13px; }
-    .done { text-decoration:line-through; color:#6e7582; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      padding: 16px; background: #16171a; color: #eceef2;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      display: grid; grid-template-columns: 230px 1fr; gap: 14px; height: 100vh;
+    }
+    .pomo {
+      background: #1c1e24; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 16px;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    }
+    .seg {
+      display: flex; background: #121418; border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 8px; padding: 2px; gap: 2px; width: 100%;
+    }
+    .seg button {
+      flex: 1; background: transparent; border: none; color: #8b919d;
+      font-size: 11.5px; padding: 5px 0; border-radius: 6px; cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+    }
+    .seg button.active { background: #262a33; color: #fff; font-weight: 500; }
+    .ring-wrap { position: relative; width: 152px; height: 152px; display: grid; place-items: center; }
+    .time-txt { position: absolute; font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
+    .mode-sub { position: absolute; bottom: 34px; font-size: 11px; color: #8b919d; }
+    .ctrl-row { display: flex; gap: 8px; width: 100%; }
+    .btn {
+      flex: 1; background: #3b82f6; color: #fff; border: none; border-radius: 8px;
+      padding: 8px 12px; font-weight: 500; cursor: pointer; font-size: 12.5px;
+      transition: background 0.14s;
+    }
+    .btn:hover { background: #2563eb; }
+    .btn.alt { flex: 0 0 auto; background: #252830; color: #cbd5e1; border: 1px solid rgba(255,255,255,0.09); }
+    .btn.alt:hover { background: #2e323d; }
+
+    .todo-col {
+      background: #1c1e24; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px; padding: 14px;
+      display: flex; flex-direction: column; gap: 10px; overflow: hidden;
+    }
+    .todo-hd { display: flex; justify-content: space-between; align-items: center; }
+    .todo-hd h3 { font-size: 13.5px; font-weight: 600; }
+    .todo-hd span { font-size: 11.5px; color: #8b919d; font-variant-numeric: tabular-nums; }
+    .add-row { display: flex; gap: 6px; }
+    input {
+      flex: 1; background: #14161a; color: #eceef2;
+      border: 1px solid rgba(255,255,255,0.09); border-radius: 8px;
+      padding: 7px 11px; font-size: 12.5px; outline: none;
+    }
+    input:focus { border-color: #3b82f6; }
+    .list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .item {
+      background: #22252c; border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 9px; padding: 9px 11px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12.5px; transition: background 0.12s;
+    }
+    .item:hover { background: #272b34; }
+    .item-l { display: flex; align-items: center; gap: 9px; cursor: pointer; flex: 1; min-width: 0; }
+    .chk {
+      width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+      border: 1.5px solid rgba(255,255,255,0.28); display: grid; place-items: center;
+      font-size: 10px; color: #fff;
+    }
+    .chk.on { background: #3b82f6; border-color: #3b82f6; }
+    .txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .done { text-decoration: line-through; color: #6e7582; }
+    .del-btn {
+      background: transparent; border: none; color: #6e7582; cursor: pointer;
+      font-size: 12px; padding: 2px 6px; border-radius: 5px;
+    }
+    .del-btn:hover { color: #f87171; background: rgba(248,113,113,0.12); }
+    .empty { text-align: center; color: #6e7582; font-size: 12px; padding: 28px 10px; }
   </style>
 </head>
 <body>
   <div class="pomo">
-    <div style="font-size:13px;color:#94a3b8;" id="modeLbl">专注模式 (25分)</div>
+    <div class="seg">
+      <button class="active" onclick="resetTimer(25, '专注', '#3b82f6', this)">专注</button>
+      <button onclick="resetTimer(5, '短休', '#34d399', this)">短休</button>
+      <button onclick="resetTimer(15, '长休', '#f59e0b', this)">长休</button>
+    </div>
     <div class="ring-wrap">
-      <svg width="136" height="136" style="transform:rotate(-90deg)">
-        <circle cx="68" cy="68" r="58" stroke="#1e293b" stroke-width="8" fill="none" />
-        <circle id="progRing" cx="68" cy="68" r="58" stroke="#38bdf8" stroke-width="8" fill="none" stroke-linecap="round" stroke-dasharray="364.4" stroke-dashoffset="0" />
+      <svg width="152" height="152" style="transform:rotate(-90deg)">
+        <circle cx="76" cy="76" r="64" stroke="rgba(255,255,255,0.07)" stroke-width="7" fill="none" />
+        <circle id="progRing" cx="76" cy="76" r="64" stroke="#3b82f6" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="402.1" stroke-dashoffset="0" style="transition:stroke-dashoffset 0.35s linear, stroke 0.25s;" />
       </svg>
       <div class="time-txt" id="timeTxt">25:00</div>
+      <div class="mode-sub" id="modeLbl">专注</div>
     </div>
-    <div style="display:flex;gap:6px;">
-      <button onclick="toggleTimer()" id="startBtn">开始</button>
-      <button class="alt" onclick="resetTimer(25)">25m</button>
-      <button class="alt" onclick="resetTimer(5)">5m</button>
+    <div class="ctrl-row">
+      <button class="btn" onclick="toggleTimer()" id="startBtn">开始专注</button>
+      <button class="btn alt" onclick="resetCurrent()" title="重置">重置</button>
     </div>
   </div>
   <div class="todo-col">
+    <div class="todo-hd">
+      <h3>今日待办</h3>
+      <span id="todoStat">0 / 0 完成</span>
+    </div>
     <div class="add-row">
-      <input id="todoIn" placeholder="添加待办事项，回车保存..." onkeydown="if(event.key==='Enter')addTodo()" />
-      <button onclick="addTodo()">添加</button>
+      <input id="todoIn" placeholder="添加任务，回车保存..." onkeydown="if(event.key==='Enter')addTodo()" />
+      <button class="btn" style="flex:0 0 auto;padding:7px 14px;" onclick="addTodo()">添加</button>
     </div>
     <div class="list" id="todoList"></div>
   </div>
   <script>
     const API = "/api/plugins/pomodoro_focus/todos";
-    let totalSec = 1500, leftSec = 1500, timer = null;
+    const CIRC = 402.1;
+    let curMins = 25, totalSec = 1500, leftSec = 1500, timer = null;
     function renderTimer() {
-      const m = String(Math.floor(leftSec/60)).padStart(2,"0");
-      const s = String(leftSec%60).padStart(2,"0");
+      const m = String(Math.floor(leftSec / 60)).padStart(2, "0");
+      const s = String(leftSec % 60).padStart(2, "0");
       document.getElementById("timeTxt").textContent = `${m}:${s}`;
-      const off = 364.4 * (1 - leftSec / totalSec);
+      const off = CIRC * (1 - leftSec / totalSec);
       document.getElementById("progRing").style.strokeDashoffset = off.toFixed(1);
     }
     function toggleTimer() {
-      if (timer) { clearInterval(timer); timer = null; document.getElementById("startBtn").textContent = "继续"; return; }
-      document.getElementById("startBtn").textContent = "暂停";
+      const btn = document.getElementById("startBtn");
+      if (timer) { clearInterval(timer); timer = null; btn.textContent = "继续"; return; }
+      btn.textContent = "暂停";
       timer = setInterval(() => {
         if (leftSec > 0) { leftSec--; renderTimer(); }
-        else { clearInterval(timer); timer = null; document.getElementById("startBtn").textContent = "完成"; }
+        else { clearInterval(timer); timer = null; btn.textContent = "已完成"; }
       }, 1000);
     }
-    function resetTimer(mins) {
+    function resetTimer(mins, label, color, el) {
       if (timer) { clearInterval(timer); timer = null; }
-      totalSec = leftSec = mins * 60;
-      document.getElementById("modeLbl").textContent = mins >= 15 ? `专注模式 (${mins}分)` : `休息模式 (${mins}分)`;
+      curMins = mins; totalSec = leftSec = mins * 60;
+      document.getElementById("modeLbl").textContent = label;
+      document.getElementById("progRing").style.stroke = color;
+      document.getElementById("startBtn").textContent = `开始${label}`;
+      if (el) {
+        document.querySelectorAll(".seg button").forEach(b => b.classList.remove("active"));
+        el.classList.add("active");
+      }
+      renderTimer();
+    }
+    function resetCurrent() {
+      if (timer) { clearInterval(timer); timer = null; }
+      totalSec = leftSec = curMins * 60;
       document.getElementById("startBtn").textContent = "开始";
       renderTimer();
     }
     async function loadTodos() {
       const r = await fetch(API); const d = await r.json();
-      document.getElementById("todoList").innerHTML = d.todos.map(t => `
+      const todos = d.todos || [];
+      const doneCnt = todos.filter(t => t.done).length;
+      document.getElementById("todoStat").textContent = `${doneCnt} / ${todos.length} 完成`;
+      document.getElementById("todoList").innerHTML = todos.map(t => `
         <div class="item">
-          <span class="${t.done?'done':''}" style="cursor:pointer;" onclick="toggleTodo(${t.id})">${t.done?'☑':'☐'} ${t.text.replace(/</g,'&lt;')}</span>
-          <button class="alt" style="padding:2px 7px;font-size:11px;color:#f87171;" onclick="delTodo(${t.id})">删</button>
+          <div class="item-l" onclick="toggleTodo(${t.id})">
+            <span class="chk ${t.done ? 'on' : ''}">${t.done ? '✓' : ''}</span>
+            <span class="txt ${t.done ? 'done' : ''}">${t.text.replace(/</g, '&lt;')}</span>
+          </div>
+          <button class="del-btn" onclick="delTodo(${t.id})" title="删除">✕</button>
         </div>
-      `).join("") || '<div style="color:#64748b;font-size:12px;">暂无待办事项</div>';
+      `).join("") || '<div class="empty">暂无待办，在上方输入任务开始专注</div>';
     }
     async function addTodo() {
       const inp = document.getElementById("todoIn");

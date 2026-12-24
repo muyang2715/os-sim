@@ -1,0 +1,9 @@
+{
+  "id": "jinniuhu_map",
+  "name": "金牛湖3D 地图",
+  "icon": "🗺️",
+  "description": "南京信息工程大学金牛湖校区 WebGL 三维校园漫游（玩客云 Nginx 托管）",
+  "entry": "index.html",
+  "width": 1120,
+  "height": 720
+}

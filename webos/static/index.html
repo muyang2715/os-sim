@@ -181,12 +181,21 @@
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     }
     .folder-title { font-size: 16px; font-weight: 600; color: #f8fafc; letter-spacing: 0.2px; }
+    .folder-title-in {
+      background: transparent; border: 1px solid transparent; border-radius: 7px;
+      color: #f8fafc; font-size: 16px; font-weight: 600; padding: 3px 8px; margin-left: -8px;
+      outline: none; width: 240px; max-width: 55vw;
+      transition: background 0.14s, border-color 0.14s;
+    }
+    .folder-title-in:hover { background: rgba(255,255,255,0.06); }
+    .folder-title-in:focus { background: rgba(0,0,0,0.28); border-color: rgba(59,130,246,0.65); }
     .folder-count { font-size: 12px; color: var(--text-2); background: rgba(255,255,255,0.08); padding: 3px 10px; border-radius: 999px; }
     .folder-grid {
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 10px;
     }
     @media (max-width: 560px) { .folder-grid { grid-template-columns: repeat(3, 1fr); } }
     .folder-app {
+      position: relative;
       padding: 10px 6px; border-radius: 13px; cursor: pointer;
       display: flex; flex-direction: column; align-items: center; gap: 8px;
       transition: background 0.14s ease, transform 0.14s ease;
@@ -194,6 +203,24 @@
     .folder-app:hover { background: rgba(255, 255, 255, 0.10); }
     .folder-app:active { transform: scale(0.95); }
     .folder-app .app-name { font-size: 12px; text-shadow: none; color: #e2e8f0; }
+    .folder-popout {
+      position: absolute; top: 5px; right: 5px;
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(20, 22, 27, 0.85); color: #cbd5e1;
+      font-size: 11px; display: grid; place-items: center;
+      cursor: pointer; opacity: 0; transition: opacity 0.14s, background 0.14s, color 0.14s;
+    }
+    .folder-app:hover .folder-popout { opacity: 1; }
+    .folder-popout:hover { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+    .app-icon.dragging { opacity: 0.42; transform: scale(0.94); }
+    .app-icon.drop-target .tile, .app-icon.drop-target .folder-tile {
+      transform: scale(1.12);
+      box-shadow: 0 0 0 3px #3b82f6, 0 12px 28px rgba(59,130,246,0.45);
+    }
+    .folder-hint {
+      font-size: 11.5px; color: var(--muted); margin-top: 14px; text-align: center;
+    }
     .app-name {
       font-size: 11.5px; font-weight: 500; color: #f8fafc;
       text-shadow: 0 1px 3px rgba(0,0,0,0.92), 0 0 8px rgba(0,0,0,0.55);
@@ -337,25 +364,128 @@
     /* Clean Native Form Controls inside Built-in Windows */
     .ui-btn, .ui-in {
       background: var(--surface); color: var(--text);
-      border: 1px solid var(--border); border-radius: 7px;
+      border: 1px solid var(--border); border-radius: 8px;
       padding: 6px 12px; font-size: 12.5px; outline: none;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
     }
-    .ui-btn { cursor: pointer; font-weight: 500; transition: background 0.14s; }
+    .ui-in:focus { border-color: var(--accent); background: #181a1f; }
+    .ui-btn { cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; }
     .ui-btn:hover { background: var(--surface-hover); border-color: var(--border-hi); }
-    .ui-btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+    .ui-btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
     .ui-btn.pri:hover { background: var(--accent-hover); }
+    .ui-btn.ghost { background: transparent; border-color: transparent; color: var(--text-2); padding: 4px 8px; }
+    .ui-btn.ghost:hover { background: rgba(255,255,255,0.07); color: var(--text); }
+    .ui-btn.danger-ghost { background: transparent; border-color: transparent; color: #f87171; padding: 4px 8px; }
+    .ui-btn.danger-ghost:hover { background: rgba(248,113,113,0.12); }
+
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-size: 11.5px; font-weight: 500; }
-    .dropzone {
-      border: 1px dashed var(--border-hi); border-radius: 10px;
-      padding: 14px; text-align: center; margin-bottom: 14px;
-      background: var(--surface); font-size: 12.5px; color: var(--text-2);
-    }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--muted); font-size: 11px; font-weight: 500; letter-spacing: 0.2px; }
+    tbody tr { transition: background 0.12s; }
+    tbody tr:hover { background: rgba(255,255,255,0.03); }
+
     .info-card {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 10px; padding: 14px 16px;
+      border-radius: 12px; padding: 15px 16px;
     }
+
+    /* Drive / Finder App */
+    .drv-shell { display: flex; flex-direction: column; height: 100%; gap: 12px; position: relative; }
+    .drv-shell.drag-over::after {
+      content: "松开即可上传到玩客云 128G";
+      position: absolute; inset: 0; z-index: 20;
+      background: rgba(22, 23, 26, 0.88);
+      border: 2px dashed var(--accent); border-radius: 12px;
+      display: grid; place-items: center;
+      font-size: 14px; font-weight: 600; color: #93c5fd;
+      backdrop-filter: blur(4px); pointer-events: none;
+    }
+    .drv-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .drv-search {
+      flex: 1; min-width: 150px; position: relative; display: flex; align-items: center;
+    }
+    .drv-search input { width: 100%; padding-left: 30px; }
+    .drv-search svg { position: absolute; left: 9px; color: var(--muted); pointer-events: none; }
+    .drv-subbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .seg-pills {
+      display: inline-flex; background: #111317; border: 1px solid var(--border);
+      border-radius: 8px; padding: 2px; gap: 2px;
+    }
+    .seg-pill {
+      background: transparent; border: none; color: var(--muted);
+      font-size: 11.5px; padding: 4px 9px; border-radius: 6px; cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+    }
+    .seg-pill:hover { color: var(--text); }
+    .seg-pill.active { background: #262a33; color: #fff; font-weight: 500; }
+    .drv-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11.5px; color: var(--text-2);
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .drv-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+    .drv-preview {
+      display: none; background: #101216; border: 1px solid var(--border-hi);
+      border-radius: 11px; overflow: hidden;
+    }
+    .drv-preview-hd {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 12px; background: #181a20; border-bottom: 1px solid var(--border);
+      font-size: 12px; color: var(--text);
+    }
+    .drv-preview-bd { padding: 12px; text-align: center; }
+    .drv-body { flex: 1; overflow-y: auto; min-height: 0; }
+    .drv-file-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .f-ico {
+      width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+      display: grid; place-items: center; font-size: 11px; font-weight: 700; letter-spacing: -0.3px;
+    }
+    .f-ico.img { background: rgba(56,189,248,0.16); color: #38bdf8; }
+    .f-ico.vid { background: rgba(168,85,247,0.18); color: #c084fc; }
+    .f-ico.aud { background: rgba(244,114,182,0.18); color: #f472b6; }
+    .f-ico.doc { background: rgba(251,191,36,0.16); color: #fbbf24; }
+    .f-ico.arc { background: rgba(52,211,153,0.16); color: #34d399; }
+    .f-ico.oth { background: rgba(148,163,184,0.16); color: #94a3b8; }
+    .drv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(146px, 1fr)); gap: 10px; }
+    .drv-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 11px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+      transition: background 0.14s, border-color 0.14s, transform 0.14s;
+    }
+    .drv-card:hover { background: var(--surface-hover); border-color: var(--border-hi); transform: translateY(-1px); }
+    .drv-card-name {
+      font-size: 12.5px; font-weight: 500; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .drv-card-meta { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+    .drv-card-acts { display: flex; gap: 4px; margin-top: 2px; }
+    .drv-empty {
+      border: 1px dashed var(--border-hi); border-radius: 12px;
+      padding: 36px 20px; text-align: center; color: var(--muted); font-size: 13px;
+      background: rgba(255,255,255,0.015);
+    }
+
+    /* Router & Monitor App helpers */
+    .stat-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .stat-tile {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .stat-tile .k { font-size: 11px; color: var(--muted); }
+    .stat-tile .v { font-size: 18px; font-weight: 600; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .meter-row { margin-top: 10px; }
+    .meter-hd { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 5px; }
+    .meter-hd strong { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .meter-track { height: 6px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+    .meter-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+    .pill-status {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 500;
+    }
+    .pill-status.on { background: rgba(34,197,94,0.14); color: #86efac; }
+    .pill-status.off { background: rgba(248,113,113,0.14); color: #fca5a5; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
   </style>
 </head>
 <body class="wp-aurora">
@@ -450,10 +580,14 @@
   <div class="folder-bg" id="folderBg" onclick="if(event.target===this)closeFolder()">
     <div class="folder-modal">
       <div class="folder-hd">
-        <div class="folder-title" id="folderModalTitle">OS 实验室</div>
-        <div class="folder-count" id="folderModalCount">0 个实验</div>
+        <input class="folder-title-in" id="folderModalTitle" value="OS 实验室" title="点击修改文件夹名称" onchange="renameCurrentFolder(this.value)" onkeydown="if(event.key==='Enter')this.blur()" />
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="folder-count" id="folderModalCount">0 个应用</div>
+          <button class="ui-btn ghost" style="font-size:11px;padding:3px 8px;" onclick="resetDesktopLayout()" title="恢复默认桌面分组">重置布局</button>
+        </div>
       </div>
       <div class="folder-grid" id="folderModalGrid"></div>
+      <div class="folder-hint">提示：悬停图标点右上角 ↗ 可移回桌面；桌面拖动图标叠放可新建或加入文件夹</div>
     </div>
   </div>
 
@@ -467,9 +601,9 @@
 
   <script>
     const BUILTIN_APPS = [
-      { id: "drive", name: "文件云盘", icon: "📁", description: "玩客云 128G 无线互传与影音播放", width: 780, height: 520 },
-      { id: "router", name: "路由工具", icon: "📡", description: "设备扫描、LED 寻机与 WOL 唤醒", width: 720, height: 480 },
-      { id: "monitor", name: "设备状态", icon: "📊", description: "玩客云与 TR1200 实时状态", width: 580, height: 370 },
+      { id: "drive", name: "文件云盘", icon: "📁", description: "玩客云 128G 无线互传与影音播放", width: 840, height: 560 },
+      { id: "router", name: "路由工具", icon: "📡", description: "设备扫描、LED 寻机与 WOL 唤醒", width: 780, height: 520 },
+      { id: "monitor", name: "设备状态", icon: "📊", description: "玩客云与 TR1200 实时状态", width: 620, height: 430 },
     ];
 
     let allApps = [...BUILTIN_APPS];
@@ -616,6 +750,64 @@
         <circle cx="32" cy="34" r="18" fill="rgba(255,255,255,0.16)" stroke="#FFFFFF" stroke-width="3"/>
         <path d="M32 23V34L40 38.5" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
         <path d="M27 12H37" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>`,
+      personal_site: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-psite" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38BDF8"/><stop offset="100%" stop-color="#2563EB"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-psite)"/>
+        <circle cx="32" cy="32" r="19" fill="rgba(255,255,255,0.14)" stroke="#FFFFFF" stroke-width="2.6"/>
+        <ellipse cx="32" cy="32" rx="9.5" ry="19" stroke="#FFFFFF" stroke-width="2.2" opacity="0.9"/>
+        <line x1="13" y1="32" x2="51" y2="32" stroke="#FFFFFF" stroke-width="2.2" opacity="0.9"/>
+        <path d="M16 23H48M16 41H48" stroke="#FFFFFF" stroke-width="1.8" opacity="0.72"/>
+      </svg>`,
+      se_sprint: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-sesprint" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#2E8B70"/><stop offset="100%" stop-color="#143A33"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-sesprint)"/>
+        <rect x="16" y="13" width="32" height="38" rx="6" fill="rgba(255,255,255,0.16)" stroke="#FFFFFF" stroke-width="2.4"/>
+        <path d="M23 24H41M23 32H36" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M24 41L28.5 45L40 35.5" stroke="#86EFAC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`,
+      print_center: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-prt" x1="0" y1="0" x2="0" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#64748B"/><stop offset="100%" stop-color="#334155"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-prt)"/>
+        <rect x="20" y="12" width="24" height="13" rx="2.5" fill="#E2E8F0"/>
+        <rect x="12" y="23" width="40" height="20" rx="5" fill="#F8FAFC"/>
+        <circle cx="44" cy="30" r="2.2" fill="#22C55E"/>
+        <rect x="20" y="36" width="24" height="16" rx="2.5" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+        <path d="M25 42H39M25 46.5H35" stroke="#64748B" stroke-width="2" stroke-linecap="round"/>
+      </svg>`,
+      jinniuhu_map: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-jnh" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#2DD4BF"/><stop offset="100%" stop-color="#155E75"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-jnh)"/>
+        <path d="M12 43L24 37L40 43L52 37V50L40 54L24 49L12 54V43Z" fill="rgba(255,255,255,0.22)" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M32 13C24.8 13 19 18.6 19 25.6C19 34.4 32 45 32 45C32 45 45 34.4 45 25.6C45 18.6 39.2 13 32 13Z" fill="#FFFFFF"/>
+        <circle cx="32" cy="25.5" r="5" fill="#155E75"/>
+      </svg>`,
+      se_flashcards: `<svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="g-sefc" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#F59E0B"/><stop offset="100%" stop-color="#D97706"/>
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" fill="url(#g-sefc)"/>
+        <rect x="16" y="13" width="32" height="22" rx="5" fill="rgba(255,255,255,0.38)"/>
+        <rect x="13" y="20" width="38" height="30" rx="6" fill="#FFFFFF"/>
+        <path d="M21 31H43M21 39H35" stroke="#B45309" stroke-width="2.8" stroke-linecap="round"/>
       </svg>`,
       qr_airdrop: `<svg viewBox="0 0 64 64" fill="none">
         <defs>
@@ -773,6 +965,26 @@
 
     let _icoUid = 0;
     let folderMap = {};
+    let currentFolderId = null;
+    let draggingAppId = null;
+    const LAYOUT_KEY = "myos_desktop_layout_v1";
+
+    function loadLayout() {
+      try {
+        const raw = localStorage.getItem(LAYOUT_KEY);
+        if (raw) {
+          const d = JSON.parse(raw);
+          return {
+            overrides: d.overrides || {},
+            names: d.names || {},
+          };
+        }
+      } catch (e) {}
+      return { overrides: {}, names: {} };
+    }
+    function saveLayout(layout) {
+      try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout)); } catch (e) {}
+    }
 
     function renderIconTile(app, cls = "tile") {
       const raw = MAC_ICONS[app.id];
@@ -791,24 +1003,126 @@
 
     function buildDesktopEntries() {
       folderMap = {};
+      const layout = loadLayout();
       const entries = [];
       for (const a of allApps) {
-        if (a.folder) {
-          if (!folderMap[a.folder]) {
-            folderMap[a.folder] = {
+        const hasOv = Object.prototype.hasOwnProperty.call(layout.overrides, a.id);
+        const fid = hasOv ? layout.overrides[a.id] : (a.folder || null);
+        if (fid) {
+          if (!folderMap[fid]) {
+            folderMap[fid] = {
               isFolder: true,
-              id: a.folder,
-              name: a.folder_name || a.folder,
+              id: fid,
+              name: layout.names[fid] || a.folder_name || "新建文件夹",
               apps: [],
             };
-            entries.push(folderMap[a.folder]);
+            entries.push(folderMap[fid]);
           }
-          folderMap[a.folder].apps.push(a);
+          folderMap[fid].apps.push(a);
         } else {
           entries.push(a);
         }
       }
       return entries;
+    }
+
+    function renderDesktopIcons() {
+      const entries = buildDesktopEntries();
+      document.getElementById("iconGrid").innerHTML = entries.map(e => e.isFolder ? `
+        <div class="app-icon" data-folder="${e.id}"
+             onclick="openFolder('${e.id}')"
+             ondragover="onIconDragOver(event, this)"
+             ondragleave="onIconDragLeave(this)"
+             ondrop="onDropToFolder(event, '${e.id}', this)">
+          ${renderFolderTile(e)}
+          <div class="app-name">${e.name}</div>
+        </div>
+      ` : `
+        <div class="app-icon" draggable="true" data-app="${e.id}"
+             onclick="openApp('${e.id}')"
+             ondragstart="onAppDragStart(event, '${e.id}', this)"
+             ondragend="onAppDragEnd(this)"
+             ondragover="onIconDragOver(event, this)"
+             ondragleave="onIconDragLeave(this)"
+             ondrop="onDropToApp(event, '${e.id}', this)">
+          ${renderIconTile(e)}
+          <div class="app-name">${e.name}</div>
+        </div>
+      `).join("");
+      renderDock();
+    }
+
+    function onAppDragStart(e, appId, el) {
+      draggingAppId = appId;
+      el.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+      try { e.dataTransfer.setData("text/plain", appId); } catch (err) {}
+    }
+    function onAppDragEnd(el) {
+      draggingAppId = null;
+      el.classList.remove("dragging");
+      document.querySelectorAll(".app-icon.drop-target").forEach(x => x.classList.remove("drop-target"));
+    }
+    function onIconDragOver(e, el) {
+      if (!draggingAppId || el.dataset.app === draggingAppId) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      el.classList.add("drop-target");
+    }
+    function onIconDragLeave(el) {
+      el.classList.remove("drop-target");
+    }
+    function onDropToFolder(e, targetFid, el) {
+      e.preventDefault();
+      el.classList.remove("drop-target");
+      const srcId = draggingAppId || e.dataTransfer.getData("text/plain");
+      if (!srcId) return;
+      const layout = loadLayout();
+      layout.overrides[srcId] = targetFid;
+      saveLayout(layout);
+      renderDesktopIcons();
+    }
+    function onDropToApp(e, targetAppId, el) {
+      e.preventDefault();
+      el.classList.remove("drop-target");
+      const srcId = draggingAppId || e.dataTransfer.getData("text/plain");
+      if (!srcId || srcId === targetAppId) return;
+      const layout = loadLayout();
+      const newFid = "user_folder_" + Date.now();
+      layout.overrides[srcId] = newFid;
+      layout.overrides[targetAppId] = newFid;
+      layout.names[newFid] = "新建文件夹";
+      saveLayout(layout);
+      renderDesktopIcons();
+      openFolder(newFid, true);
+    }
+
+    function renameCurrentFolder(newName) {
+      if (!currentFolderId) return;
+      const clean = (newName || "").trim() || "未命名文件夹";
+      const layout = loadLayout();
+      layout.names[currentFolderId] = clean;
+      saveLayout(layout);
+      document.getElementById("folderModalTitle").value = clean;
+      renderDesktopIcons();
+    }
+    function popoutFromFolder(ev, appId) {
+      ev.stopPropagation();
+      const fid = currentFolderId;
+      const layout = loadLayout();
+      layout.overrides[appId] = null;
+      saveLayout(layout);
+      renderDesktopIcons();
+      if (fid && folderMap[fid] && folderMap[fid].apps.length > 0) {
+        openFolder(fid);
+      } else {
+        closeFolder();
+      }
+    }
+    function resetDesktopLayout() {
+      localStorage.removeItem(LAYOUT_KEY);
+      closeFolder();
+      renderDesktopIcons();
     }
 
     async function lockScreen() {
@@ -837,21 +1151,28 @@
       if (d.ok) setTimeout(closePwdModal, 900);
     }
 
-    function openFolder(fid) {
+    function openFolder(fid, focusRename = false) {
       const f = folderMap[fid];
       if (!f) return;
-      document.getElementById("folderModalTitle").textContent = f.name;
-      document.getElementById("folderModalCount").textContent = `${f.apps.length} 个实验`;
+      currentFolderId = fid;
+      const titleIn = document.getElementById("folderModalTitle");
+      titleIn.value = f.name;
+      document.getElementById("folderModalCount").textContent = `${f.apps.length} 个应用`;
       document.getElementById("folderModalGrid").innerHTML = f.apps.map(a => `
         <div class="folder-app" title="${a.description || a.name}" onclick="launchFromFolder('${a.id}')">
+          <button class="folder-popout" title="移回桌面" onclick="popoutFromFolder(event, '${a.id}')">↗</button>
           ${renderIconTile(a)}
           <div class="app-name">${a.name}</div>
         </div>
       `).join("");
       document.getElementById("folderBg").classList.add("open");
+      if (focusRename) {
+        setTimeout(() => { titleIn.focus(); titleIn.select(); }, 50);
+      }
     }
 
     function closeFolder() {
+      currentFolderId = null;
       document.getElementById("folderBg").classList.remove("open");
     }
 
@@ -871,19 +1192,7 @@
         allApps = [...BUILTIN_APPS, ...data.plugins];
       } catch (e) {}
 
-      const entries = buildDesktopEntries();
-      document.getElementById("iconGrid").innerHTML = entries.map(e => e.isFolder ? `
-        <div class="app-icon" data-folder="${e.id}" onclick="openFolder('${e.id}')">
-          ${renderFolderTile(e)}
-          <div class="app-name">${e.name}</div>
-        </div>
-      ` : `
-        <div class="app-icon" onclick="openApp('${e.id}')">
-          ${renderIconTile(e)}
-          <div class="app-name">${e.name}</div>
-        </div>
-      `).join("");
-      renderDock();
+      renderDesktopIcons();
     }
 
     function renderDock() {
@@ -952,7 +1261,10 @@
       renderDock();
 
       const body = win.querySelector(".win-body");
-      if (app.entry) { body.innerHTML = `<iframe src="${app.entry}"></iframe>`; }
+      if (app.entry) {
+        const sep = app.entry.includes("?") ? "&" : "?";
+        body.innerHTML = `<iframe src="${app.entry}${sep}v=${Date.now()}"></iframe>`;
+      }
       else if (id === "drive") renderDriveApp(body);
       else if (id === "router") renderRouterApp(body);
       else if (id === "monitor") renderMonitorApp(body);
@@ -1017,109 +1329,332 @@
     });
 
     /* Built-in Apps */
+    let _driveFiles = [];
+    let _driveCat = "all";
+    let _driveView = "list";
+
+    function _fileKind(name) {
+      const n = name.toLowerCase();
+      if (/\.(png|jpg|jpeg|gif|webp|svg|bmp|heic)$/.test(n)) return { cat: "img", cls: "img", label: "IMG" };
+      if (/\.(mp4|webm|mov|mkv|avi)$/.test(n)) return { cat: "vid", cls: "vid", label: "VID" };
+      if (/\.(mp3|wav|ogg|flac|m4a|aac)$/.test(n)) return { cat: "aud", cls: "aud", label: "AUD" };
+      if (/\.(pdf|doc|docx|txt|md|ppt|pptx|xls|xlsx|csv)$/.test(n)) return { cat: "doc", cls: "doc", label: "DOC" };
+      if (/\.(zip|tar|gz|rar|7z|dmg|iso)$/.test(n)) return { cat: "arc", cls: "arc", label: "ZIP" };
+      const ext = n.includes(".") ? n.split(".").pop().slice(0, 3).toUpperCase() : "FILE";
+      return { cat: "oth", cls: "oth", label: ext };
+    }
+    function _fmtSize(b) {
+      return b >= 1048576 ? (b / 1048576).toFixed(2) + " MB" : b >= 1024 ? (b / 1024).toFixed(1) + " KB" : b + " B";
+    }
+    function _esc(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
     async function renderDriveApp(body) {
       body.innerHTML = `
-        <div class="dropzone" id="dz">
-          拖拽文件到这里，或 <input class="ui-in" id="upInput" type="file" multiple onchange="handleUploadFiles(this.files)" style="padding:4px 8px;" />
-          <span id="driveBackend" style="color:var(--text); margin-left:8px; font-weight:500;"></span>
+        <div class="drv-shell" id="drvShell">
+          <div class="drv-bar">
+            <div class="drv-search">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+              <input class="ui-in" id="drvSearch" placeholder="搜索文件名..." oninput="renderDriveList()" />
+            </div>
+            <input id="upInput" type="file" multiple style="display:none;" onchange="handleUploadFiles(this.files); this.value='';" />
+            <button class="ui-btn pri" onclick="document.getElementById('upInput').click()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 16V4m0 0l-5 5m5-5l5 5M4 20h16"/></svg>
+              上传文件
+            </button>
+            <button class="ui-btn" onclick="loadDriveList()" title="刷新列表">刷新</button>
+          </div>
+          <div class="drv-subbar">
+            <div class="seg-pills" id="drvCats">
+              <button class="seg-pill active" onclick="setDriveCat('all', this)">全部</button>
+              <button class="seg-pill" onclick="setDriveCat('img', this)">图片</button>
+              <button class="seg-pill" onclick="setDriveCat('vid', this)">视频</button>
+              <button class="seg-pill" onclick="setDriveCat('aud', this)">音频</button>
+              <button class="seg-pill" onclick="setDriveCat('doc', this)">文档</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span id="drvUploadMsg" style="font-size:11.5px;color:#93c5fd;"></span>
+              <span class="drv-badge"><span class="dot"></span><span id="driveBackend">连接中...</span></span>
+              <div class="seg-pills">
+                <button class="seg-pill active" id="vListBtn" onclick="setDriveView('list')">列表</button>
+                <button class="seg-pill" id="vGridBtn" onclick="setDriveView('grid')">网格</button>
+              </div>
+            </div>
+          </div>
+          <div class="drv-preview" id="mediaPreview">
+            <div class="drv-preview-hd">
+              <span id="previewTitle">预览</span>
+              <button class="ui-btn ghost" onclick="closeMediaPreview()">关闭 ✕</button>
+            </div>
+            <div class="drv-preview-bd" id="previewBody"></div>
+          </div>
+          <div class="drv-body" id="driveContainer"></div>
         </div>
-        <div id="mediaPreview" style="display:none; margin-bottom:14px; background:#0d0e11; padding:12px; border-radius:10px; border:1px solid var(--border);"></div>
-        <table><thead><tr><th>文件名</th><th>大小</th><th>操作</th></tr></thead><tbody id="driveRows"></tbody></table>
       `;
-      const dz = document.getElementById("dz");
-      dz.ondragover = (e) => { e.preventDefault(); dz.style.borderColor = "#3b82f6"; };
-      dz.ondrop = (e) => { e.preventDefault(); handleUploadFiles(e.dataTransfer.files); };
+      const shell = document.getElementById("drvShell");
+      shell.ondragover = (e) => { e.preventDefault(); shell.classList.add("drag-over"); };
+      shell.ondragleave = (e) => { if (!shell.contains(e.relatedTarget)) shell.classList.remove("drag-over"); };
+      shell.ondrop = (e) => { e.preventDefault(); shell.classList.remove("drag-over"); handleUploadFiles(e.dataTransfer.files); };
       loadDriveList();
     }
+    function setDriveCat(cat, el) {
+      _driveCat = cat;
+      document.querySelectorAll("#drvCats .seg-pill").forEach(b => b.classList.remove("active"));
+      if (el) el.classList.add("active");
+      renderDriveList();
+    }
+    function setDriveView(v) {
+      _driveView = v;
+      document.getElementById("vListBtn")?.classList.toggle("active", v === "list");
+      document.getElementById("vGridBtn")?.classList.toggle("active", v === "grid");
+      renderDriveList();
+    }
     async function loadDriveList() {
-      const r = await fetch("/api/drive/list"); const d = await r.json();
-      const be = document.getElementById("driveBackend"); if (be) be.textContent = d.backend;
-      const fmt = (b) => b > 1048576 ? (b/1048576).toFixed(2)+" MB" : b > 1024 ? (b/1024).toFixed(1)+" KB" : b+" B";
-      const rows = document.getElementById("driveRows"); if (!rows) return;
-      rows.innerHTML = (d.files || []).map(f => `
-        <tr>
-          <td><strong>${f.name}</strong></td><td style="color:var(--text-2)">${fmt(f.size)}</td>
-          <td>
-            <button class="ui-btn" style="padding:3px 9px;font-size:11.5px;" onclick="previewMedia('${encodeURIComponent(f.name)}')">预览</button>
-            <a href="/api/drive/stream?name=${encodeURIComponent(f.name)}&download=true" style="color:#60a5fa;margin:0 10px;font-size:12px;text-decoration:none;">下载</a>
-            <button class="ui-btn" style="padding:3px 9px;font-size:11.5px;color:#f87171;" onclick="delDriveFile('${encodeURIComponent(f.name)}')">删除</button>
-          </td>
-        </tr>
-      `).join("") || `<tr><td colspan="3" style="color:var(--muted)">暂无文件</td></tr>`;
+      try {
+        const r = await fetch("/api/drive/list"); const d = await r.json();
+        _driveFiles = d.files || [];
+        const be = document.getElementById("driveBackend");
+        if (be) be.textContent = `${d.backend || "云盘"} · ${_driveFiles.length} 项`;
+        renderDriveList();
+      } catch (e) {
+        const c = document.getElementById("driveContainer");
+        if (c) c.innerHTML = `<div class="drv-empty">读取文件列表失败</div>`;
+      }
+    }
+    function renderDriveList() {
+      const container = document.getElementById("driveContainer");
+      if (!container) return;
+      const q = (document.getElementById("drvSearch")?.value || "").trim().toLowerCase();
+      const list = _driveFiles.filter(f => {
+        if (q && !f.name.toLowerCase().includes(q)) return false;
+        if (_driveCat !== "all" && _fileKind(f.name).cat !== _driveCat) return false;
+        return true;
+      });
+      if (!list.length) {
+        container.innerHTML = `<div class="drv-empty">${_driveFiles.length ? "没有匹配的文件" : "云盘为空，拖拽任意文件到此窗口或点击右上角「上传文件」"}</div>`;
+        return;
+      }
+      if (_driveView === "grid") {
+        container.innerHTML = `<div class="drv-grid">${list.map(f => {
+          const k = _fileKind(f.name);
+          const enc = encodeURIComponent(f.name);
+          return `
+            <div class="drv-card">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <div class="f-ico ${k.cls}">${k.label}</div>
+                <span style="font-size:11px;color:var(--muted);">${_fmtSize(f.size)}</span>
+              </div>
+              <div class="drv-card-name" title="${_esc(f.name)}">${_esc(f.name)}</div>
+              <div class="drv-card-acts">
+                <button class="ui-btn ghost" style="font-size:11px;flex:1;justify-content:center;" onclick="previewMedia('${enc}')">预览</button>
+                <a class="ui-btn ghost" style="font-size:11px;color:#60a5fa;text-decoration:none;" href="/api/drive/stream?name=${enc}&download=true">下载</a>
+                <button class="ui-btn danger-ghost" style="font-size:11px;" onclick="delDriveFile('${enc}')">删</button>
+              </div>
+            </div>
+          `;
+        }).join("")}</div>`;
+        return;
+      }
+      container.innerHTML = `
+        <table>
+          <thead><tr><th>文件名</th><th style="width:96px;">大小</th><th style="width:170px;text-align:right;">操作</th></tr></thead>
+          <tbody>${list.map(f => {
+            const k = _fileKind(f.name);
+            const enc = encodeURIComponent(f.name);
+            return `
+              <tr>
+                <td>
+                  <div class="drv-file-cell">
+                    <div class="f-ico ${k.cls}">${k.label}</div>
+                    <span style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${_esc(f.name)}">${_esc(f.name)}</span>
+                  </div>
+                </td>
+                <td class="mono" style="color:var(--text-2);">${_fmtSize(f.size)}</td>
+                <td style="text-align:right;white-space:nowrap;">
+                  <button class="ui-btn ghost" style="font-size:11.5px;" onclick="previewMedia('${enc}')">预览</button>
+                  <a class="ui-btn ghost" style="font-size:11.5px;color:#60a5fa;text-decoration:none;" href="/api/drive/stream?name=${enc}&download=true">下载</a>
+                  <button class="ui-btn danger-ghost" style="font-size:11.5px;" onclick="delDriveFile('${enc}')">删除</button>
+                </td>
+              </tr>
+            `;
+          }).join("")}</tbody>
+        </table>
+      `;
     }
     async function handleUploadFiles(files) {
-      for (const f of files) await fetch(`/api/drive/upload-raw?name=${encodeURIComponent(f.name)}`, { method:"POST", body: f });
+      if (!files || !files.length) return;
+      const msg = document.getElementById("drvUploadMsg");
+      for (let i = 0; i < files.length; i++) {
+        if (msg) msg.textContent = `上传中 (${i + 1}/${files.length}): ${files[i].name}`;
+        await fetch(`/api/drive/upload-raw?name=${encodeURIComponent(files[i].name)}`, { method: "POST", body: files[i] });
+      }
+      if (msg) { msg.textContent = `已上传 ${files.length} 个文件`; setTimeout(() => { if (msg) msg.textContent = ""; }, 2600); }
       loadDriveList();
     }
     function previewMedia(enc) {
-      const name = decodeURIComponent(enc).toLowerCase();
+      const rawName = decodeURIComponent(enc);
+      const name = rawName.toLowerCase();
       const url = `/api/drive/stream?name=${enc}`;
-      const box = document.getElementById("mediaPreview"); box.style.display = "block";
-      if (/\.(png|jpg|jpeg|gif|webp|svg)$/.test(name)) box.innerHTML = `<img src="${url}" style="max-width:100%;max-height:240px;border-radius:6px;" />`;
-      else if (/\.(mp4|webm|mov)$/.test(name)) box.innerHTML = `<video src="${url}" controls autoplay style="width:100%;max-height:260px;border-radius:6px;"></video>`;
-      else if (/\.(mp3|wav|ogg|flac)$/.test(name)) box.innerHTML = `<audio src="${url}" controls autoplay style="width:100%;"></audio>`;
-      else box.innerHTML = `<iframe src="${url}" style="width:100%;height:200px;background:#fff;border:none;border-radius:6px;"></iframe>`;
+      const box = document.getElementById("mediaPreview");
+      const title = document.getElementById("previewTitle");
+      const bd = document.getElementById("previewBody");
+      if (!box || !bd) return;
+      box.style.display = "block";
+      if (title) title.textContent = rawName;
+      if (/\.(png|jpg|jpeg|gif|webp|svg|bmp)$/.test(name)) bd.innerHTML = `<img src="${url}" style="max-width:100%;max-height:240px;border-radius:8px;" />`;
+      else if (/\.(mp4|webm|mov)$/.test(name)) bd.innerHTML = `<video src="${url}" controls autoplay style="width:100%;max-height:260px;border-radius:8px;"></video>`;
+      else if (/\.(mp3|wav|ogg|flac|m4a)$/.test(name)) bd.innerHTML = `<audio src="${url}" controls autoplay style="width:100%;"></audio>`;
+      else bd.innerHTML = `<iframe src="${url}" style="width:100%;height:220px;background:#fff;border:none;border-radius:8px;"></iframe>`;
     }
-    async function delDriveFile(enc) { await fetch(`/api/drive/file?name=${enc}`, { method:"DELETE" }); loadDriveList(); }
+    function closeMediaPreview() {
+      const box = document.getElementById("mediaPreview");
+      const bd = document.getElementById("previewBody");
+      if (box) box.style.display = "none";
+      if (bd) bd.innerHTML = "";
+    }
+    async function delDriveFile(enc) {
+      await fetch(`/api/drive/file?name=${enc}`, { method: "DELETE" });
+      loadDriveList();
+    }
 
+    let _rtDevices = [];
+    let _rtFilter = "all";
     async function renderRouterApp(body) {
       body.innerHTML = `
-        <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
-          <button class="ui-btn pri" onclick="loadRouterDevices()">扫描局域网设备</button>
-          <button class="ui-btn" onclick="blinkRouterLed()">闪烁 TR1200 指示灯</button>
-          <input class="ui-in" id="wolMac" placeholder="MAC 地址 (AA:BB:CC:DD:EE:FF)" style="flex:1;" />
-          <button class="ui-btn" onclick="sendWol()">远程唤醒 (WOL)</button>
+        <div class="stat-strip">
+          <div class="stat-tile"><div class="k">在线设备总数</div><div class="v" id="rtCntAll">--</div></div>
+          <div class="stat-tile"><div class="k">TR1200 子路由网段</div><div class="v" id="rtCntSub" style="color:#93c5fd;">--</div></div>
+          <div class="stat-tile"><div class="k">工作室主网</div><div class="v" id="rtCntMain" style="color:#86efac;">--</div></div>
         </div>
-        <div id="rtMsg" style="font-size:12px; color:var(--ok); margin-bottom:8px;"></div>
-        <table><thead><tr><th>主机名</th><th>所属网段</th><th>IP 地址</th><th>MAC 地址</th><th>操作</th></tr></thead><tbody id="rtRows"></tbody></table>
+        <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap; align-items:center;">
+          <button class="ui-btn pri" onclick="loadRouterDevices()">扫描设备</button>
+          <button class="ui-btn" onclick="blinkRouterLed()">闪烁 TR1200 指示灯</button>
+          <input class="ui-in mono" id="wolMac" placeholder="MAC 地址 (AA:BB:CC:DD:EE:FF)" style="flex:1; min-width:170px;" />
+          <button class="ui-btn" onclick="sendWol()">WOL 唤醒</button>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
+          <div class="seg-pills" id="rtTabs">
+            <button class="seg-pill active" onclick="setRtFilter('all', this)">全部</button>
+            <button class="seg-pill" onclick="setRtFilter('sub', this)">TR1200 子路由</button>
+            <button class="seg-pill" onclick="setRtFilter('main', this)">工作室主网</button>
+          </div>
+          <span id="rtMsg" style="font-size:12px; color:var(--text-2);"></span>
+        </div>
+        <table>
+          <thead><tr><th>设备名称</th><th>所属网段</th><th>IP 地址</th><th>MAC 地址</th><th style="text-align:right;">操作</th></tr></thead>
+          <tbody id="rtRows"></tbody>
+        </table>
       `;
       loadRouterDevices();
+    }
+    function setRtFilter(f, el) {
+      _rtFilter = f;
+      document.querySelectorAll("#rtTabs .seg-pill").forEach(b => b.classList.remove("active"));
+      if (el) el.classList.add("active");
+      renderRouterRows();
     }
     async function loadRouterDevices() {
       const msg = document.getElementById("rtMsg");
       const rows = document.getElementById("rtRows");
-      if (rows) rows.innerHTML = `<tr><td colspan="5" style="color:var(--muted)">正在扫描 TR1200 子路由与局域网设备...</td></tr>`;
+      if (rows) rows.innerHTML = `<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:24px;">正在扫描 TR1200 子路由与局域网设备...</td></tr>`;
       try {
         const r = await fetch("/api/router/devices"); const d = await r.json();
-        const list = d.devices || [];
-        if (msg) msg.textContent = `已发现 ${list.length} 台在线设备（含 TR1200 子路由与工作室主网）`;
-        if (!rows) return;
-        rows.innerHTML = list.map(x => {
-          const isSub = (x.source || "").includes("子路由");
-          const badge = `<span style="display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:600;background:${isSub ? 'rgba(59,130,246,0.22);color:#93c5fd' : 'rgba(255,255,255,0.08);color:var(--text-2)'};">${x.source || "局域网"}</span>`;
-          return `
-            <tr><td>${x.host}</td><td>${badge}</td><td><code>${x.ip}</code></td><td><code>${x.mac}</code></td>
-            <td><button class="ui-btn" style="padding:3px 9px;font-size:11.5px;" onclick="document.getElementById('wolMac').value='${x.mac}'; sendWol();">唤醒</button></td></tr>
-          `;
-        }).join("") || `<tr><td colspan="5" style="color:var(--muted)">未发现设备</td></tr>`;
+        _rtDevices = d.devices || [];
+        const subCnt = _rtDevices.filter(x => (x.source || "").includes("子路由")).length;
+        const cAll = document.getElementById("rtCntAll"); if (cAll) cAll.textContent = _rtDevices.length;
+        const cSub = document.getElementById("rtCntSub"); if (cSub) cSub.textContent = subCnt;
+        const cMain = document.getElementById("rtCntMain"); if (cMain) cMain.textContent = _rtDevices.length - subCnt;
+        if (msg) msg.textContent = `最近扫描：${new Date().toLocaleTimeString("zh-CN", { hour12: false })}`;
+        renderRouterRows();
       } catch (e) {
         if (rows) rows.innerHTML = `<tr><td colspan="5" style="color:var(--danger)">扫描失败：${e.message}</td></tr>`;
       }
     }
+    function renderRouterRows() {
+      const rows = document.getElementById("rtRows");
+      if (!rows) return;
+      const list = _rtDevices.filter(x => {
+        const isSub = (x.source || "").includes("子路由");
+        if (_rtFilter === "sub") return isSub;
+        if (_rtFilter === "main") return !isSub;
+        return true;
+      });
+      rows.innerHTML = list.map(x => {
+        const isSub = (x.source || "").includes("子路由");
+        const badge = `<span style="display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:500;background:${isSub ? 'rgba(59,130,246,0.18);color:#93c5fd' : 'rgba(255,255,255,0.07);color:var(--text-2)'};">${_esc(x.source || "局域网")}</span>`;
+        return `
+          <tr>
+            <td style="font-weight:500;"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:7px;"></span>${_esc(x.host)}</td>
+            <td>${badge}</td>
+            <td class="mono" style="color:var(--text);">${_esc(x.ip)}</td>
+            <td class="mono" style="color:var(--muted);">${_esc(x.mac)}</td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button class="ui-btn ghost" style="font-size:11.5px;" onclick="navigator.clipboard.writeText('${_esc(x.ip)}'); document.getElementById('rtMsg').textContent='已复制 ${_esc(x.ip)}';">复制IP</button>
+              <button class="ui-btn ghost" style="font-size:11.5px;color:#93c5fd;" onclick="document.getElementById('wolMac').value='${_esc(x.mac)}'; sendWol();">唤醒</button>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:24px;">该网段暂无设备</td></tr>`;
+    }
     async function sendWol() {
       const mac = document.getElementById("wolMac").value.trim(); if (!mac) return;
-      const r = await fetch("/api/router/wol", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({mac}) });
+      const r = await fetch("/api/router/wol", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mac }) });
       const d = await r.json();
       document.getElementById("rtMsg").textContent = d.ok ? `已向 ${mac} 发送 Wake-on-LAN 魔术包` : d.detail;
     }
     async function blinkRouterLed() {
-      const r = await fetch("/api/router/led", { method:"POST" }); const d = await r.json();
+      const r = await fetch("/api/router/led", { method: "POST" }); const d = await r.json();
       document.getElementById("rtMsg").textContent = d.ok ? `已向 ${d.router} 发送 LED 闪烁指令` : d.error;
     }
 
     async function renderMonitorApp(body) {
-      const r = await fetch("/api/system/nodes"); const d = await r.json(); const oc = d.onecloud;
+      body.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:12px;">读取节点硬件指标中...</div>`;
+      const r = await fetch("/api/system/nodes"); const d = await r.json(); const oc = d.onecloud || {};
+      const diskPct = oc.disk_total_gb ? Math.min(100, Math.round((oc.disk_used_gb / oc.disk_total_gb) * 100)) : 0;
+      const memUsed = oc.mem_total_mb ? Math.max(0, oc.mem_total_mb - oc.mem_avail_mb) : 0;
+      const memPct = oc.mem_total_mb ? Math.min(100, Math.round((memUsed / oc.mem_total_mb) * 100)) : 0;
+      const tempVal = Number(oc.temp_c || 0);
+      const tempPct = Math.min(100, Math.round((tempVal / 85) * 100));
+      const tempColor = tempVal >= 68 ? "#f87171" : tempVal >= 55 ? "#fbbf24" : "#34d399";
       body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <span style="font-size:12px;color:var(--muted);">集群实时硬件遥测 · ${new Date().toLocaleTimeString("zh-CN", { hour12: false })}</span>
+          <button class="ui-btn" style="padding:4px 10px;font-size:11.5px;" onclick="renderMonitorApp(document.getElementById('body-monitor'))">刷新数据</button>
+        </div>
         <div style="display:grid; gap:12px;">
           <div class="info-card">
-            <div style="font-weight:600; margin-bottom:6px;">玩客云 WS1608 (128G 存储节点)</div>
-            <div style="font-size:13px; color:var(--text-2); line-height:1.8;">
-              ${oc.ok ? `磁盘占用：${oc.disk_used_gb}G / ${oc.disk_total_gb}G (剩余 ${oc.disk_free_gb}G)<br>可用内存：${oc.mem_avail_mb} / ${oc.mem_total_mb} MB<br>CPU 温度：${oc.temp_c}°C · 系统负载：${oc.load}` : "未连接远程玩客云"}
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-weight:600;font-size:14px;">玩客云 WS1608</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">ARMv7 · 128G 远程存储 & Docker 节点</div>
+              </div>
+              <span class="pill-status ${oc.ok ? 'on' : 'off'}"><span class="s-dot ${oc.ok ? 'on' : ''}"></span>${oc.ok ? '在线' : '离线'}</span>
             </div>
+            ${oc.ok ? `
+              <div class="meter-row">
+                <div class="meter-hd"><span>128G 磁盘占用</span><strong>${oc.disk_used_gb}G / ${oc.disk_total_gb}G（剩 ${oc.disk_free_gb}G）</strong></div>
+                <div class="meter-track"><div class="meter-fill" style="width:${diskPct}%;background:#3b82f6;"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-hd"><span>物理内存</span><strong>已用 ${memUsed} / ${oc.mem_total_mb} MB（可用 ${oc.mem_avail_mb} MB）</strong></div>
+                <div class="meter-track"><div class="meter-fill" style="width:${memPct}%;background:${memPct > 85 ? '#f87171' : '#38bdf8'};"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-hd"><span>SoC 温度 · 负载 ${oc.load || '-'}</span><strong style="color:${tempColor};">${oc.temp_c ?? '-'}°C</strong></div>
+                <div class="meter-track"><div class="meter-fill" style="width:${tempPct}%;background:${tempColor};"></div></div>
+              </div>
+            ` : `<div style="font-size:12.5px;color:var(--muted);margin-top:10px;">未连接远程玩客云节点</div>`}
           </div>
-          <div class="info-card">
-            <div style="font-weight:600; margin-bottom:6px;">Cudy TR1200 (OpenWrt 路由器)</div>
-            <div style="font-size:13px; color:var(--text-2);">地址：${d.router.host} · 状态：${d.router.online ? "在线" : "离线"}</div>
+          <div class="info-card" style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+            <div>
+              <div style="font-weight:600;font-size:14px;">Cudy TR1200</div>
+              <div class="mono" style="font-size:12px;color:var(--muted);margin-top:3px;">OpenWrt 网关 · ${d.router.host}</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="pill-status ${d.router.online ? 'on' : 'off'}"><span class="s-dot ${d.router.online ? 'on' : ''}"></span>${d.router.online ? '在线' : '离线'}</span>
+              <button class="ui-btn" style="padding:4px 10px;font-size:11.5px;" onclick="fetch('/api/router/led',{method:'POST'})">闪烁 LED</button>
+            </div>
           </div>
         </div>
       `;

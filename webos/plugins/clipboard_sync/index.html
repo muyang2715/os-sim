@@ -3,52 +3,115 @@
 <head>
   <meta charset="UTF-8" />
   <style>
-    body { margin:0; padding:18px; background:#16171a; color:#eceef2; font-family:-apple-system,"PingFang SC",sans-serif; }
-    textarea { width:100%; background:#1e2025; color:#eceef2; border:1px solid rgba(255,255,255,0.09); border-radius:8px; padding:10px 12px; font-size:13px; box-sizing:border-box; outline:none; }
-    textarea:focus { border-color:#3b82f6; }
-    .row { display:flex; gap:8px; margin:10px 0 16px; }
-    button { background:#3b82f6; color:#fff; border:none; border-radius:7px; padding:7px 14px; font-weight:500; cursor:pointer; font-size:12.5px; }
-    button:hover { background:#2563eb; }
-    button.del { background:#262930; color:#f87171; padding:3px 9px; font-size:11.5px; }
-    button.cp { background:#262930; color:#eceef2; border:1px solid rgba(255,255,255,0.09); padding:3px 9px; font-size:11.5px; }
-    .item { background:#1e2025; border:1px solid rgba(255,255,255,0.08); border-radius:9px; padding:11px 13px; margin-bottom:8px; }
-    .meta { display:flex; justify-content:space-between; font-size:11.5px; color:#8b919d; margin-bottom:6px; }
-    .txt { white-space:pre-wrap; word-break:break-all; font-size:13px; line-height:1.55; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      padding: 16px; background: #16171a; color: #eceef2;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    }
+    .composer {
+      background: #1c1e24; border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 12px; padding: 12px; margin-bottom: 14px;
+      transition: border-color 0.15s;
+    }
+    .composer:focus-within { border-color: rgba(59,130,246,0.65); }
+    textarea {
+      width: 100%; background: transparent; color: #eceef2; border: none;
+      font-size: 13px; line-height: 1.55; outline: none; resize: vertical;
+      font-family: inherit; min-height: 68px;
+    }
+    textarea::placeholder { color: #6e7582; }
+    .comp-ft {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    .hint { font-size: 11.5px; color: #6e7582; }
+    .acts { display: flex; gap: 6px; }
+    button {
+      background: #252830; color: #e5e7eb; border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 7px; padding: 5px 12px; font-size: 12px; font-weight: 500;
+      cursor: pointer; transition: background 0.14s, border-color 0.14s, color 0.14s;
+    }
+    button:hover { background: #2e323d; border-color: rgba(255,255,255,0.18); }
+    button.pri { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+    button.pri:hover { background: #2563eb; }
+    button.sm { padding: 3px 9px; font-size: 11.5px; }
+    button.ok { background: rgba(34,197,94,0.16); border-color: rgba(34,197,94,0.35); color: #86efac; }
+    button.del { background: transparent; border-color: transparent; color: #9ca3af; }
+    button.del:hover { background: rgba(248,113,113,0.12); color: #f87171; }
+    .sec-hd {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: #8b919d; margin-bottom: 8px; padding: 0 2px;
+    }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item {
+      background: #1e2025; border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 10px; padding: 11px 13px; transition: border-color 0.14s;
+    }
+    .item:hover { border-color: rgba(255,255,255,0.14); }
+    .meta {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; color: #8b919d; margin-bottom: 7px;
+    }
+    .txt {
+      white-space: pre-wrap; word-break: break-all; font-size: 13px;
+      line-height: 1.55; color: #e5e7eb;
+    }
+    .empty {
+      text-align: center; padding: 32px 16px; color: #6e7582; font-size: 12.5px;
+      border: 1px dashed rgba(255,255,255,0.08); border-radius: 10px;
+    }
   </style>
 </head>
 <body>
-  <textarea id="clipInput" rows="3" placeholder="粘贴需要发送到手机/其他电脑的文字、命令或链接..."></textarea>
-  <div class="row">
-    <button onclick="saveClip()">发送到共享剪贴板</button>
-    <button style="background:#334155" onclick="loadClips()">↻ 刷新</button>
+  <div class="composer">
+    <textarea id="clipInput" placeholder="粘贴需要发送到手机或其他电脑的文字、命令、链接..." oninput="updateCount()" onkeydown="if((event.metaKey||event.ctrlKey)&&event.key==='Enter')saveClip()"></textarea>
+    <div class="comp-ft">
+      <span class="hint" id="charCnt">⌘/Ctrl + Enter 快速发送</span>
+      <div class="acts">
+        <button onclick="loadClips()">刷新</button>
+        <button class="pri" onclick="saveClip()">发送到剪贴板</button>
+      </div>
+    </div>
   </div>
-  <div id="list"></div>
+  <div class="sec-hd"><span>最近记录</span><span id="totalCnt">0 条</span></div>
+  <div class="list" id="list"></div>
   <script>
     const API = "/api/plugins/clipboard_sync/items";
+    function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+    function updateCount() {
+      const n = document.getElementById("clipInput").value.length;
+      document.getElementById("charCnt").textContent = n ? `${n} 字符 · ⌘/Ctrl + Enter 发送` : "⌘/Ctrl + Enter 快速发送";
+    }
     async function loadClips() {
       const r = await fetch(API); const d = await r.json();
-      document.getElementById("list").innerHTML = d.items.map(x => `
+      const items = d.items || [];
+      document.getElementById("totalCnt").textContent = `${items.length} 条`;
+      document.getElementById("list").innerHTML = items.map(x => `
         <div class="item">
           <div class="meta">
-            <span>${x.time}</span>
-            <div>
-              <button class="cp" onclick='copyTxt(${JSON.stringify(x.text)})'>复制</button>
-              <button class="del" onclick="delClip(${x.id})">删除</button>
+            <span>${esc(x.time)}</span>
+            <div style="display:flex;gap:4px;">
+              <button class="sm" onclick='copyTxt(this, ${JSON.stringify(x.text)})'>复制</button>
+              <button class="sm del" onclick="delClip(${x.id})">删除</button>
             </div>
           </div>
-          <div class="txt">${x.text.replace(/</g,"&lt;")}</div>
+          <div class="txt">${esc(x.text)}</div>
         </div>
-      `).join("") || '<div style="color:#64748b;font-size:12.5px;">暂无共享记录</div>';
+      `).join("") || '<div class="empty">暂无共享记录，在上方输入内容即可跨设备同步</div>';
     }
     async function saveClip() {
-      const t = document.getElementById("clipInput").value.trim();
+      const inp = document.getElementById("clipInput");
+      const t = inp.value.trim();
       if (!t) return;
       await fetch(API, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({text:t}) });
-      document.getElementById("clipInput").value = "";
-      loadClips();
+      inp.value = ""; updateCount(); loadClips();
     }
     async function delClip(id) { await fetch(`${API}/${id}`, { method:"DELETE" }); loadClips(); }
-    function copyTxt(t) { navigator.clipboard.writeText(t); }
+    function copyTxt(btn, t) {
+      navigator.clipboard.writeText(t);
+      btn.classList.add("ok"); btn.textContent = "已复制";
+      setTimeout(() => { btn.classList.remove("ok"); btn.textContent = "复制"; }, 1400);
+    }
     loadClips();
   </script>
 </body>

@@ -1,0 +1,9 @@
+{
+  "id": "print_center",
+  "name": "打印中心",
+  "icon": "🖨️",
+  "description": "CUPS 真实局域网云打印与 OS-Sim SPOOLing 假脱机队列",
+  "entry": "index.html",
+  "width": 940,
+  "height": 600
+}

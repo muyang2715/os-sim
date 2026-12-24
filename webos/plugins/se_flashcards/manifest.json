@@ -1,0 +1,9 @@
+{
+  "id": "se_flashcards",
+  "name": "软工背题卡片",
+  "icon": "🗂️",
+  "description": "软件工程期末背题翻转卡片（玩客云 Nginx 本地托管）",
+  "entry": "index.html",
+  "width": 980,
+  "height": 680
+}

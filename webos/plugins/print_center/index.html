@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>打印中心</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; background: #16171a; color: #eceef2;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    }
+    body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .top-bar {
+      background: #1c1e24; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 11px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .p-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; flex-shrink: 0; }
+    .dot.on { background: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.45); }
+    .dot.warn { background: #f59e0b; }
+    .p-name { font-size: 13.5px; font-weight: 600; color: #f3f4f6; }
+    .p-uri { font-size: 11.5px; color: #8b919d; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .layout {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 12px;
+    }
+    @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+    .card {
+      background: #1c1e24; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 14px;
+      display: flex; flex-direction: column; gap: 12px; min-height: 0;
+    }
+    .seg {
+      display: inline-flex; background: #121418; border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 8px; padding: 2px; gap: 2px; align-self: flex-start;
+    }
+    .seg button {
+      background: transparent; border: none; color: #8b919d;
+      font-size: 12px; padding: 5px 12px; border-radius: 6px; cursor: pointer;
+      transition: background 0.14s, color 0.14s;
+    }
+    .seg button.active { background: #262a33; color: #fff; font-weight: 500; }
+    .tab-pane { display: none; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+    .tab-pane.active { display: flex; }
+
+    .drop {
+      border: 1.5px dashed rgba(255,255,255,0.16); border-radius: 11px;
+      background: #14161a; padding: 26px 16px; text-align: center;
+      cursor: pointer; transition: border-color 0.14s, background 0.14s;
+    }
+    .drop:hover, .drop.over { border-color: #3b82f6; background: rgba(59,130,246,0.07); }
+    .drop-title { font-size: 13px; font-weight: 500; color: #e5e7eb; }
+    .drop-sub { font-size: 11.5px; color: #8b919d; margin-top: 5px; }
+    .file-chip {
+      display: none; align-items: center; justify-content: space-between;
+      background: #22252d; border: 1px solid rgba(59,130,246,0.35);
+      border-radius: 9px; padding: 9px 12px; font-size: 12.5px;
+    }
+    .file-chip.show { display: flex; }
+
+    .drive-list {
+      flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+      max-height: 185px;
+    }
+    .d-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 11px; border-radius: 8px; background: #14161a;
+      border: 1px solid rgba(255,255,255,0.07); cursor: pointer; font-size: 12.5px;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .d-row:hover { background: #20232b; }
+    .d-row.sel { border-color: #3b82f6; background: rgba(59,130,246,0.12); }
+
+    input, select, textarea {
+      background: #14161a; color: #eceef2;
+      border: 1px solid rgba(255,255,255,0.09); border-radius: 8px;
+      padding: 7px 10px; font-size: 12.5px; outline: none; font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #3b82f6; }
+    textarea { resize: none; flex: 1; min-height: 110px; line-height: 1.55; }
+
+    .opts-grid { display: grid; grid-template-columns: 1.3fr 0.7fr 1.1fr 0.9fr; gap: 8px; }
+    .field label { display: block; font-size: 11px; color: #8b919d; margin-bottom: 4px; }
+    .field input, .field select { width: 100%; }
+
+    .ft-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.07); flex-wrap: wrap;
+    }
+    .chk-lbl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #cbd5e1; cursor: pointer; }
+    .btn {
+      background: #252830; color: #e5e7eb; border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px; padding: 7px 14px; font-size: 12.5px; font-weight: 500;
+      cursor: pointer; transition: background 0.14s;
+    }
+    .btn:hover { background: #2f333d; }
+    .btn.pri { background: #3b82f6; border-color: #3b82f6; color: #fff; }
+    .btn.pri:hover { background: #2563eb; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn.sm { padding: 4px 9px; font-size: 11.5px; }
+    .btn.danger { color: #f87171; border-color: rgba(248,113,113,0.25); background: rgba(248,113,113,0.08); }
+
+    .sec-hd { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #9ca3af; font-weight: 500; }
+    .q-list { display: flex; flex-direction: column; gap: 7px; overflow-y: auto; flex: 1; min-height: 0; }
+    .q-item {
+      background: #14161a; border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 9px; padding: 9px 11px; font-size: 12px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .q-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .q-title { font-weight: 500; color: #f3f4f6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .q-meta { font-size: 11px; color: #8b919d; display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10.5px;
+      background: rgba(59,130,246,0.16); color: #93c5fd;
+    }
+    .badge.ok { background: rgba(34,197,94,0.14); color: #86efac; }
+    .empty { color: #6e7582; font-size: 12px; text-align: center; padding: 18px 8px; }
+    .toast { font-size: 12px; color: #86efac; }
+    .toast.err { color: #fca5a5; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="p-info">
+      <span id="pDot" class="dot"></span>
+      <div>
+        <div class="p-name" id="pName">检测打印机中...</div>
+        <div class="p-uri" id="pUri">CUPS SPOOLing 服务</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span id="toast" class="toast"></span>
+      <button class="btn sm" onclick="refreshAll()">刷新状态</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div class="seg" id="srcTabs">
+          <button class="active" onclick="switchTab('upload', this)">上传文件</button>
+          <button onclick="switchTab('drive', this)">从文件云盘选打</button>
+          <button onclick="switchTab('text', this)">快速文本 / 测试页</button>
+        </div>
+        <button class="btn sm" id="tplBtn" style="display:none;" onclick="fillTestPage()">填入测试页</button>
+      </div>
+
+      <div class="tab-pane active" id="pane-upload">
+        <input type="file" id="fileIn" accept=".pdf,.png,.jpg,.jpeg,.txt,.md,.log" style="display:none;" onchange="pickFile(this.files[0])" />
+        <div class="drop" id="dropZone" onclick="document.getElementById('fileIn').click()">
+          <div class="drop-title">点击选择或拖拽文件到这里</div>
+          <div class="drop-sub">支持 PDF / PNG / JPG / TXT / MD（中文自动矢量渲染，不乱码）</div>
+        </div>
+        <div class="file-chip" id="fileChip">
+          <span id="fileName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+          <button class="btn sm" onclick="clearFile()">清除</button>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="pane-drive">
+        <div class="sec-hd">
+          <span>玩客云 128G 云盘文件（点选后提交打印）</span>
+          <button class="btn sm" onclick="loadDriveFiles()">刷新云盘</button>
+        </div>
+        <div class="drive-list" id="driveList"><div class="empty">加载云盘文件中...</div></div>
+      </div>
+
+      <div class="tab-pane" id="pane-text">
+        <input id="txtTitle" placeholder="作业标题（如：MuyokOS 打印测试页）" value="MuyokOS SPOOLing 打印测试页" />
+        <textarea id="txtBody" placeholder="输入需要直接打印的文本内容，或点击右上角「填入测试页」..."></textarea>
+      </div>
+
+      <div class="opts-grid">
+        <div class="field">
+          <label>目标打印机</label>
+          <select id="printerSel"></select>
+        </div>
+        <div class="field">
+          <label>份数</label>
+          <input id="copiesIn" type="number" min="1" max="20" value="1" />
+        </div>
+        <div class="field">
+          <label>单双面</label>
+          <select id="sidesSel">
+            <option value="two-sided-long-edge">双面（长边翻转）</option>
+            <option value="one-sided">单面打印</option>
+            <option value="two-sided-short-edge">双面（短边翻转）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>页码范围（可选）</label>
+          <input id="rangeIn" placeholder="如 1-2,4" />
+        </div>
+      </div>
+
+      <div class="ft-bar">
+        <label class="chk-lbl">
+          <input type="checkbox" id="syncOssim" checked />
+          同步注入 OS-Sim 内核 <code>OUTPUT printer</code> 作业
+        </label>
+        <button class="btn pri" id="submitBtn" onclick="submitPrint()">提交打印</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-hd">
+        <span>CUPS 实时打印队列（SPOOLing 输出井）</span>
+        <span id="qCount">0 个排队</span>
+      </div>
+      <div class="q-list" id="queueBox" style="flex:0 0 auto;max-height:140px;">
+        <div class="empty">当前无排队作业</div>
+      </div>
+
+      <div class="sec-hd" style="padding-top:8px;border-top:1px solid rgba(255,255,255,0.07);">
+        <span>最近打印记录</span>
+        <span id="hCount">0 条</span>
+      </div>
+      <div class="q-list" id="histBox">
+        <div class="empty">暂无打印记录</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = "/api/plugins/print_center";
+    let activeTab = "upload";
+    let selectedFile = null;
+    let selectedDriveFile = "";
+
+    function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+    function showToast(msg, isErr = false) {
+      const t = document.getElementById("toast");
+      t.className = isErr ? "toast err" : "toast";
+      t.textContent = msg;
+      if (msg) setTimeout(() => { if (t.textContent === msg) t.textContent = ""; }, 4000);
+    }
+
+    function switchTab(tab, el) {
+      activeTab = tab;
+      document.querySelectorAll("#srcTabs button").forEach(b => b.classList.remove("active"));
+      if (el) el.classList.add("active");
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      document.getElementById(`pane-${tab}`).classList.add("active");
+      document.getElementById("tplBtn").style.display = tab === "text" ? "inline-flex" : "none";
+      if (tab === "drive") loadDriveFiles();
+    }
+
+    function pickFile(f) {
+      if (!f) return;
+      selectedFile = f;
+      document.getElementById("fileName").textContent = `${f.name} (${(f.size / 1024).toFixed(1)} KB)`;
+      document.getElementById("fileChip").classList.add("show");
+    }
+    function clearFile() {
+      selectedFile = null;
+      document.getElementById("fileIn").value = "";
+      document.getElementById("fileChip").classList.remove("show");
+    }
+
+    const dz = document.getElementById("dropZone");
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("over"); };
+    dz.ondragleave = () => dz.classList.remove("over");
+    dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("over"); if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); };
+
+    function fillTestPage() {
+      document.getElementById("txtTitle").value = "MuyokOS 分布式系统 · 打印测试页";
+      document.getElementById("txtBody").value = [
+        "【打印通道验证】",
+        "发起终端：MuyokOS Web 桌面（Mac mini :8088）",
+        "假脱机服务：macOS CUPS -> IPPS 局域网激光打印机",
+        "内核联动：OS-Sim I/O 队列（OUTPUT printer）",
+        "",
+        "【操作系统 SPOOLing 原理说明】",
+        "作业提交后先进入磁盘输出井（CUPS Spool 目录），",
+        "由后台假脱机打印进程异步驱动物理激光打印机出纸，",
+        "实现独占外设的虚拟共享与高速并发响应。",
+        "",
+        "如果你看到这张纸，说明 MuyokOS 云打印链路已完全打通！"
+      ].join("\n");
+    }
+
+    async function loadDriveFiles() {
+      const box = document.getElementById("driveList");
+      try {
+        const r = await fetch("/api/drive/list");
+        const d = await r.json();
+        const files = (d.files || []).filter(f => /\.(pdf|png|jpg|jpeg|txt|md|log)$/i.test(f.name));
+        if (!files.length) {
+          box.innerHTML = `<div class="empty">云盘中暂无可打印文件（支持 PDF / 图片 / 文本）</div>`;
+          return;
+        }
+        box.innerHTML = files.map(f => `
+          <div class="d-row ${selectedDriveFile === f.name ? 'sel' : ''}" onclick="selectDriveFile(${JSON.stringify(f.name)})">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(f.name)}</span>
+            <span style="font-size:11px;color:#8b919d;flex-shrink:0;margin-left:8px;">${(f.size / 1024).toFixed(1)} KB</span>
+          </div>
+        `).join("");
+      } catch (e) {
+        box.innerHTML = `<div class="empty">加载云盘失败</div>`;
+      }
+    }
+    function selectDriveFile(name) {
+      selectedDriveFile = name;
+      loadDriveFiles();
+    }
+
+    async function refreshAll() {
+      try {
+        const r = await fetch(`${API}/status`);
+        const d = await r.json();
+        const printers = d.printers || [];
+        const sel = document.getElementById("printerSel");
+        const prev = sel.value;
+        sel.innerHTML = printers.map(p => `<option value="${esc(p.name)}">${esc(p.name)}${p.is_default ? ' (默认)' : ''}</option>`).join("") || `<option value="">未检测到打印机</option>`;
+        if (prev && printers.some(p => p.name === prev)) sel.value = prev;
+        else if (d.default_printer) sel.value = d.default_printer;
+
+        const cur = printers.find(p => p.name === sel.value) || printers[0];
+        const dot = document.getElementById("pDot");
+        if (cur) {
+          dot.className = cur.state === "disabled" ? "dot warn" : "dot on";
+          const stText = cur.state === "printing" ? "打印中" : cur.state === "disabled" ? "已暂停" : "准备就绪";
+          document.getElementById("pName").textContent = `${cur.name} · ${stText}`;
+          document.getElementById("pUri").textContent = cur.uri || "CUPS 本地打印机";
+        } else {
+          dot.className = "dot";
+          document.getElementById("pName").textContent = "未检测到 CUPS 打印机";
+          document.getElementById("pUri").textContent = "请在 macOS 系统设置中添加打印机";
+        }
+
+        const q = d.queue || [];
+        document.getElementById("qCount").textContent = `${q.length} 个排队`;
+        document.getElementById("queueBox").innerHTML = q.map(j => `
+          <div class="q-item">
+            <div class="q-top">
+              <span class="q-title">${esc(j.job_id)}</span>
+              <button class="btn sm danger" onclick="cancelJob('${esc(j.job_id)}')">取消</button>
+            </div>
+            <div class="q-meta"><span>用户 ${esc(j.user)}</span><span>${esc(j.size)} B</span><span>${esc(j.submitted)}</span></div>
+          </div>
+        `).join("") || `<div class="empty">当前无排队作业（打印机空闲）</div>`;
+
+        const h = d.history || [];
+        document.getElementById("hCount").textContent = `${h.length} 条`;
+        document.getElementById("histBox").innerHTML = h.map(x => `
+          <div class="q-item">
+            <div class="q-top">
+              <span class="q-title" title="${esc(x.title)}">${esc(x.title)}</span>
+              <span class="badge ${x.ossim_synced ? 'ok' : ''}">${x.ossim_synced ? '已联动 OS-Sim' : esc(x.source)}</span>
+            </div>
+            <div class="q-meta">
+              <span>${esc(x.job_id)}</span>
+              <span>${x.copies} 份</span>
+              <span>${x.sides === 'one-sided' ? '单面' : '双面'}</span>
+              <span>${esc(x.time)}</span>
+            </div>
+          </div>
+        `).join("") || `<div class="empty">暂无打印记录</div>`;
+      } catch (e) {
+        showToast("刷新打印状态失败", true);
+      }
+    }
+
+    async function submitPrint() {
+      const printer = document.getElementById("printerSel").value;
+      if (!printer) return showToast("未检测到可用打印机", true);
+      const copies = Number(document.getElementById("copiesIn").value) || 1;
+      const sides = document.getElementById("sidesSel").value;
+      const page_ranges = document.getElementById("rangeIn").value.trim();
+      const sync_ossim = document.getElementById("syncOssim").checked;
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true; btn.textContent = "提交中...";
+
+      try {
+        let r;
+        if (activeTab === "upload") {
+          if (!selectedFile) { showToast("请先选择要打印的文件", true); return; }
+          const qs = new URLSearchParams({ name: selectedFile.name, printer, copies, sides, page_ranges, sync_ossim });
+          r = await fetch(`${API}/print-upload?${qs}`, { method: "POST", body: selectedFile });
+        } else if (activeTab === "drive") {
+          if (!selectedDriveFile) { showToast("请先点选一个云盘文件", true); return; }
+          r = await fetch(`${API}/print-drive`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ filename: selectedDriveFile, printer, copies, sides, page_ranges, sync_ossim }),
+          });
+        } else {
+          const title = document.getElementById("txtTitle").value.trim() || "MuyokOS 文本打印";
+          const content = document.getElementById("txtBody").value;
+          if (!content.trim()) { showToast("请输入打印内容或点击「填入测试页」", true); return; }
+          r = await fetch(`${API}/print-text`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title, content, printer, copies, sides, sync_ossim }),
+          });
+        }
+        const d = await r.json();
+        if (!r.ok || !d.ok) {
+          showToast(d.detail || "提交打印失败", true);
+        } else {
+          showToast(`已提交至打印机 (${d.job.job_id})`);
+          refreshAll();
+        }
+      } catch (e) {
+        showToast("请求失败：" + e.message, true);
+      } finally {
+        btn.disabled = false; btn.textContent = "提交打印";
+      }
+    }
+
+    async function cancelJob(jobId) {
+      const r = await fetch(`${API}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ job_id: jobId }),
+      });
+      if (r.ok) { showToast(`已取消作业 ${jobId}`); refreshAll(); }
+      else showToast("取消失败", true);
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>

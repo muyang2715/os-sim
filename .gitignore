@@ -7,3 +7,6 @@ virtual_disk.img
 .DS_Store
 webos/data/auth.json
 webos/data/ai_agent_config.json
+webos/plugins/print_center/history.json
+reports/docx/源文件/
+实验报告/

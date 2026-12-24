@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>金牛湖3D 地图</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      background: #16171a; color: #eceef2;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+    }
+    .shell { display: flex; flex-direction: column; height: 100%; width: 100%; }
+    .toolbar {
+      height: 44px; flex: 0 0 44px;
+      background: #1c1e22; border-bottom: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 12px; gap: 10px;
+    }
+    .tb-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; flex-shrink: 0; }
+    .dot.on { background: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.45); }
+    .dot.err { background: #ef4444; }
+    .url-pill {
+      background: #141619; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 7px; padding: 4px 10px;
+      font-size: 12px; color: #9ca3af;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .url-pill strong { color: #eceef2; font-weight: 500; }
+    .tb-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .btn {
+      background: #252830; color: #e5e7eb;
+      border: 1px solid rgba(255,255,255,0.1); border-radius: 7px;
+      padding: 5px 11px; font-size: 12px; cursor: pointer;
+      transition: background 0.14s, border-color 0.14s;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn:hover { background: #2f333d; border-color: rgba(255,255,255,0.2); }
+    .msg { font-size: 11.5px; color: #9ca3af; }
+    .frame-wrap { flex: 1; position: relative; background: #d0e4e8; }
+    iframe { width: 100%; height: 100%; border: 0; display: block; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="toolbar">
+      <div class="tb-left">
+        <span id="dot" class="dot"></span>
+        <div class="url-pill">
+          <strong>金牛湖校区 · 3D 地图</strong> · 玩客云 Nginx 本地托管 (:8090)
+        </div>
+        <span id="statusMsg" class="msg">检测中...</span>
+      </div>
+      <div class="tb-right">
+        <button class="btn" onclick="reloadFrame()">重置视角</button>
+        <a class="btn" href="/api/plugins/jinniuhu_map/proxy/" target="_blank" rel="noopener">全屏新窗口</a>
+      </div>
+    </div>
+    <div class="frame-wrap">
+      <iframe id="siteFrame" src="/api/plugins/jinniuhu_map/proxy/"></iframe>
+    </div>
+  </div>
+  <script>
+    const dot = document.getElementById("dot");
+    const statusMsg = document.getElementById("statusMsg");
+    const frame = document.getElementById("siteFrame");
+
+    async function checkStatus() {
+      try {
+        const r = await fetch("/api/plugins/jinniuhu_map/status");
+        const d = await r.json();
+        if (d.ok) {
+          dot.className = "dot on";
+          statusMsg.textContent = `在线 · ${d.latency_ms}ms`;
+        } else {
+          dot.className = "dot err";
+          statusMsg.textContent = "玩客云 Nginx 未就绪";
+        }
+      } catch (e) {
+        dot.className = "dot err";
+        statusMsg.textContent = "连接异常";
+      }
+    }
+
+    function reloadFrame() {
+      frame.src = `/api/plugins/jinniuhu_map/proxy/?t=${Date.now()}`;
+      checkStatus();
+    }
+
+    checkStatus();
+  </script>
+</body>
+</html>

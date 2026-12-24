@@ -442,6 +442,50 @@ def create_webos_app(
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
+    # --- Built-in Reverse Proxy for OneCloud CasaOS (http://192.168.1.158:80) ---
+    # Enables classroom access via http://10.44.95.85:8088/casaos without extra router port forwarding
+    casaos_origin = f"http://{s_host or '192.168.1.158'}:80"
+    _CASAOS_PREFIXES = ("v1/", "v2/", "v3/", "css/", "js/", "img/", "fonts/", "modules/", "socket.io/")
+    _CASAOS_STATIC_EXT = (".js", ".css", ".png", ".jpg", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".json", ".webmanifest")
+
+    async def _proxy_to_casaos(request: Request, target_path: str) -> Response:
+        import httpx
+        url = f"{casaos_origin}/{target_path.lstrip('/')}"
+        if request.url.query:
+            url = f"{url}?{request.url.query}"
+        skip_req = {"host", "content-length", "accept-encoding", "connection"}
+        fwd_headers = {k: v for k, v in request.headers.items() if k.lower() not in skip_req}
+        body = await request.body()
+        try:
+            async with httpx.AsyncClient(trust_env=False, timeout=15.0, follow_redirects=False) as client:
+                upstream = await client.request(
+                    method=request.method,
+                    url=url,
+                    headers=fwd_headers,
+                    content=body if body else None,
+                )
+            skip_resp = {"content-encoding", "transfer-encoding", "content-length", "connection"}
+            resp_headers = {k: v for k, v in upstream.headers.items() if k.lower() not in skip_resp}
+            return Response(
+                content=upstream.content,
+                status_code=upstream.status_code,
+                headers=resp_headers,
+                media_type=upstream.headers.get("content-type", "").split(";")[0].strip() or None,
+            )
+        except Exception as exc:
+            return JSONResponse({"detail": f"无法连接玩客云 CasaOS ({casaos_origin}): {exc}"}, status_code=502)
+
+    @app.api_route("/casaos", methods=["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD"])
+    @app.api_route("/casaos/{subpath:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD"])
+    async def casaos_entry(request: Request, subpath: str = ""):
+        return await _proxy_to_casaos(request, subpath)
+
+    @app.api_route("/{full_path:path}", methods=["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD"])
+    async def casaos_root_proxy(request: Request, full_path: str):
+        if full_path.startswith(_CASAOS_PREFIXES) or full_path.endswith(_CASAOS_STATIC_EXT):
+            return await _proxy_to_casaos(request, full_path)
+        raise HTTPException(status_code=404, detail="Not Found")
+
     return app
 
 

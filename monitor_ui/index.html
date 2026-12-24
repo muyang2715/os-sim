@@ -264,8 +264,13 @@
         <option value="CLOCK">改进型 Clock</option>
       </select>
       <select id="policySelect" onchange="resetKernel()">
-        <option value="MLFQ">MLFQ 调度</option>
+        <option value="MLFQ">MLFQ 多级反馈</option>
         <option value="DYNAMIC_PRIORITY">动态优先级</option>
+        <option value="FCFS">FCFS 先来先服务</option>
+        <option value="RR">RR 时间片轮转 (q=2)</option>
+        <option value="SJF">SJF 短作业优先</option>
+        <option value="SRTF">SRTF 最短剩余时间</option>
+        <option value="HRRN">HRRN 高响应比优先</option>
       </select>
       <button class="btn-reset" onclick="resetKernel()">↺ 重置</button>
     </div>

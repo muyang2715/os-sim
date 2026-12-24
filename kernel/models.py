@@ -28,6 +28,11 @@ class ReplacementAlgorithm(str, Enum):
 class SchedulerPolicy(str, Enum):
     MLFQ = "MLFQ"
     DYNAMIC_PRIORITY = "DYNAMIC_PRIORITY"
+    FCFS = "FCFS"
+    RR = "RR"
+    SJF = "SJF"
+    SRTF = "SRTF"
+    HRRN = "HRRN"
 
 
 @dataclass

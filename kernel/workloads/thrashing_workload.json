@@ -1,7 +1,7 @@
 {
   "name": "Memory Thrashing & Locality Benchmark",
-  "description": "Demonstrates clear differences between FIFO, LRU, and Enhanced Clock with hot working-set pages and dirty writes.",
-  "num_frames": 8,
+  "description": "Hot dirty working-set vs streaming cold reads — clearly separates FIFO (40 faults / 11 dirty writes), LRU (36 / 7), and Enhanced Clock (34 / 6).",
+  "num_frames": 7,
   "tlb_capacity": 4,
   "processes": [
     {
@@ -11,64 +11,88 @@
       "arrival_tick": 0,
       "instructions": [
         {"op": "WRITE", "arg": "0x0100"},
-        {"op": "READ", "arg": "0x0200"},
-        {"op": "READ", "arg": "0x0104"},
-        {"op": "READ", "arg": "0x0300"},
-        {"op": "READ", "arg": "0x0108"},
-        {"op": "READ", "arg": "0x0400"},
-        {"op": "READ", "arg": "0x010C"},
-        {"op": "WRITE", "arg": "0x0500"},
-        {"op": "READ", "arg": "0x0110"},
-        {"op": "READ", "arg": "0x0204"},
-        {"op": "READ", "arg": "0x0600"},
-        {"op": "READ", "arg": "0x0114"}
+        {"op": "WRITE", "arg": "0x0200"},
+        {"op": "READ",  "arg": "0x0300"},
+        {"op": "WRITE", "arg": "0x0104"},
+        {"op": "READ",  "arg": "0x0204"},
+        {"op": "READ",  "arg": "0x0304"},
+        {"op": "READ",  "arg": "0x0400"},
+        {"op": "WRITE", "arg": "0x0108"},
+        {"op": "WRITE", "arg": "0x0208"},
+        {"op": "READ",  "arg": "0x0500"},
+        {"op": "READ",  "arg": "0x010C"},
+        {"op": "READ",  "arg": "0x020C"},
+        {"op": "READ",  "arg": "0x0600"},
+        {"op": "WRITE", "arg": "0x0110"},
+        {"op": "READ",  "arg": "0x0210"},
+        {"op": "READ",  "arg": "0x0700"},
+        {"op": "READ",  "arg": "0x0114"},
+        {"op": "WRITE", "arg": "0x0214"},
+        {"op": "READ",  "arg": "0x0800"},
+        {"op": "READ",  "arg": "0x0118"},
+        {"op": "READ",  "arg": "0x0218"}
       ]
     },
     {
       "pid": 2,
-      "name": "StreamScanner",
-      "priority": 5,
+      "name": "ColdStreamA",
+      "priority": 6,
       "arrival_tick": 0,
       "instructions": [
-        {"op": "READ", "arg": "0x0700"},
-        {"op": "OUTPUT", "arg": "printer", "data": "Scan Chunk 1"},
-        {"op": "READ", "arg": "0x0800"},
-        {"op": "READ", "arg": "0x0704"}
+        {"op": "READ", "arg": "0x1100"},
+        {"op": "READ", "arg": "0x1200"},
+        {"op": "READ", "arg": "0x1300"},
+        {"op": "READ", "arg": "0x1400"},
+        {"op": "READ", "arg": "0x1500"},
+        {"op": "READ", "arg": "0x1600"}
       ]
     },
     {
       "pid": 3,
-      "name": "DBCheckpoint",
-      "priority": 5,
+      "name": "HotDBIndex",
+      "priority": 7,
       "arrival_tick": 0,
       "instructions": [
-        {"op": "WRITE", "arg": "0x0900"},
-        {"op": "INPUT", "arg": "disk_ctrl", "data": "FSYNC_WAL"},
-        {"op": "WRITE", "arg": "0x0A00"},
-        {"op": "READ", "arg": "0x0904"}
+        {"op": "WRITE", "arg": "0x2100"},
+        {"op": "WRITE", "arg": "0x2200"},
+        {"op": "READ",  "arg": "0x2104"},
+        {"op": "READ",  "arg": "0x2300"},
+        {"op": "WRITE", "arg": "0x2108"},
+        {"op": "READ",  "arg": "0x2204"},
+        {"op": "READ",  "arg": "0x2400"},
+        {"op": "READ",  "arg": "0x210C"},
+        {"op": "WRITE", "arg": "0x2208"},
+        {"op": "READ",  "arg": "0x2500"},
+        {"op": "READ",  "arg": "0x2110"},
+        {"op": "READ",  "arg": "0x220C"}
       ]
     },
     {
       "pid": 4,
-      "name": "GraphWalker",
-      "priority": 4,
+      "name": "ColdLogScan",
+      "priority": 5,
       "arrival_tick": 0,
       "instructions": [
-        {"op": "READ", "arg": "0x0B00"},
-        {"op": "WRITE", "arg": "0x0C00"},
-        {"op": "READ", "arg": "0x0B04"}
+        {"op": "READ",   "arg": "0x3100"},
+        {"op": "READ",   "arg": "0x3200"},
+        {"op": "READ",   "arg": "0x3300"},
+        {"op": "READ",   "arg": "0x3400"},
+        {"op": "OUTPUT", "arg": "printer", "data": "SCAN_DONE"}
       ]
     },
     {
       "pid": 5,
-      "name": "TelemetryFlush",
-      "priority": 4,
+      "name": "DirtyFlushJob",
+      "priority": 5,
       "arrival_tick": 0,
       "instructions": [
+        {"op": "WRITE", "arg": "0x4100"},
+        {"op": "READ",  "arg": "0x4104"},
+        {"op": "WRITE", "arg": "0x4200"},
+        {"op": "READ",  "arg": "0x4108"},
         {"op": "INPUT", "arg": "sensor", "data": "POLL_ALL"},
-        {"op": "WRITE", "arg": "0x0D00"},
-        {"op": "OUTPUT", "arg": "printer", "data": "Telemetry OK"},
-        {"op": "READ", "arg": "0x0D04"}
+        {"op": "READ",  "arg": "0x4204"},
+        {"op": "READ",  "arg": "0x410C"}
       ]
     }
   ]

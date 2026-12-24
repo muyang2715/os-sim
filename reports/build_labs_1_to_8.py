@@ -436,7 +436,7 @@ class AcademicLabDoc:
             ("   得分 ", True),
             ("      ", False),
             ("   指导教师 ", True),
-            ("          ", False),
+            (" 杨乐游 ", False),
         ]:
             rr = p1.add_run(txt)
             _set_run_font(rr, east_asia="宋体", size_pt=10.5, bold=bold)
@@ -449,12 +449,12 @@ class AcademicLabDoc:
         p2.paragraph_format.space_after = Pt(6)
         p2.paragraph_format.line_spacing = 1.25
         for txt, bold in [
-            ("学院 ", True), ("              ", False),
-            ("  专业 ", True), ("            ", False),
-            ("  年级 ", True), ("      ", False),
-            ("  班次 ", True), ("      ", False),
-            ("  姓名 ", True), ("        ", False),
-            ("  学号 ", True), ("            ", False),
+            ("学院 ", True), (" 金牛湖园区 ", False),
+            ("  专业 ", True), (" 计算机科学与技术 ", False),
+            ("  年级 ", True), (" 2024级 ", False),
+            ("  班次 ", True), (" 24计科1班 ", False),
+            ("  姓名 ", True), (" 许穆杨 ", False),
+            ("  学号 ", True), (" 202476110007 ", False),
         ]:
             rr = p2.add_run(txt)
             _set_run_font(rr, east_asia="宋体", size_pt=10.5, bold=bold)

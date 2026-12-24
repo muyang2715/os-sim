@@ -73,7 +73,7 @@ journal_card(ax, 6.50, 4.66, 3.60, 1.22, "ESP32-S3-WROOM-1（讲台手持）",
              ["MicroPython v1.24 · 16MB/8MB", "BOOT 键注入进程 · WS2812 RGB 映射"])
 
 journal_card(ax, 2.00, 2.46, 8.10, 1.56, "Mac mini 主机 (192.168.1.124) · 经母路由器 OpenWrt DNAT 暴露 8088 / 8000",
-             ["OS-Sim 异步内核 (:8000 / IRQ :9001)：MLFQ & 动态优先级 · 请求分页 MMU & 4 项 LRU TLB · FIFO / LRU / Clock",
+             ["MY-Kernel 异步内核 (:8000 / IRQ :9001)：MLFQ & 动态优先级 · 请求分页 MMU & 4 项 LRU TLB · FIFO / LRU / Clock",
               "MuyokOS 个人桌面 (:8088)：微内核热插拔插件 · 128G 云盘 · 玩客云 Docker · 三机 PTY 终端 · 408 全套实验"],
              header_bg="#E2E2E2")
 
@@ -169,7 +169,7 @@ ax.set_ylim(0, 5.55)
 ax.axis("off")
 
 actors = [
-    (1.30, "OS-Sim 内核\n(Mac mini :8000)", "#E8E8E8"),
+    (1.30, "MY-Kernel 内核\n(Mac mini :8000)", "#E8E8E8"),
     (4.00, "Cudy TR1200\n(OpenWrt :9000)", "#FFFFFF"),
     (6.70, "玩客云 128G\n(Swap :9002)", "#FFFFFF"),
     (9.30, "ESP32-S3\n(教室物理外设)", "#FFFFFF"),

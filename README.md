@@ -1,4 +1,4 @@
-# OS-Sim & MuyokOS
+# MY-Kernel & MuyokOS
 
 > **受微内核思想启发的白盒教学操作系统内核 + 异构多机分布式个人工作台**  
 > 南京信息工程大学 · 操作系统课程实践项目（端—边—网—云五节点协同）
@@ -11,7 +11,7 @@
 
 本项目采用 **“底层白盒仿真内核 + 上层微内核插件外壳 + 真实异构物理硬件闭环”** 的设计思路：
 
-- **底层核心（`kernel/` · OS-Sim）**：独立运行的逻辑时钟（Tick）驱动操作系统仿真内核，完整实现 **PCB 七状态机、MLFQ/RR/SJF/EDF/LLF/PIP 调度、分页 + TLB 快表 + 缺页置换（FIFO/LRU/改进型 Clock）、信号量/银行家算法、文件系统与外部中断控制器**，并通过 WebSocket 实时白盒暴露每一拍的内部状态。
+- **底层核心（`kernel/` · MY-Kernel）**：独立运行的逻辑时钟（Tick）驱动操作系统仿真内核，完整实现 **PCB 七状态机、MLFQ/RR/SJF/EDF/LLF/PIP 调度、分页 + TLB 快表 + 缺页置换（FIFO/LRU/改进型 Clock）、信号量/银行家算法、文件系统与外部中断控制器**，并通过 WebSocket 实时白盒暴露每一拍的内部状态。
 - **上层外壳（`webos/` · MuyokOS）**：借鉴 **微内核（Microkernel）**“最小核心 + 外围服务解耦 + 消息总线通信 + 故障隔离”的架构哲学，将真实外设驱动、实验工作台与日常生产力工具全部封装为热插拔插件，使其既能承载全部课程实验，又能作为个人私有云长期运行。
 
 ---
@@ -32,7 +32,7 @@ flowchart LR
     end
 
     subgraph Edge["工作室边缘集群"]
-        MAC["Mac mini (ARM64 · macOS)\nOS-Sim 内核 :8000 / IRQ :9001\nMuyokOS 宿主 :8088\nCUPS 激光打印服务"]
+        MAC["Mac mini (ARM64 · macOS)\nMY-Kernel 内核 :8000 / IRQ :9001\nMuyokOS 宿主 :8088\nCUPS 激光打印服务"]
         OC["玩客云 WS1608 (ARMv7 · 128G)\nSFTP 远程 Swap 落盘\nDocker 应用市场 / Nginx 静态托管"]
         PRT["Fuji Xerox P228 db\n真实 IPPS 物理激光打印机"]
     end
@@ -53,11 +53,11 @@ flowchart LR
 
 | 节点 | 架构与系统 | 核心职责 | 对应的 OS 原理 |
 | :--- | :--- | :--- | :--- |
-| **Mac mini** | Apple Silicon ARM64 · macOS | 运行 OS-Sim 内核、MuyokOS 宿主、内置反代与 CUPS 打印服务 | CPU 调度中枢、微内核宿主、SPOOLing 假脱机 |
+| **Mac mini** | Apple Silicon ARM64 · macOS | 运行 MY-Kernel 内核、MuyokOS 宿主、内置反代与 CUPS 打印服务 | CPU 调度中枢、微内核宿主、SPOOLing 假脱机 |
 | **玩客云 WS1608** | ARMv7 32-bit · Armbian + 128G 盘 | 承载 `os_sim_swap.img` 远程 Swap 文件、128G 云盘、Docker 容器与 Nginx 站点 | 虚拟内存外存 Swap、VFS 挂载、容器 Namespace |
 | **Cudy TR1200** | MT7628 MIPS · OpenWrt 6.6 | 子网网关、`/proc/interrupts` 硬中断采样、`/sys/class/leds` 实体控灯 | 嵌入式内核、设备树驱动、网络协议栈 ARP/DHCP |
 | **ESP32-S3-WROOM-1** | Xtensa LX7 · MicroPython | 物理 BOOT 键注入外部中断进程，WS2812 RGB 灯实时反馈内核运行态 | 中断驱动 I/O（IRQ）、异步外设状态反馈 |
-| **激光打印机 (P228 db)** | IPPS / CUPS | 接收桌面上传/云盘文件真实出纸，并同步向 OS-Sim 注入打印进程 | SPOOLing 假脱机输出井、独占外设共享 |
+| **激光打印机 (P228 db)** | IPPS / CUPS | 接收桌面上传/云盘文件真实出纸，并同步向 MY-Kernel 注入打印进程 | SPOOLing 假脱机输出井、独占外设共享 |
 | **公网云服务器** | x86_64 · Linux | 公网 NAT 转发、`/root/lab/os-sim` 异地代码同步与外网展示节点 | 跨网部署与异地容灾 |
 
 ### 全栈安全鉴权入口
@@ -71,7 +71,7 @@ flowchart LR
 
 ---
 
-## 2. 核心重点：OS-Sim 白盒教学内核详解（答辩第二部分）
+## 2. 核心重点：MY-Kernel 白盒教学内核详解（答辩第二部分）
 
 `kernel/` 是整个项目的核心引擎，围绕五大操作系统经典子系统构建：
 
@@ -80,7 +80,7 @@ flowchart LR
 - **多策略调度器**：内置 **RR（时间片轮转）、SJF（短作业优先）、动态优先级、MLFQ（多级反馈队列）**，并在专题实验中拓展了实时调度 **EDF / LLF** 与 **优先级继承协议（PIP，解决优先级倒置）**。
 
 <p align="center">
-  <img src="reports/screenshots/ossim_1_overview_mlfq.png" width="92%" alt="OS-Sim 内核总览与 MLFQ 调度" />
+  <img src="reports/screenshots/ossim_1_overview_mlfq.png" width="92%" alt="MY-Kernel 内核总览与 MLFQ 调度" />
 </p>
 
 ### 2.2 虚拟内存、TLB 快表与玩客云 128G 真实 Swap（[kernel/memory.py](kernel/memory.py)、[kernel/disk.py](kernel/disk.py)）
@@ -101,13 +101,13 @@ flowchart LR
 - **一键多算法横向对比**：同一工作负载下并行评测 **FIFO / LRU / 改进型 Clock** 的缺页次数、TLB 命中率与甘特图分布。
 
 <p align="center">
-  <img src="reports/screenshots/ossim_2_memory_tlb.png" width="48%" alt="OS-Sim 页表与 TLB 视图" />
+  <img src="reports/screenshots/ossim_2_memory_tlb.png" width="48%" alt="MY-Kernel 页表与 TLB 视图" />
   <img src="reports/screenshots/ossim_3_compare_gantt.png" width="49%" alt="甘特图与多算法置换对比" />
 </p>
 
 ### 2.3 外部硬件中断闭环（[kernel/interrupt.py](kernel/interrupt.py) + [esp32/win_bridge.py](esp32/win_bridge.py)）
 - 内核监听 TCP `:9001` 外部中断端口，配合支持热插拔自动重连的串口桥接脚本，打通 **“物理按键 → 真实中断 → 内核注入进程 → 实体 LED 反馈”**：
-  1. 现场按下 **ESP32-S3 物理 BOOT 键** → 触发外部中断 → OS-Sim 实时动态注入进程 `ESP32-IRQ-N`；
+  1. 现场按下 **ESP32-S3 物理 BOOT 键** → 触发外部中断 → MY-Kernel 实时动态注入进程 `ESP32-IRQ-N`；
   2. 内核运行状态实时反向驱动板载 **WS2812 RGB 灯**（运行蓝 / I/O 阻塞黄 / 缺页告警红 / 空闲绿）。
 
 <p align="center">
@@ -146,10 +146,10 @@ flowchart LR
 
 所有外围服务均以 `webos/plugins/<id>/` 独立目录存在（包含 `manifest.json`、前端页与可选 FastAPI `plugin.py` 路由），宿主启动时自动扫描挂载，真正做到**解耦、容错、可长期日常使用**：
 
-- **打印中心（`print_center`）**：直连实验室 **Fuji Xerox DocuPrint P228 db**（CUPS IPPS 协议），支持 PDF/图片/中文文本（Pillow 苹方矢量渲染防乱码）上传打印及从玩客云云盘选打，实时展示 CUPS SPOOLing 排队队列并可勾选同步注入 OS-Sim `OUTPUT printer` 作业。
+- **打印中心（`print_center`）**：直连实验室 **Fuji Xerox DocuPrint P228 db**（CUPS IPPS 协议），支持 PDF/图片/中文文本（Pillow 苹方矢量渲染防乱码）上传打印及从玩客云云盘选打，实时展示 CUPS SPOOLing 排队队列并可勾选同步注入 MY-Kernel `OUTPUT printer` 作业。
 - **文件云盘（内置 Finder 风格）**：直连玩客云 128G 硬盘，支持拖拽上传、搜索、分类筛选、列表/网格双视图与音视频在线 QuickLook 预览。
 - **应用市场（`docker_store`）**：通过 SSH 远程管理玩客云 ARMv7 Docker 容器（OpenList、Gopeed、OpenSpeedTest、Uptime Kuma、Nginx 静态托管）。
-- **Muyok AI（`ai_agent`）**：接入外部大模型 + 本地可热编辑的 [AGENT.md](AGENT.md) 知识库 + **真实本地 Tool Calling**（支持自然语言巡检集群、触发 OS-Sim 算法对比、控制 ESP32 RGB 灯与 TR1200 路由灯）。
+- **Muyok AI（`ai_agent`）**：接入外部大模型 + 本地可热编辑的 [AGENT.md](AGENT.md) 知识库 + **真实本地 Tool Calling**（支持自然语言巡检集群、触发 MY-Kernel 算法对比、控制 ESP32 RGB 灯与 TR1200 路由灯）。
 - **个人应用托管与桌面自由整理**：通过玩客云 `nginx:alpine` + MuyokOS 内置反向代理穿透校园网，无缝集成**个人主页**、**软工冲刺（418 题）**、**软工背题卡片**、**金牛湖 3D 校园地图**以及日常工具（剪贴板、番茄专注、手机快传、服务导航）；桌面支持**拖拽图标叠放新建文件夹、重命名与移出整理**。
 
 <p align="center">
@@ -176,7 +176,7 @@ flowchart LR
 ## 6. 快速启动与自动化验收
 
 ```bash
-# 1. 启动 OS-Sim 内核 (:8000 / IRQ :9001)
+# 1. 启动 MY-Kernel 内核 (:8000 / IRQ :9001)
 OS_SIM_ROUTER_HOST=192.168.1.150 OS_SIM_SWAP_HOST=192.168.1.158 \
   .venv/bin/uvicorn kernel.main:app --host 0.0.0.0 --port 8000
 
@@ -204,7 +204,7 @@ PYTHONPATH=. .venv/bin/pytest -v
 
 ```text
 .
-├── kernel/                 # OS-Sim 白盒仿真内核（调度、页表/TLB、Swap、文件系统、中断）
+├── kernel/                 # MY-Kernel 白盒仿真内核（调度、页表/TLB、Swap、文件系统、中断）
 ├── webos/                  # MuyokOS 微内核宿主（auth.py 鉴权、桌面交互、内置云盘/路由/监控）
 │   └── plugins/            # 16 个热插拔插件（OS 实验室×7、打印中心、AI Agent、Docker、终端等）
 ├── esp32/                  # ESP32-S3-WROOM-1 固件与 Windows/Mac 串口热插拔桥接脚本

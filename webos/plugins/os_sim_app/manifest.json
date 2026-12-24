@@ -1,6 +1,6 @@
 {
   "id": "os_sim_app",
-  "name": "OS-Sim 内核",
+  "name": "MY-Kernel 内核",
   "icon": "🖥️",
   "description": "分布式模拟操作系统内核监控台",
   "entry": "index.html",

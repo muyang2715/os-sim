@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OS-Sim · 分布式模拟操作系统</title>
+  <title>MY-Kernel · 分布式模拟操作系统</title>
   <style>
     :root {
       --bg: #08090d;
@@ -245,7 +245,7 @@
     <div class="brand">
       <div class="mark">OS</div>
       <div>
-        <div class="brand-title">OS-Sim 分布式操作系统</div>
+        <div class="brand-title">MY-Kernel 分布式操作系统</div>
         <div class="brand-sub">pscloud 云内核 · Mac mini · 玩客云 WS1608 · Cudy TR1200</div>
       </div>
       <span id="connPill" class="badge err">未连接</span>
@@ -827,7 +827,7 @@
         const h = Object.keys(lastCompareData.results[0]);
         content = [h.join(","), ...lastCompareData.results.map(r => h.map(k => r[k]).join(","))].join("\n");
       } else {
-        content = `# OS-Sim 多算法对比报告 (${lastCompareData.policy})\n\n| 算法 | 总Tick | 访存 | TLB命中率 | 缺页次数 | 缺页率 | 置换 | 脏页写回 | 平均周转 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n` +
+        content = `# MY-Kernel 多算法对比报告 (${lastCompareData.policy})\n\n| 算法 | 总Tick | 访存 | TLB命中率 | 缺页次数 | 缺页率 | 置换 | 脏页写回 | 平均周转 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n` +
           lastCompareData.results.map(r => `| ${r.algorithm} | ${r.total_ticks} | ${r.total_accesses} | ${r.tlb_hit_rate}% | ${r.page_faults} | ${r.page_fault_rate}% | ${r.page_replacements} | ${r.dirty_writebacks} | ${r.avg_turnaround_time} |`).join("\n");
       }
       const a = document.createElement("a");

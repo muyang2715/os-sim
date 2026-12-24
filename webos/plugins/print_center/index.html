@@ -199,7 +199,7 @@
       <div class="ft-bar">
         <label class="chk-lbl">
           <input type="checkbox" id="syncOssim" checked />
-          同步注入 OS-Sim 内核 <code>OUTPUT printer</code> 作业
+          同步注入 MY-Kernel 内核 <code>OUTPUT printer</code> 作业
         </label>
         <button class="btn pri" id="submitBtn" onclick="submitPrint()">提交打印</button>
       </div>
@@ -271,7 +271,7 @@
         "【打印通道验证】",
         "发起终端：MuyokOS Web 桌面（Mac mini :8088）",
         "假脱机服务：macOS CUPS -> IPPS 局域网激光打印机",
-        "内核联动：OS-Sim I/O 队列（OUTPUT printer）",
+        "内核联动：MY-Kernel I/O 队列（OUTPUT printer）",
         "",
         "【操作系统 SPOOLing 原理说明】",
         "作业提交后先进入磁盘输出井（CUPS Spool 目录），",
@@ -349,7 +349,7 @@
           <div class="q-item">
             <div class="q-top">
               <span class="q-title" title="${esc(x.title)}">${esc(x.title)}</span>
-              <span class="badge ${x.ossim_synced ? 'ok' : ''}">${x.ossim_synced ? '已联动 OS-Sim' : esc(x.source)}</span>
+              <span class="badge ${x.ossim_synced ? 'ok' : ''}">${x.ossim_synced ? '已联动 MY-Kernel' : esc(x.source)}</span>
             </div>
             <div class="q-meta">
               <span>${esc(x.job_id)}</span>

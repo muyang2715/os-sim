@@ -61,10 +61,10 @@
     <div class="kpi"><div class="kpi-l">物理按键中断 (IRQ)</div><div id="kIrq" class="kpi-v" style="color:#60a5fa;">0</div></div>
   </div>
 
-  <!-- Real-time OS-Sim Bidirectional Link Bar -->
+  <!-- Real-time MY-Kernel Bidirectional Link Bar -->
   <div class="sim-bar">
     <div>
-      <strong style="color:#93c5fd;">OS-Sim 实时硬件联动：</strong>
+      <strong style="color:#93c5fd;">MY-Kernel 实时硬件联动：</strong>
       <span id="simLiveTxt">正在读取内核状态…</span>
     </div>
     <span id="simLedTag" style="font-weight:600;color:#4ade80;">LED 同步中</span>
@@ -73,19 +73,19 @@
   <div class="grid2">
     <div>
       <div class="card">
-        <div style="font-weight:600;margin-bottom:8px;">ESP32-S3 ↔ OS-Sim 双向联动设置</div>
+        <div style="font-weight:600;margin-bottom:8px;">ESP32-S3 ↔ MY-Kernel 双向联动设置</div>
         <div class="row" style="margin-bottom:9px;">
           <label style="font-size:12px;color:var(--text-2);">按下物理 BOOT 键时：</label>
           <select id="btnModeSel" onchange="saveConfig()" style="flex:1;">
-            <option value="spawn">向 OS-Sim 动态注入新硬件进程 (ESP32-IRQ-N)</option>
-            <option value="step">硬件单步时钟脉冲 (推进 OS-Sim 1 Tick)</option>
-            <option value="toggle">讲台遥控器 (一键启动 / 暂停 OS-Sim)</option>
+            <option value="spawn">向 MY-Kernel 动态注入新硬件进程 (ESP32-IRQ-N)</option>
+            <option value="step">硬件单步时钟脉冲 (推进 MY-Kernel 1 Tick)</option>
+            <option value="toggle">讲台遥控器 (一键启动 / 暂停 MY-Kernel)</option>
           </select>
         </div>
         <div class="row" style="margin-bottom:8px;">
           <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;">
             <input id="chkAutoLed" type="checkbox" checked onchange="saveConfig()" />
-            OS-Sim 状态实时驱动 ESP32 RGB 灯（运行蓝 / I/O黄 / 缺页闪红 / 空闲绿）
+            MY-Kernel 状态实时驱动 ESP32 RGB 灯（运行蓝 / I/O黄 / 缺页闪红 / 空闲绿）
           </label>
         </div>
         <div class="row">
@@ -121,7 +121,7 @@
 
     <div class="card" style="margin-bottom:0;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <strong>硬件中断与 OS-Sim 联动日志</strong>
+        <strong>硬件中断与 MY-Kernel 联动日志</strong>
         <span style="font-size:11px;color:var(--muted);">实时同步</span>
       </div>
       <div id="evLog" class="log"></div>
@@ -153,7 +153,7 @@ async function refresh() {
       document.getElementById("simLedTag").textContent =
         d.auto_led_sync ? `自动灯效：${LED_LABELS[sim.led_state] || sim.led_state}` : "自动同步已暂停";
     } else {
-      document.getElementById("simLiveTxt").textContent = "OS-Sim 内核 (:8000) 未响应";
+      document.getElementById("simLiveTxt").textContent = "MY-Kernel 内核 (:8000) 未响应";
       document.getElementById("simLedTag").textContent = "离线";
     }
 
@@ -165,7 +165,7 @@ async function refresh() {
     const colors = { irq: "#facc15", ok: "#4ade80", info: "#93c5fd" };
     document.getElementById("evLog").innerHTML = (d.events || []).map(e =>
       `<div><span style="color:#6e7582;">[${e.ts}]</span> <span style="color:${colors[e.kind]||'#eceef2'}">${e.text}</span></div>`
-    ).join("") || `<div style="color:#6e7582;">按一下手里的 ESP32-S3 BOOT 键，立即向 OS-Sim 注入硬件中断进程！</div>`;
+    ).join("") || `<div style="color:#6e7582;">按一下手里的 ESP32-S3 BOOT 键，立即向 MY-Kernel 注入硬件中断进程！</div>`;
   } catch (e) {}
 }
 

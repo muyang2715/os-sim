@@ -1,5 +1,5 @@
 {
-  "name": "Standard 5-Process OS-Sim Workload",
+  "name": "Standard 5-Process MY-Kernel Workload",
   "description": "5 concurrent processes exercising READ, WRITE, INPUT, OUTPUT, >=12 distinct VPNs, TLB hits, >=5 page faults, >=3 page replacements, and dirty write-backs.",
   "num_frames": 6,
   "tlb_capacity": 4,

@@ -42,6 +42,15 @@
     .btn.alt { background: #252830; border-color: rgba(255,255,255,0.1); color: #e5e7eb; }
     .btn.alt:hover { background: #2e323d; }
     .btn.ok { background: rgba(34,197,94,0.18); border-color: rgba(34,197,94,0.4); color: #86efac; }
+    .seg {
+      display: inline-flex; background: #121418; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 7px; padding: 2px; gap: 2px; align-self: flex-start;
+    }
+    .seg button {
+      background: transparent; border: none; color: #8b919d; font-size: 11px;
+      padding: 4px 10px; border-radius: 5px; cursor: pointer;
+    }
+    .seg button.active { background: #262a33; color: #fff; font-weight: 500; }
   </style>
 </head>
 <body>
@@ -50,12 +59,18 @@
       <div class="qr-wrap" id="qrBox">
         <div style="color:#475569;font-size:12px;">生成二维码中...</div>
       </div>
-      <span class="qr-cap">同一局域网 Wi-Fi 扫码直达</span>
+      <span class="qr-cap" id="qrCap">校园网 Wi-Fi 扫码直达</span>
     </div>
     <div class="info-col">
-      <div class="title">手机无线快传</div>
-      <div class="desc">手机扫码或在浏览器打开下方地址，即可免 App 上传照片、视频或文字，文件直接落盘玩客云 128G。</div>
-      <div class="url-box" id="mobileUrl">检测局域网地址中...</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div class="title">手机无线快传</div>
+        <div class="seg">
+          <button id="btnCampus" class="active" onclick="setMode('campus')">校园网</button>
+          <button id="btnLan" onclick="setMode('lan')">工作室局域网</button>
+        </div>
+      </div>
+      <div class="desc">手机连上校园网扫码或在浏览器打开下方地址，即可免 App 上传照片、视频或文字，文件直接落盘玩客云 128G。</div>
+      <div class="url-box" id="mobileUrl">检测地址中...</div>
       <div class="acts">
         <button class="btn" id="cpBtn" onclick="copyUrl()">复制链接</button>
         <button class="btn alt" onclick="if(currentUrl) window.open(currentUrl, '_blank')">本机预览</button>
@@ -64,16 +79,30 @@
   </div>
   <script>
     let currentUrl = "";
-    async function init() {
-      const r = await fetch("/api/plugins/qr_airdrop/info");
-      const d = await r.json();
-      currentUrl = d.mobile_url;
+    let urls = { campus: "", lan: "" };
+    function renderQr(url) {
+      currentUrl = url;
       document.getElementById("mobileUrl").textContent = currentUrl;
+      const box = document.getElementById("qrBox");
+      box.innerHTML = '<div style="color:#475569;font-size:12px;">生成二维码中...</div>';
       const img = new Image();
       img.width = 156; img.height = 156; img.alt = "QR";
       img.src = `https://api.qrserver.com/v1/create-qr-code/?size=156x156&data=${encodeURIComponent(currentUrl)}`;
-      img.onload = () => { const b = document.getElementById("qrBox"); b.innerHTML = ""; b.appendChild(img); };
-      img.onerror = () => { document.getElementById("qrBox").innerHTML = '<div style="color:#475569;font-size:11.5px;text-align:center;line-height:1.5;">离线模式<br>请复制右侧地址</div>'; };
+      img.onload = () => { box.innerHTML = ""; box.appendChild(img); };
+      img.onerror = () => { box.innerHTML = '<div style="color:#475569;font-size:11.5px;text-align:center;line-height:1.5;">离线模式<br>请复制右侧地址</div>'; };
+    }
+    function setMode(m) {
+      document.getElementById("btnCampus").classList.toggle("active", m === "campus");
+      document.getElementById("btnLan").classList.toggle("active", m === "lan");
+      document.getElementById("qrCap").textContent = m === "campus" ? "校园网 Wi-Fi 扫码直达" : "工作室局域网扫码直达";
+      if (urls[m]) renderQr(urls[m]);
+    }
+    async function init() {
+      const r = await fetch("/api/plugins/qr_airdrop/info");
+      const d = await r.json();
+      urls.campus = d.campus_url || d.mobile_url;
+      urls.lan = d.lan_url || d.mobile_url;
+      setMode("campus");
     }
     function copyUrl() {
       if (!currentUrl) return;

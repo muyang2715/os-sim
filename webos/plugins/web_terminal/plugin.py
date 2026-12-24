@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import codecs
 import fcntl
 import json
 import os
@@ -127,12 +128,18 @@ async def terminal_ws(ws: WebSocket, target: str = "local"):
     loop.add_reader(master_fd, _on_pty_readable)
 
     async def _pty_to_ws() -> None:
+        decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         try:
             while True:
                 chunk = await out_queue.get()
                 if chunk is None:
+                    tail = decoder.decode(b"", final=True)
+                    if tail:
+                        await ws.send_text(tail)
                     break
-                await ws.send_text(chunk.decode("utf-8", errors="replace"))
+                text = decoder.decode(chunk, final=False)
+                if text:
+                    await ws.send_text(text)
         except Exception:
             pass
 
